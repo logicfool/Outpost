@@ -173,9 +173,9 @@ export function LiveMatchHero({
           {progress?.roundEstimated && (
             <Text style={S.small}>~ marks a round estimated from the reported score.</Text>
           )}
-          {!hasStats && active && <Text style={S.small}>Live K/D/A has not been reported.</Text>}
+          {!hasStats && active && <Text style={S.small}>Live K/D/A is unavailable.</Text>}
           <Text style={S.small}>
-            Only counters returned for this match are shown. Missing stats are not treated as zero.
+            Only available counters for this match are shown. Missing stats are not treated as zero.
           </Text>
         </View>
       )}
@@ -220,7 +220,7 @@ export function LiveRoster({
         />
       )}
       {isGauntlet(game) && (
-        <Text style={S.h3}>{group?.label ?? 'Team data not reported'} · Players</Text>
+        <Text style={S.h3}>{group?.label ?? 'Team data unavailable'} · Players</Text>
       )}
       {!isGauntlet(game) && teams.length > 1 && (
         <View
@@ -287,7 +287,7 @@ export function LiveRoster({
             p.agent && p.agent !== 'Not selected'
               ? p.agent
               : game.state === 'in_game'
-                ? 'Agent not reported'
+                ? 'Agent unavailable'
                 : 'Choosing agent';
           return (
             <Pressable
@@ -357,7 +357,7 @@ export function LiveRoster({
                   accessibilityLabel={
                     stats
                       ? `Live kills ${stats.kills}, deaths ${stats.deaths}, assists ${stats.assists}`
-                      : 'Stats not reported'
+                      : 'Stats unavailable'
                   }
                   style={{ width: 84, flexDirection: 'row', justifyContent: 'center' }}
                 >
@@ -380,7 +380,7 @@ export function LiveRoster({
                       </Text>
                     ))
                   ) : (
-                    <Text style={[S.small, { fontSize: 10 }]}>Not reported</Text>
+                    <Text style={[S.small, { fontSize: 10 }]}>Unavailable</Text>
                   )}
                 </View>
               ) : null}
@@ -401,10 +401,10 @@ export function LiveRoster({
                     <Feather name="award" size={23} color={C.subtle} />
                   )}
                   <Text numberOfLines={1} style={[S.small, { fontSize: 9, textAlign: 'center' }]}>
-                    {rank.name === 'Not reported'
+                    {rank.name === 'Unavailable'
                       ? ranksLoading
                         ? 'Loading'
-                        : 'Not reported'
+                        : 'Unavailable'
                       : rank.name}
                   </Text>
                 </View>

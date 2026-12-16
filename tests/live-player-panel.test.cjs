@@ -144,7 +144,7 @@ test('opening another player reuses shared cosmetics without choosing a differen
   t.after(() => act(() => tree.unmount()));
   assert.equal(f.calls, 1);
   assert.equal(tree.root.findByType('List').props.data.length, 0);
-  assert.ok(renderedText(tree).includes('Loadout not reported'));
+  assert.ok(renderedText(tree).includes('Loadout unavailable'));
 });
 test('stale player route cannot show the next matches loadout', async (t) => {
   const f = fixture(),

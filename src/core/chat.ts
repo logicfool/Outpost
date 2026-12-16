@@ -787,8 +787,8 @@ export class RiotChat {
             count: messages.length,
             at: this.now(),
             message: messages.length
-              ? `${messages.length} messages returned by Riot. Saved history is deduplicated.`
-              : 'Riot returned no retained messages for this conversation.',
+              ? `${messages.length} messages synced from Riot. Saved history is deduplicated.`
+              : 'Riot has no retained messages for this conversation.',
           },
         },
       });

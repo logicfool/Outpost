@@ -488,7 +488,7 @@ export function EquippedPanel({
         }
         ListEmptyComponent={
           <Resource title="Equipped weapons" section={loadout} loading={model.busy}>
-            {() => <Text style={S.small}>No equipped weapons returned.</Text>}
+            {() => <Text style={S.small}>No equipped weapons available.</Text>}
           </Resource>
         }
         renderItem={({ item }) => (

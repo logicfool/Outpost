@@ -169,8 +169,8 @@ try {
     async () => {
       await button('Unknown health').click();
       await page.getByText('Duo survival', { exact: true }).waitFor();
-      assert.equal(await page.getByText('Status not reported', { exact: true }).count(), 8);
-      assert.equal(await page.getByText('Team HP not reported', { exact: true }).count(), 8);
+      assert.equal(await page.getByText('Status unavailable', { exact: true }).count(), 8);
+      assert.equal(await page.getByText('Team HP unavailable', { exact: true }).count(), 8);
     },
   );
   await check(

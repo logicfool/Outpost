@@ -155,7 +155,7 @@ export function gauntletGroups(game: LiveGame, ownId?: string) {
       ? [
           {
             id: '@unassigned',
-            label: 'Team not reported',
+            label: 'Team unavailable',
             friendly: unassigned.some((p) => p.self || p.subject === ownId),
             team: undefined,
             players: unassigned,
@@ -246,7 +246,7 @@ export function mergeGauntletLive(previous: LiveGame | undefined, next: LiveGame
 export function gauntletOwnResult(detail: MatchDetail): string {
   const state = gauntletForReport(detail);
   const team = state?.teams.find((t) => key(t.id) === key(detail.teamId ?? ''));
-  if (!team || !state) return 'Placement not reported';
+  if (!team || !state) return 'Placement unavailable';
   if (team.placement) return `Placed #${team.placement}`;
   const status = duoStatus(team, state);
   return status === 'winner'
@@ -254,6 +254,6 @@ export function gauntletOwnResult(detail: MatchDetail): string {
     : status === 'eliminated'
       ? 'Duo eliminated'
       : state.complete
-        ? 'Placement not reported'
+        ? 'Placement unavailable'
         : 'Tournament in progress';
 }

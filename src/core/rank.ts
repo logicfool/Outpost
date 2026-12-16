@@ -14,7 +14,7 @@ export function tierMeta(catalog: Catalog, tier: number | null) {
   const meta = tier !== null ? catalog.tiers[String(tier)] : undefined;
   return {
     name:
-      meta?.name ?? (tier === null ? 'Rank not returned' : (TIER_NAMES[tier] ?? `Tier ${tier}`)),
+      meta?.name ?? (tier === null ? 'Rank unavailable' : (TIER_NAMES[tier] ?? `Tier ${tier}`)),
     image: meta?.image,
     smallArt: meta?.smallArt,
   };
@@ -159,9 +159,9 @@ export function resolveRank(raw: unknown, catalog: Catalog, activeSeasonId?: str
     seasonName: seasonId ? metadata[seasonId]?.name : undefined,
     note:
       tier === null
-        ? 'No rank value was returned. Refresh to retry.'
+        ? 'No rank value is available. Refresh to retry.'
         : !currentSeason
-          ? 'Last reported rank; the current act was not returned by Riot.'
+          ? 'Last reported rank; the current act is unavailable from Riot.'
           : undefined,
     placementsRemaining: nullableNumber(season.GamesNeededForRating) ?? undefined,
     wins: nullableNumber(season.NumberOfWinsWithPlacements) ?? nullableNumber(season.NumberOfWins),

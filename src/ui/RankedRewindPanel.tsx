@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { groupRankedRewind, type RewindDay } from '../core/rankedRewind';
 import type { AppModel } from '../state/useApp';
-import { Empty, ListGroup, ListRow, ModalHeader, ModalPage } from './components';
+import { Empty, ListRow, ModalHeader, ModalPage } from './components';
 import type { Navigate } from './explorerTypes';
 import { useNavInset } from './NavInsets';
 import { useTheme } from './theme';
@@ -49,16 +49,17 @@ export function RankedRewindPanel({
           days.map((day) => {
             const expanded = open === day.key;
             return (
-              <View key={day.key} style={{ gap: 8 }}>
+              <View key={day.key} style={[S.card, { padding: 0, gap: 0, overflow: 'hidden' }]}>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ expanded }}
                   accessibilityLabel={`${dayLabel(day)} ${signed(day.netRr)} RR`}
                   onPress={() => setOpen(expanded ? null : day.key)}
-                  style={({ pressed }) => [
-                    S.card,
-                    { opacity: pressed ? 0.78 : 1, paddingVertical: 14 },
-                  ]}
+                  style={({ pressed }) => ({
+                    opacity: pressed ? 0.78 : 1,
+                    paddingHorizontal: 16,
+                    paddingVertical: 14,
+                  })}
                 >
                   <View style={S.between}>
                     <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
@@ -94,7 +95,7 @@ export function RankedRewindPanel({
                   </View>
                 </Pressable>
                 {expanded ? (
-                  <ListGroup>
+                  <View style={{ borderTopWidth: 1, borderTopColor: C.border }}>
                     {day.matches.map((match, index) => {
                       const delta = match.rrChange ?? 0;
                       return (
@@ -125,7 +126,7 @@ export function RankedRewindPanel({
                         />
                       );
                     })}
-                  </ListGroup>
+                  </View>
                 ) : null}
               </View>
             );

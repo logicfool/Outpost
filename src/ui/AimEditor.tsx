@@ -51,7 +51,7 @@ export function SensitivityFields({
             accessibilityLabel={label}
             keyboardType="decimal-pad"
             value={value[key]}
-            placeholder="Not returned"
+            placeholder="Unavailable"
             placeholderTextColor={C.subtle}
             onChangeText={(text) => onChange({ ...value, [key]: text })}
             maxLength={10}

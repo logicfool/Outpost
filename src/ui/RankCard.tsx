@@ -146,7 +146,7 @@ export function RankComparisonCard({
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
-            minHeight: 36,
+            minHeight: 44,
             borderTopWidth: 1,
             borderTopColor: C.border,
             paddingTop: 10,

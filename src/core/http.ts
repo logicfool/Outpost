@@ -178,7 +178,7 @@ export class HttpClient {
               400,
             );
           if (semanticCode === 'PLAYER_DOES_NOT_EXIST' || semanticCode === 'RESOURCE_NOT_FOUND')
-            throw new AppError('PLAYER_ABSENT', 'No live session was returned.', undefined, 400);
+            throw new AppError('PLAYER_ABSENT', 'No live session is available.', undefined, 400);
         }
         throw new AppError(
           response.status >= 500 ? 'SERVICE_UNAVAILABLE' : 'ENDPOINT_UNAVAILABLE',

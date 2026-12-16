@@ -86,7 +86,7 @@ export function liveRank(player: LivePlayer, rank?: Ranked, catalog?: Catalog) {
       label: rank?.currentSeason ? 'Current' : 'In this match',
       rr: null,
     };
-  return { name: 'Not reported', image: undefined, label: 'Current', rr: null };
+  return { name: 'Unavailable', image: undefined, label: 'Current', rr: null };
 }
 export function retainedLiveScore(
   view: LiveViewState,

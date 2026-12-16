@@ -136,9 +136,9 @@ try {
     await page.getByRole('button', { name: 'View Lumen profile', exact: true }).waitFor();
     await shot('live-roster');
     await click('View Lumen profile');
-    await page.getByRole('button', { name: 'View rank history', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'View career summary', exact: true }).waitFor();
     await shot('other-player');
-    await click('View rank history');
+    await click('View career summary');
     await page.getByText('Career summary', { exact: true }).waitFor();
     await shot('career');
     await click('Close career summary');

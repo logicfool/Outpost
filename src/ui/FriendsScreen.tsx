@@ -10,7 +10,7 @@ import React, {
   useState,
   useDeferredValue,
 } from 'react';
-import { Animated, Platform, View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
+import { Animated, Platform, View, Text, Pressable, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import type { AppModel } from '../state/useApp';
 import type { Friend } from '../core/chatTypes';
@@ -22,7 +22,7 @@ import { invitablePresence } from '../core/party';
 import { playerLabel } from '../core/playerNames';
 import { Image } from './CachedImage';
 import { PlayerAvatar } from './PlayerAvatar';
-import { Button } from './components';
+import { Button, SearchInput } from './components';
 import {
   PartyInviteButton,
   usePartyInviteActions,
@@ -189,18 +189,12 @@ export function FriendsScreen({ model, onNavigate }: { model: AppModel; onNaviga
             ? 'Agent select'
             : 'Your account';
   const searchField = (
-    <View style={[S.row, styles.search]}>
-      <Feather name="search" color={C.subtle} size={17} />
-      <TextInput
-        value={query}
-        onChangeText={setQuery}
-        accessibilityLabel="Search friends directory"
-        placeholder="Find a friend"
-        placeholderTextColor={C.subtle}
-        autoCorrect={false}
-        style={{ color: C.ink, flex: 1, minWidth: 0, paddingVertical: 8 }}
-      />
-    </View>
+    <SearchInput
+      value={query}
+      onChangeText={setQuery}
+      accessibilityLabel="Search friends directory"
+      placeholder="Find a friend"
+    />
   );
   return (
     <View style={{ flex: 1 }}>
@@ -289,7 +283,7 @@ export function FriendsScreen({ model, onNavigate }: { model: AppModel; onNaviga
             {search
               ? 'No matching friends.'
               : connected
-                ? 'No friends returned by Riot.'
+                ? 'No friends available from Riot.'
                 : model.historyLoading
                   ? 'Loading saved friends...'
                   : busy
@@ -329,7 +323,6 @@ const makeStyles = (C: Palette) =>
       paddingTop: 20,
       paddingBottom: 12,
     },
-    search: { paddingHorizontal: 14, minHeight: 44, borderRadius: 14, backgroundColor: C.surface },
     bottomSearch: {
       position: 'absolute',
       left: 16,

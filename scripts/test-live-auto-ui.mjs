@@ -122,7 +122,7 @@ try {
       await page.getByTestId('live-progress-source').waitFor();
       await page
         .getByText(
-          'Only counters returned for this match are shown. Missing stats are not treated as zero.',
+          'Only available counters for this match are shown. Missing stats are not treated as zero.',
           { exact: true },
         )
         .waitFor();

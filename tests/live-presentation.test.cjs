@@ -72,7 +72,7 @@ test('reported match rank is not replaced by an unavailable or unrated fallback'
   );
   assert.equal(
     liveRank({ ...p, tier: undefined, tierName: undefined }, undefined, catalog()).name,
-    'Not reported',
+    'Unavailable',
   );
   assert.equal(
     liveRank(p, { name: 'Silver 1', tier: 9, currentSeason: true, rr: 50 }, catalog()).name,

@@ -229,7 +229,7 @@ export function LivePlayerPanel({
                   left={{
                     label: current!.label,
                     name:
-                      rankState.loading && current!.name === 'Not reported'
+                      rankState.loading && current!.name === 'Unavailable'
                         ? 'Loading...'
                         : current!.name,
                     image: current!.image,
@@ -251,7 +251,7 @@ export function LivePlayerPanel({
                   }}
                   footerAction={{
                     label: 'Career summary',
-                    accessibilityLabel: 'View rank history',
+                    accessibilityLabel: 'View career summary',
                     disabled: !rank,
                     onPress: () => rank && onNavigate({ type: 'career', rank }),
                   }}
@@ -324,7 +324,7 @@ export function LivePlayerPanel({
               <Skeleton kind="loadout" count={4} label="Loading match skins" />
             ) : loadout.data.status === 'ready' ? (
               <Empty
-                title={equipment?.weapons.length ? 'No matching equipment' : 'Loadout not reported'}
+                title={equipment?.weapons.length ? 'No matching equipment' : 'Loadout unavailable'}
                 detail={
                   equipment?.weapons.length
                     ? 'Try another category or search.'

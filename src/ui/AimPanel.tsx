@@ -655,7 +655,7 @@ export function AimPanel({
               <Skeleton kind="row" count={3} label="Loading crosshairs" />
             ) : (
               <Empty
-                title={snapshot ? 'No Riot crosshairs returned' : 'Aim settings not synced'}
+                title={snapshot ? 'No Riot crosshairs available' : 'Aim settings not synced'}
                 detail="Pull down to refresh. You can still create or import a preset."
                 icon="crosshair"
               />

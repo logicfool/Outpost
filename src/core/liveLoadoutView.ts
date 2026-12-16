@@ -55,7 +55,7 @@ export function liveWeaponLabels(weapon: LiveWeapon, catalog: Catalog) {
     candidate?.kind === 'skin' && (!candidate.weaponId || candidate.weaponId === weapon.weaponId)
       ? candidate
       : undefined;
-  const name = base?.name ?? skin?.name ?? 'Skin not reported';
+  const name = base?.name ?? skin?.name ?? 'Skin unavailable';
   const level = weapon.levelId
     ? base?.levels?.findIndex((l) => l.id === weapon.levelId)
     : undefined;

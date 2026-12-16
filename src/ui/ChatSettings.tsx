@@ -132,7 +132,7 @@ export function ChatSettings({ model, subject }: { model: AppModel; subject?: st
             </Text>
           )}
           <Text style={S.small}>
-            {progress.conversations} conversations · {progress.messages} messages returned
+            {progress.conversations} conversations · {progress.messages} messages found
             {progress.failed ? ` · ${progress.failed} failed` : ''}
             {progress.skipped ? ` · ${progress.skipped} skipped` : ''}
           </Text>

@@ -90,8 +90,8 @@ for (const os of ['ios', 'android']) {
     });
     t.after(() => act(() => tree.unmount()));
     const text = JSON.stringify(tree.toJSON());
-    assert.match(text, /Status not reported/);
-    assert.match(text, /Team HP not reported/);
+    assert.match(text, /Status unavailable/);
+    assert.match(text, /Team HP unavailable/);
     assert.doesNotMatch(text, /8 of 8 duos remaining|0 team HP|Still in/);
   });
 }

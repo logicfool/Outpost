@@ -22,7 +22,7 @@ export function LiveDataStatus({
       <Text testID="live-progress-source" style={S.small}>
         {progress
           ? `${source} - ${new Date(progress.observedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`
-          : 'Score and round are not currently reported.'}
+          : 'Score and round are not currently available.'}
       </Text>
       {!hasStats && (
         <Text testID="live-stats-unavailable" style={S.small}>

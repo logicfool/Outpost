@@ -29,7 +29,7 @@ export function inspectAimJson(value: unknown): asserts value is Record<string, 
     }
   };
   if (!value || typeof value !== 'object' || Array.isArray(value))
-    throw new AppError('AIM_SCHEMA', 'Settings were not returned as a document.');
+    throw new AppError('AIM_SCHEMA', 'Settings were not provided as a document.');
   visit(value, 0);
   const data = value as Record<string, unknown>;
   if (!Array.isArray(data.floatSettings) || !Array.isArray(data.stringSettings))

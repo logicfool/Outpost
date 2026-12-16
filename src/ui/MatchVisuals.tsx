@@ -300,7 +300,7 @@ export function DuelMatrix({
       )
     : [];
   if (!detail.analysis?.available)
-    return <Text style={S.body}>Elimination details were not returned for this match.</Text>;
+    return <Text style={S.body}>Elimination details are unavailable for this match.</Text>;
   if (!grid.allies.length || !grid.enemies.length || detail.teams.length !== 2)
     return (
       <View style={{ gap: 10 }}>

@@ -101,8 +101,8 @@ function RankSummary({ rank, onCareer }: { rank: Ranked; onCareer(): void }) {
   return (
     <RankComparisonCard
       title="Rank"
-      actionLabel="Career"
-      accessibilityLabel="View rank history"
+      actionLabel="Career & acts"
+      accessibilityLabel="View career summary"
       onPress={onCareer}
       note={rank.note}
       left={{

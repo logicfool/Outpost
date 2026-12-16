@@ -25,7 +25,7 @@ export function DuoBadge({ team, state }: { team: GauntletTeam; state: GauntletS
     active: 'Still in',
     eliminated: 'Eliminated',
     winner: 'Winner',
-    unknown: 'Status not reported',
+    unknown: 'Status unavailable',
   }[status];
   return (
     <View style={{ gap: 4 }}>
@@ -34,7 +34,7 @@ export function DuoBadge({ team, state }: { team: GauntletTeam; state: GauntletS
       <Text style={[S.small, { fontVariant: ['tabular-nums'] }]}>
         {team.health !== undefined
           ? `${team.health}${team.maxHealth ? ' / ' + team.maxHealth : ''} team HP`
-          : 'Team HP not reported'}
+          : 'Team HP unavailable'}
       </Text>
       {team.health !== undefined && !!team.maxHealth && (
         <View
@@ -77,7 +77,7 @@ export function GauntletSummary({ state }: { state: GauntletState }) {
         {counts.reported} duos reported · {counts.eliminated} confirmed eliminated
       </Text>
       {counts.unknown > 0 && (
-        <Text style={S.small}>{counts.unknown} team statuses not reported.</Text>
+        <Text style={S.small}>{counts.unknown} team statuses unavailable.</Text>
       )}
       {counts.stale && !counts.unknown && (
         <Text style={S.small}>Showing last reported team status.</Text>
@@ -186,7 +186,7 @@ export function GauntletPicker({
             {group.team && group.players.length < group.team.members.length && (
               <Text style={S.small}>Some members no longer in the latest roster</Text>
             )}
-            {!group.players.length && <Text style={S.small}>Roster not returned</Text>}
+            {!group.players.length && <Text style={S.small}>Roster unavailable</Text>}
           </View>
         </Pressable>
       ))}
@@ -237,7 +237,7 @@ export function GauntletReportTeams({
               <React.Fragment key={p.subject}>{renderPlayer(p, friendly)}</React.Fragment>
             ))}
             {!members.length && (
-              <Text style={S.small}>No player details returned for this duo.</Text>
+              <Text style={S.small}>No player details available for this duo.</Text>
             )}
           </View>
         );

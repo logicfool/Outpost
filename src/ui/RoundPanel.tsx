@@ -278,7 +278,7 @@ export function RoundPanel({
                     key={pin.subject}
                     testID={`map-player-${pin.subject}`}
                     accessibilityRole="button"
-                    accessibilityLabel={`${p ? playerLabel(p, ownId) : 'Player'} - ${pin.lastDeath ? 'earlier death location' : 'reported position'}`}
+                    accessibilityLabel={`${p ? playerLabel(p, ownId) : 'Player'} - ${pin.lastDeath ? 'earlier death location' : 'last known position'}`}
                     disabled={!p || p.hidden}
                     onPress={() => p && onNavigate({ type: 'player', player: p })}
                     style={{
@@ -384,8 +384,8 @@ export function RoundPanel({
           {pins.length
             ? 'Approximate positions at this replay time. Lines mark recent eliminations.'
             : selected
-              ? 'Player locations were not returned for this replay frame.'
-              : 'No position events returned for this round.'}
+              ? 'Player locations are unavailable for this replay frame.'
+              : 'No position events are available for this round.'}
         </Text>
         {selected && (
           <>
@@ -540,7 +540,7 @@ export function RoundPanel({
           <Text style={S.body}>
             {data.telemetry
               ? 'No recorded eliminations or spike events.'
-              : 'Riot returned the result without round events.'}
+              : 'Riot provided the result without round events.'}
           </Text>
         )}
         {!!data.economy.length && (
@@ -568,7 +568,7 @@ export function RoundPanel({
                       <AgentPortrait player={p} size={26} />
                       <View style={{ flex: 1 }}>
                         <Text style={S.h3}>{p ? playerLabel(p, ownId) : 'Player'}</Text>
-                        <Text style={S.small}>{e.weaponName ?? 'Weapon not returned'}</Text>
+                        <Text style={S.small}>{e.weaponName ?? 'Weapon unavailable'}</Text>
                       </View>
                       <View style={{ alignItems: 'flex-end' }}>
                         <Text style={S.h3}>

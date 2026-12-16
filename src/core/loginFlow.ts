@@ -109,7 +109,7 @@ export class LoginFlow {
         if (!savedCookies.ssid)
           throw new AppError(
             'REAUTH_COOKIE',
-            'A reusable Riot session was not returned. Retry with Stay signed in enabled.',
+            'Riot did not provide a reusable session. Retry with Stay signed in enabled.',
           );
         assertCookieSubject(savedCookies, expected);
         tokens = { ...tokens, reauthCookies: savedCookies };

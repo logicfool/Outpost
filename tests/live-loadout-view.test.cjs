@@ -38,7 +38,7 @@ test('loadout categories group weapons locally without inventing missing cosmeti
   const { c, rows } = data();
   assert.deepEqual(liveLoadoutCategories(rows, c), ['All', 'Sidearms', 'Rifles']);
   assert.equal(liveLoadoutRows(rows, c)[0].weapon, 'Classic');
-  assert.equal(liveWeaponLabels(rows[1], c).name, 'Skin not reported');
+  assert.equal(liveWeaponLabels(rows[1], c).name, 'Skin unavailable');
 });
 test('search includes weapon, selected skin and buddy names', () => {
   const { c, rows } = data();

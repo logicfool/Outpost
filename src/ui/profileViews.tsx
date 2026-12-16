@@ -128,11 +128,12 @@ export function PlayerCover({
             accessibilityRole="button"
             accessibilityLabel="Toggle full player card"
             onPress={() => setExpanded((v) => !v)}
+            hitSlop={8}
             style={({ pressed }) => ({
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
-              minHeight: 36,
+              minHeight: 44,
               paddingTop: 6,
               borderTopWidth: 1,
               borderTopColor: C.border,

@@ -639,7 +639,7 @@ export function StoreScreen({ model, onItem, onNavigate }: Props) {
                 ? 'Night Market is closed'
                 : tab === 'history'
                   ? 'No saved rotations yet'
-                  : 'No offers returned'
+                  : 'No offers available'
             }
             detail="Pull down to refresh."
             icon={tab === 'night' ? 'moon' : 'shopping-bag'}
@@ -784,7 +784,7 @@ function BattlePassSummary({ model }: { model: AppModel }) {
         if (!pass)
           return (
             <View style={S.card}>
-              <Text style={S.h3}>No current pass returned</Text>
+              <Text style={S.h3}>No active battle pass</Text>
               <Text style={S.body}>Refresh to check the active act.</Text>
             </View>
           );
@@ -805,10 +805,10 @@ function BattlePassSummary({ model }: { model: AppModel }) {
             {total && <ProgressBar value={pass.level} max={total} />}
             <Text style={S.small}>
               {total && pass.level >= total
-                ? 'All reported tiers completed'
+                ? 'All known tiers completed'
                 : pass.nextLevelXp
                   ? `${pass.xp.toLocaleString()} / ${pass.nextLevelXp.toLocaleString()} XP to next tier`
-                  : 'Progress reported by Riot'}
+                  : 'Progress synced from Riot'}
             </Text>
           </View>
         );
@@ -930,8 +930,8 @@ function RankOverview({ model, onOpen }: { model: AppModel; onOpen(): void }) {
       {(rank) => (
         <RankComparisonCard
           title="Rank"
-          actionLabel="Career"
-          accessibilityLabel="Open career summary"
+          actionLabel="Career & acts"
+          accessibilityLabel="Open career and act summary"
           onPress={onOpen}
           note={rank.note}
           left={{
@@ -1742,7 +1742,7 @@ export function MatchesScreen({ model, onNavigate }: Props) {
             <ListRow
               icon="award"
               title="Rank History"
-              subtitle={rank?.seasonName ?? 'Act-by-act ranked performance'}
+              subtitle={`${rank?.seasonName ? `${rank.seasonName} · ` : ''}Map ratings & act history`}
               label="Open rank history"
               onPress={() => onNavigate({ type: 'rank-history' })}
             />
