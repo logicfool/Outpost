@@ -292,12 +292,14 @@ export function partyInviteBlock(
 
 const INVITABLE_PRESENCES = new Set<Friend['presence']>([
   'online',
-  'away',
   'in_game',
   'agent_select',
   'queue',
   'replay',
 ]);
+export function invitablePresence(presence: Friend['presence']): boolean {
+  return INVITABLE_PRESENCES.has(presence);
+}
 const INVITE_PRESENCE_ORDER: Record<Friend['presence'], number> = {
   online: 0,
   in_game: 1,
@@ -318,7 +320,7 @@ export function invitableFriends(friends: readonly Friend[], party: Party): Frie
         !!friend.name &&
         !!friend.tag &&
         friend.presenceSource === 'valorant' &&
-        INVITABLE_PRESENCES.has(friend.presence),
+        invitablePresence(friend.presence),
     )
     .sort(
       (a, b) =>

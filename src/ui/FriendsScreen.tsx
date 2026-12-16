@@ -18,6 +18,7 @@ import type { Catalog } from '../core/types';
 import type { Navigate } from './explorerTypes';
 import { friendSections, friendStatus } from '../core/friends';
 import { ownLiveProgress, progressLabel } from '../core/liveProgress';
+import { invitablePresence } from '../core/party';
 import { playerLabel } from '../core/playerNames';
 import { Image } from './CachedImage';
 import { PlayerAvatar } from './PlayerAvatar';
@@ -101,7 +102,7 @@ const FriendRow = memo(function FriendRow({
           />
         )}
       </Pressable>
-      {connected && friend.presenceSource === 'valorant' && friend.presence !== 'offline' ? (
+      {connected && friend.presenceSource === 'valorant' && invitablePresence(friend.presence) ? (
         <PartyInviteButton
           model={model}
           player={friend}

@@ -5,6 +5,7 @@ import type {
   MatchAnalysis,
   MatchEvent,
   PlayerPosition,
+  ReplayPosition,
   RoundDetail,
   RoundEconomy,
   WorldPoint,
@@ -305,6 +306,67 @@ export function duelGrid(detail: MatchDetail) {
     assists: assists?.count ? assists : undefined,
     events,
   };
+}
+
+type ReplaySample = PlayerPosition & { atMs: number };
+const lerp = (a: number, b: number, ratio: number) => a + (b - a) * ratio;
+const lerpAngle = (a: number, b: number, ratio: number) => {
+  const full = Math.PI * 2;
+  const delta = ((((b - a) % full) + full + Math.PI) % full) - Math.PI;
+  return a + delta * ratio;
+};
+
+/** Approximates a continuous replay frame from the position samples Riot returns at events. */
+export function replayPositions(round: RoundDetail, atMs: number): ReplayPosition[] {
+  if (!Number.isFinite(atMs) || atMs < 0) return [];
+  const samples = new Map<string, ReplaySample[]>(),
+    deaths = new Map<string, { atMs: number; location: WorldPoint }>();
+  const add = (sample: ReplaySample) => {
+    const rows = samples.get(sample.subject) ?? [];
+    rows.push(sample);
+    samples.set(sample.subject, rows);
+  };
+  for (const event of round.events) {
+    if (event.atMs === undefined) continue;
+    for (const position of event.positions) add({ ...position, atMs: event.atMs });
+    if (event.kind === 'kill' && event.victim && event.location) {
+      add({ subject: event.victim, location: event.location, atMs: event.atMs });
+      deaths.set(event.victim, { atMs: event.atMs, location: event.location });
+    }
+  }
+  const frames: ReplayPosition[] = [];
+  for (const [subject, rows] of samples) {
+    rows.sort((a, b) => a.atMs - b.atMs);
+    const death = deaths.get(subject),
+      latest = rows.filter((row) => row.atMs <= atMs).at(-1),
+      revived = !!death && !!latest && latest.atMs > death.atMs;
+    if (death && death.atMs <= atMs && !revived) {
+      frames.push({ subject, location: death.location, lastDeath: true });
+      continue;
+    }
+    const before = latest,
+      after = rows.find((row) => row.atMs >= atMs),
+      anchor = before ?? after;
+    if (!anchor) continue;
+    let location = anchor.location,
+      viewRadians = anchor.viewRadians;
+    if (before && after && after.atMs > before.atMs) {
+      const ratio = Math.max(0, Math.min(1, (atMs - before.atMs) / (after.atMs - before.atMs)));
+      location = {
+        x: lerp(before.location.x, after.location.x, ratio),
+        y: lerp(before.location.y, after.location.y, ratio),
+      };
+      if (before.viewRadians !== undefined && after.viewRadians !== undefined)
+        viewRadians = lerpAngle(before.viewRadians, after.viewRadians, ratio);
+    }
+    frames.push({
+      subject,
+      location,
+      ...(viewRadians !== undefined ? { viewRadians } : {}),
+      lastDeath: false,
+    });
+  }
+  return frames;
 }
 
 export function eventPositions(

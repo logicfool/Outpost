@@ -26,7 +26,7 @@ import { PurchaseControls, PurchaseHistory } from './PurchaseControls';
 import { useNavInset } from './NavInsets';
 import { useScrollHeader } from './ScrollHeader';
 import { SessionStatus } from './SessionStatus';
-import { useMatchPreviews } from '../state/useMatchPreviews';
+import { useMatchPreviews, useReplayDownloads } from '../state/useMatchPreviews';
 import { ChatSettings } from './ChatSettings';
 import { Image } from './CachedImage';
 import { DiagnosticsPanel } from './DiagnosticsPanel';
@@ -487,13 +487,15 @@ export function StoreScreen({ model, onItem, onNavigate }: Props) {
           onPress={() => onNavigate({ type: 'bundle', id: bundle.id })}
           style={styles.bundle}
         >
-          <ArtworkImage
-            candidates={bundleArtwork(bundle.catalogId ?? bundle.id, bundle)}
-            label={bundle.name}
-            containerStyle={fill}
-            style={{ width: '100%', height: '100%' }}
-            contentFit="cover"
-          />
+          <View pointerEvents="none" style={fill}>
+            <ArtworkImage
+              candidates={bundleArtwork(bundle.catalogId ?? bundle.id, bundle)}
+              label={bundle.name}
+              containerStyle={{ width: '100%', height: 200 }}
+              style={{ width: '100%', height: 200 }}
+              contentFit="cover"
+            />
+          </View>
           <LinearGradient colors={[`${C.background}00`, `${C.background}F0`]} style={fill} />
           <View style={styles.bundleInfo}>
             <Text style={[S.eyebrow, { color: C.ink }]}>FEATURED BUNDLE</Text>
@@ -1134,11 +1136,15 @@ export function MatchCard({
   match,
   detail,
   issue,
+  replayState,
+  onDownload,
   onPress,
 }: {
   match: MatchSummary;
   detail?: MatchDetail;
   issue?: PreviewIssue;
+  replayState?: 'loading' | 'saved' | 'error';
+  onDownload?(): void;
   onPress(): void;
 }) {
   const { C, S, isDark } = useTheme();
@@ -1208,6 +1214,86 @@ export function MatchCard({
               <Text style={[S.small, { color: C.muted }]}>
                 K/D/A {detail.kills ?? '-'}/{detail.deaths ?? '-'}/{detail.assists ?? '-'}
               </Text>
+            ) : null}
+            {onDownload || replayState ? (
+              <Pressable
+                testID={`download-replay-${match.id}`}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  replayState === 'saved'
+                    ? `${map} replay saved for offline playback`
+                    : replayState === 'loading'
+                      ? `Downloading ${map} replay`
+                      : replayState === 'error'
+                        ? `Retry downloading ${map} replay`
+                        : `Download ${map} replay`
+                }
+                disabled={!onDownload || replayState === 'saved' || replayState === 'loading'}
+                onPress={(event) => {
+                  event.stopPropagation();
+                  onDownload?.();
+                }}
+                style={{
+                  alignSelf: 'flex-start',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  borderRadius: 999,
+                  paddingHorizontal: 8,
+                  paddingVertical: 4,
+                  marginTop: 2,
+                  backgroundColor:
+                    replayState === 'saved'
+                      ? `${C.mint}18`
+                      : replayState === 'error'
+                        ? `${C.accent}18`
+                        : `${C.ink}0D`,
+                }}
+              >
+                {replayState === 'loading' ? (
+                  <ActivityIndicator size={10} color={C.muted} />
+                ) : (
+                  <Feather
+                    name={
+                      replayState === 'saved'
+                        ? 'check-circle'
+                        : replayState === 'error'
+                          ? 'alert-circle'
+                          : 'download'
+                    }
+                    size={11}
+                    color={
+                      replayState === 'saved'
+                        ? C.mint
+                        : replayState === 'error'
+                          ? C.accent
+                          : C.muted
+                    }
+                  />
+                )}
+                <Text
+                  style={[
+                    S.small,
+                    {
+                      fontSize: 11,
+                      color:
+                        replayState === 'saved'
+                          ? C.mint
+                          : replayState === 'error'
+                            ? C.accent
+                            : C.muted,
+                    },
+                  ]}
+                >
+                  {replayState === 'saved'
+                    ? '2D replay saved'
+                    : replayState === 'loading'
+                      ? 'Downloading'
+                      : replayState === 'error'
+                        ? 'Retry replay'
+                        : 'Download replay'}
+                </Text>
+              </Pressable>
             ) : null}
           </View>
           <View style={{ alignItems: 'flex-end', gap: 3 }}>
@@ -1425,6 +1511,14 @@ export function MatchReport({
                   .filter(Boolean)
                   .join(' · ')}
               </Text>
+              <View style={[S.row, { gap: 6, justifyContent: 'flex-start', marginTop: 2 }]}>
+                <Feather name="check-circle" size={12} color={C.mint} />
+                <Text style={[S.small, { color: C.mint }]}>
+                  {detail.analysis?.rounds.some((round) => round.events.length)
+                    ? '2D replay saved offline · open Rounds to watch'
+                    : 'Report saved for offline viewing'}
+                </Text>
+              </View>
             </View>
             <View style={[S.card, { padding: 12 }]}>
               <View style={S.row}>
@@ -1538,6 +1632,8 @@ export const HistoryRow = memo(function HistoryRow({
   match,
   detail,
   issue,
+  replayState,
+  onDownload,
   onOpen,
   catalog,
 }: {
@@ -1545,6 +1641,8 @@ export const HistoryRow = memo(function HistoryRow({
   match: MatchSummary;
   detail?: MatchDetail;
   issue?: PreviewIssue;
+  replayState?: 'loading' | 'saved' | 'error';
+  onDownload?(): void;
   onOpen(id: string): void;
 }) {
   return (
@@ -1552,6 +1650,8 @@ export const HistoryRow = memo(function HistoryRow({
       match={catalog ? hydrateMatchSummary(catalog, match) : match}
       detail={detail && catalog ? hydrateMatchDetail(catalog, detail) : detail}
       issue={issue}
+      replayState={detail || match.previewComplete ? 'saved' : replayState}
+      onDownload={onDownload}
       onPress={() => onOpen(match.id)}
     />
   );
@@ -1566,7 +1666,8 @@ export function MatchesScreen({ model, onNavigate }: Props) {
   const [filter, setFilter] = useState<MatchFilter>(EMPTY_FILTER),
     [loadingOlder, setLoadingOlder] = useState(false);
   const previews = useMatchPreviews(model),
-    details = previews.details;
+    details = previews.details,
+    replayDownloads = useReplayDownloads(model);
   const savedMatches =
     model.snapshot?.matches.status === 'ready' ? model.snapshot.matches.data : undefined;
   const matches = useMemo(
@@ -1587,10 +1688,12 @@ export function MatchesScreen({ model, onNavigate }: Props) {
         match={item}
         detail={details[item.id]}
         issue={previews.issue}
+        replayState={replayDownloads.downloads[item.id]}
+        onDownload={() => void replayDownloads.download(item.id)}
         onOpen={open}
       />
     ),
-    [details, previews.issue, open, model.catalog],
+    [details, previews.issue, replayDownloads, open, model.catalog],
   );
   const rank = model.snapshot?.rank.status === 'ready' ? model.snapshot.rank.data : undefined;
   const game =

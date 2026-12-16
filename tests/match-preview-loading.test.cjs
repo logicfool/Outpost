@@ -5,7 +5,7 @@ const { AppError } = require('../.test-build/validation.js');
 async function setup(t) {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1000000 });
   const h = harness(),
-    { useMatchPreviews } = h.load('src/state/useMatchPreviews.ts');
+    { useMatchPreviews, useReplayDownloads } = h.load('src/state/useMatchPreviews.ts');
   const requests = [],
     model = {
       active: { puuid: 'account-a' },
@@ -17,7 +17,9 @@ async function setup(t) {
     };
   let value, tree;
   function Probe(props) {
-    value = useMatchPreviews(props.model, props.subject);
+    const previews = useMatchPreviews(props.model, props.subject),
+      replay = useReplayDownloads(props.model, props.subject);
+    value = { ...previews, replay };
     return React.createElement('Preview', value);
   }
   const render = async (m = model, subject, enabled = true) =>
@@ -101,6 +103,29 @@ test('a rate limit shows an error and resumes only at Retry-After without anothe
   assert.equal(f.requests.length, 2);
   assert.equal(f.value.issue, undefined);
 });
+
+test('manual replay downloads save once and ignore duplicate presses', async (t) => {
+  const f = await setup(t);
+  await act(() => {
+    void f.value.replay.download('first');
+    void f.value.replay.download('first');
+  });
+  assert.equal(f.requests.length, 1);
+  assert.equal(f.value.replay.downloads.first, 'loading');
+  await act(() => f.requests[0].resolve({ id: 'first', map: 'Ascent' }));
+  assert.equal(f.value.replay.downloads.first, 'saved');
+});
+
+test('manual replay download failures can be retried', async (t) => {
+  const f = await setup(t);
+  await act(() => void f.value.replay.download('first'));
+  await act(() => f.requests[0].reject(new AppError('NETWORK', 'Offline')));
+  assert.equal(f.value.replay.downloads.first, 'error');
+  await act(() => void f.value.replay.download('first'));
+  assert.equal(f.requests.length, 2);
+  assert.equal(f.value.replay.downloads.first, 'loading');
+});
+
 test('ordinary failures enforce the existing one-minute minimum', async (t) => {
   const f = await setup(t);
   await f.visible(['first']);

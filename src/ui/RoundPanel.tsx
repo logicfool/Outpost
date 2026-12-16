@@ -1,15 +1,27 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import type { MatchDetail } from '../core/types';
-import type { MatchEvent, RoundDetail } from '../core/matchTypes';
-import { eventClock, eventPositions, mapPoint } from '../core/matchAnalysis';
+import type { MapMetadata, MatchEvent, RoundDetail } from '../core/matchTypes';
+import { eventClock, mapPoint, replayPositions } from '../core/matchAnalysis';
 import { playerLabel } from '../core/playerNames';
 import { Image } from './CachedImage';
 import { ModalHeader, ModalPage } from './components';
 import { AgentPortrait, EventRow, ROUND_ICONS } from './MatchVisuals';
 import type { Navigate } from './explorerTypes';
 import { useTheme } from './theme';
+
+const SPEEDS = [0.5, 1, 2, 4];
+const TICK_MS = 80;
+const KILL_VECTOR_MS = 1800;
+const ROUND_END_HOLD_MS = 1500;
+
+function screenAngle(radians: number, map?: MapMetadata): number {
+  if (!map?.xMultiplier || !map.yMultiplier) return 0;
+  const x = Math.sin(radians) * map.xMultiplier,
+    y = Math.cos(radians) * map.yMultiplier;
+  return (Math.atan2(y, x) * 180) / Math.PI;
+}
 
 export function RoundPanel({
   detail,
@@ -40,80 +52,145 @@ export function RoundPanel({
   const [roundNumber, setRound] = useState(
     numbers.includes(initialRound) ? initialRound : (numbers[0] ?? 1),
   );
-  const [selectedId, setSelectedId] = useState(eventId),
-    [economyOpen, setEconomyOpen] = useState(false),
+  const [economyOpen, setEconomyOpen] = useState(false),
     [timelineWidth, setTimelineWidth] = useState(300),
     [mapRatio, setMapRatio] = useState(1),
+    [mapSize, setMapSize] = useState({ width: 0, height: 0 }),
     [playing, setPlaying] = useState(false),
-    [speed, setSpeed] = useState(1);
+    [speed, setSpeed] = useState(1),
+    [clockMs, setClockMs] = useState<number>();
   const data: RoundDetail = detail.analysis?.rounds.find((r) => r.number === roundNumber) ?? {
     number: roundNumber,
     events: [],
     economy: [],
     telemetry: false,
   };
-  const summary = detail.rounds.find((r) => r.number === roundNumber),
-    selected = data.events.find((e) => e.id === selectedId) ?? data.events[0];
+  const timedEvents = useMemo(
+    () =>
+      data.events
+        .filter((e): e is MatchEvent & { atMs: number } => e.atMs !== undefined)
+        .sort((a, b) => a.atMs - b.atMs),
+    [data.events],
+  );
+  const startMs = timedEvents[0]?.atMs ?? 0,
+    endMs = (timedEvents.at(-1)?.atMs ?? 0) + (timedEvents.length ? ROUND_END_HOLD_MS : 0);
+  const selected = useMemo(() => {
+    if (!data.events.length) return undefined;
+    if (!timedEvents.length) return data.events[0];
+    if (clockMs === undefined) return timedEvents[0];
+    return [...timedEvents].reverse().find((event) => event.atMs <= clockMs) ?? timedEvents[0];
+  }, [data.events, timedEvents, clockMs]);
+  const frameMs = clockMs ?? selected?.atMs ?? 0;
+  const summary = detail.rounds.find((r) => r.number === roundNumber);
   const map = detail.analysis?.minimap,
     byId = useMemo(() => new Map(detail.players.map((p) => [p.subject, p])), [detail.players]);
-  const pins = selected
-    ? eventPositions(data, selected)
+  const pins = useMemo(
+    () =>
+      replayPositions(data, frameMs)
         .map((pin) => ({ ...pin, point: mapPoint(pin.location, map) }))
-        .filter((p) => p.point)
-    : [];
+        .filter((p) => p.point),
+    [data, frameMs, map],
+  );
   const current = numbers.indexOf(roundNumber),
     eventIndex = selected ? data.events.indexOf(selected) : -1;
-  const times = data.events.filter((e) => e.atMs !== undefined),
-    maximum = Math.max(1, ...times.map((e) => e.atMs!));
+  const maximum = Math.max(1, endMs);
   const color = summary?.winningTeam === detail.teamId ? C.mint : C.accent;
+  const clockRef = useRef(clockMs);
+  clockRef.current = clockMs;
+
   useEffect(() => {
-    if (!playing || eventIndex < 0) return;
-    if (eventIndex >= data.events.length - 1) {
-      setPlaying(false);
-      return;
-    }
-    const currentEvent = data.events[eventIndex];
-    if (!currentEvent) {
-      setPlaying(false);
-      return;
-    }
-    const next = data.events[eventIndex + 1]!;
-    const realDelta =
-      currentEvent.atMs !== undefined && next.atMs !== undefined
-        ? Math.max(0, next.atMs - currentEvent.atMs)
-        : 700;
-    const delay = Math.max(180, Math.min(2400, realDelta) / speed);
-    const timer = setTimeout(() => setSelectedId(next.id), delay);
-    return () => clearTimeout(timer);
-  }, [playing, eventIndex, data.events, speed]);
+    if (clockMs !== undefined || !timedEvents.length) return;
+    const requested = eventId ? timedEvents.find((event) => event.id === eventId) : undefined;
+    setClockMs((requested ?? timedEvents[0]!).atMs);
+  }, [clockMs, timedEvents, eventId]);
+
+  useEffect(() => {
+    if (!playing || !timedEvents.length) return;
+    const timer = setInterval(() => {
+      const base = clockRef.current ?? startMs;
+      const next = base + TICK_MS * speed;
+      if (next >= endMs) {
+        if (current < numbers.length - 1) {
+          clockRef.current = undefined;
+          setRound(numbers[current + 1]!);
+          setClockMs(undefined);
+        } else {
+          clockRef.current = endMs;
+          setClockMs(endMs);
+          setPlaying(false);
+        }
+      } else {
+        clockRef.current = next;
+        setClockMs(next);
+      }
+    }, TICK_MS);
+    return () => clearInterval(timer);
+  }, [playing, timedEvents.length, startMs, endMs, speed, current, numbers]);
 
   const navigateRound = (index: number) => {
     if (index < 0 || index >= numbers.length) return;
     setPlaying(false);
     setRound(numbers[index]!);
-    setSelectedId(undefined);
+    setClockMs(undefined);
   };
   const chooseTime = (x: number) => {
-    if (!times.length || timelineWidth <= 0) return;
+    if (!timedEvents.length || timelineWidth <= 0) return;
     setPlaying(false);
-    const at = Math.max(0, Math.min(1, x / timelineWidth)) * maximum;
-    const nearest = times.reduce(
-      (best, e) => (Math.abs(e.atMs! - at) < Math.abs(best.atMs! - at) ? e : best),
-      times[0]!,
-    );
-    setSelectedId(nearest.id);
+    setClockMs(Math.max(0, Math.min(1, x / timelineWidth)) * maximum);
   };
   const step = (delta: number) => {
     setPlaying(false);
     const event = data.events[eventIndex + delta];
-    if (event) setSelectedId(event.id);
+    if (event?.atMs !== undefined) setClockMs(event.atMs);
   };
   const togglePlayback = () => {
-    if (!data.events.length) return;
-    if (!playing && eventIndex >= data.events.length - 1) setSelectedId(data.events[0]!.id);
+    if (!timedEvents.length) return;
+    if (!playing && frameMs >= endMs) setClockMs(startMs);
     setPlaying((value) => !value);
   };
-  const cycleSpeed = () => setSpeed((value) => (value === 1 ? 2 : value === 2 ? 4 : 1));
+  const cycleSpeed = () =>
+    setSpeed((value) => SPEEDS[(SPEEDS.indexOf(value) + 1) % SPEEDS.length] ?? 1);
+  const recentKillVectors = useMemo(
+    () =>
+      data.events
+        .filter(
+          (event) =>
+            event.kind === 'kill' &&
+            event.atMs !== undefined &&
+            event.atMs <= frameMs &&
+            frameMs - event.atMs <= KILL_VECTOR_MS &&
+            event.location &&
+            event.actor,
+        )
+        .flatMap((event) => {
+          const actorLocation = event.positions.find((p) => p.subject === event.actor)?.location;
+          if (!actorLocation || !event.location) return [];
+          const from = mapPoint(actorLocation, map),
+            to = mapPoint(event.location, map);
+          if (!from || !to || !mapSize.width || !mapSize.height) return [];
+          const x1 = from.x * mapSize.width,
+            y1 = from.y * mapSize.height,
+            x2 = to.x * mapSize.width,
+            y2 = to.y * mapSize.height,
+            width = Math.max(8, Math.hypot(x2 - x1, y2 - y1));
+          return [
+            {
+              id: event.id,
+              actor: event.actor!,
+              left: (x1 + x2) / 2 - width / 2,
+              top: (y1 + y2) / 2 - 1,
+              width,
+              angle: (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI,
+              opacity: Math.max(0.15, 1 - (frameMs - event.atMs!) / KILL_VECTOR_MS),
+            },
+          ];
+        }),
+    [data.events, frameMs, map, mapSize],
+  );
+  const visibleSpikeEvents = data.events.filter(
+    (event) =>
+      event.kind !== 'kill' && event.atMs !== undefined && event.atMs <= frameMs && event.location,
+  );
   return (
     <ModalPage>
       <ModalHeader title={detail.map} closeLabel="Back from round replay" onClose={onBack} />
@@ -163,7 +240,16 @@ export function RoundPanel({
           style={{ backgroundColor: C.surface, borderRadius: 18, overflow: 'hidden', padding: 8 }}
         >
           {map?.minimap ? (
-            <View testID="round-minimap" style={{ width: '100%', aspectRatio: mapRatio }}>
+            <View
+              testID="round-minimap"
+              onLayout={(e) =>
+                setMapSize({
+                  width: e.nativeEvent.layout.width,
+                  height: e.nativeEvent.layout.height,
+                })
+              }
+              style={{ width: '100%', aspectRatio: mapRatio }}
+            >
               <Image
                 accessibilityLabel={`${detail.map} round minimap`}
                 source={{ uri: map.minimap }}
@@ -198,6 +284,29 @@ export function RoundPanel({
                       zIndex: pin.subject === selected?.actor ? 3 : pin.lastDeath ? 1 : 2,
                     }}
                   >
+                    {pin.viewRadians !== undefined && !pin.lastDeath ? (
+                      <View
+                        pointerEvents="none"
+                        style={{
+                          position: 'absolute',
+                          width: 38,
+                          height: 38,
+                          transform: [{ rotate: `${screenAngle(pin.viewRadians, map)}deg` }],
+                        }}
+                      >
+                        <View
+                          style={{
+                            position: 'absolute',
+                            right: -3,
+                            top: 17,
+                            width: 12,
+                            height: 3,
+                            borderRadius: 2,
+                            backgroundColor: p?.teamId === detail.teamId ? C.mint : C.accent,
+                          }}
+                        />
+                      </View>
+                    ) : null}
                     <AgentPortrait
                       player={p}
                       size={26}
@@ -207,35 +316,52 @@ export function RoundPanel({
                   </Pressable>
                 );
               })}
-              {selected?.kind !== 'kill' &&
-                selected?.location &&
-                (() => {
-                  const p = mapPoint(selected.location, map);
-                  return p ? (
-                    <View
-                      pointerEvents="none"
-                      style={{
-                        position: 'absolute',
-                        left: `${p.x * 100}%`,
-                        top: `${p.y * 100}%`,
-                        marginLeft: -10,
-                        marginTop: -10,
-                        width: 20,
-                        height: 20,
-                        borderRadius: 5,
-                        backgroundColor: C.gold,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <MaterialCommunityIcons
-                        name={selected.kind === 'plant' ? 'bomb' : 'bomb-off'}
-                        color={C.background}
-                        size={15}
-                      />
-                    </View>
-                  ) : null;
-                })()}
+              {recentKillVectors.map((vector) => (
+                <View
+                  key={vector.id}
+                  pointerEvents="none"
+                  style={{
+                    position: 'absolute',
+                    left: vector.left,
+                    top: vector.top,
+                    width: vector.width,
+                    height: 2,
+                    borderRadius: 1,
+                    opacity: vector.opacity,
+                    transform: [{ rotate: `${vector.angle}deg` }],
+                    backgroundColor:
+                      byId.get(vector.actor)?.teamId === detail.teamId ? C.mint : C.accent,
+                  }}
+                />
+              ))}
+              {visibleSpikeEvents.map((event) => {
+                const p = mapPoint(event.location!, map);
+                return p ? (
+                  <View
+                    key={event.id}
+                    pointerEvents="none"
+                    style={{
+                      position: 'absolute',
+                      left: `${p.x * 100}%`,
+                      top: `${p.y * 100}%`,
+                      marginLeft: -10,
+                      marginTop: -10,
+                      width: 20,
+                      height: 20,
+                      borderRadius: 5,
+                      backgroundColor: event.kind === 'defuse' ? C.mint : C.gold,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <MaterialCommunityIcons
+                      name={event.kind === 'plant' ? 'bomb' : 'bomb-off'}
+                      color={C.background}
+                      size={15}
+                    />
+                  </View>
+                ) : null;
+              })}
             </View>
           ) : (
             <View style={{ padding: 28, alignItems: 'center', gap: 8 }}>
@@ -246,9 +372,9 @@ export function RoundPanel({
         </View>
         <Text style={S.small}>
           {pins.length
-            ? 'Positions at this event. Crosses mark earlier deaths.'
+            ? 'Approximate positions at this replay time. Lines mark recent eliminations.'
             : selected
-              ? 'Player locations were not returned for this event.'
+              ? 'Player locations were not returned for this replay frame.'
               : 'No position events returned for this round.'}
         </Text>
         {selected && (
@@ -260,7 +386,7 @@ export function RoundPanel({
                 min: 1,
                 max: data.events.length,
                 now: eventIndex + 1,
-                text: eventClock(selected.atMs),
+                text: eventClock(frameMs),
               }}
               accessibilityActions={[
                 { name: 'increment', label: 'Next event' },
@@ -268,14 +394,24 @@ export function RoundPanel({
               ]}
               onAccessibilityAction={(e) => step(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
               onLayout={(e) => setTimelineWidth(e.nativeEvent.layout.width)}
-              onStartShouldSetResponder={() => times.length > 0}
-              onMoveShouldSetResponder={() => times.length > 0}
+              onStartShouldSetResponder={() => timedEvents.length > 0}
+              onMoveShouldSetResponder={() => timedEvents.length > 0}
               onResponderGrant={(e) => chooseTime(e.nativeEvent.locationX)}
               onResponderMove={(e) => chooseTime(e.nativeEvent.locationX)}
               style={{ height: 40, justifyContent: 'center', marginHorizontal: 8 }}
             >
               <View style={{ height: 2, backgroundColor: C.border }} />
-              {times.map((e) => (
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  width: `${Math.min(100, (frameMs / maximum) * 100)}%`,
+                  height: 2,
+                  backgroundColor: C.mint,
+                }}
+              />
+              {timedEvents.map((e) => (
                 <View
                   key={e.id}
                   pointerEvents="none"
@@ -291,12 +427,12 @@ export function RoundPanel({
                   }}
                 />
               ))}
-              {selected.atMs !== undefined && (
+              {timedEvents.length > 0 && (
                 <View
                   pointerEvents="none"
                   style={{
                     position: 'absolute',
-                    left: `${(selected.atMs / maximum) * 100}%`,
+                    left: `${Math.min(100, (frameMs / maximum) * 100)}%`,
                     marginLeft: -7,
                     width: 14,
                     height: 14,
@@ -326,7 +462,7 @@ export function RoundPanel({
                     accessibilityLabel={
                       playing
                         ? 'Pause round replay'
-                        : eventIndex >= data.events.length - 1
+                        : frameMs >= endMs && current >= numbers.length - 1
                           ? 'Restart round replay'
                           : 'Play round replay'
                     }
@@ -359,9 +495,7 @@ export function RoundPanel({
                     <Text style={[S.small, { fontWeight: '700' }]}>{speed}×</Text>
                   </Pressable>
                 </View>
-                <Text style={[S.h2, { fontVariant: ['tabular-nums'] }]}>
-                  {eventClock(selected.atMs)}
-                </Text>
+                <Text style={[S.h2, { fontVariant: ['tabular-nums'] }]}>{eventClock(frameMs)}</Text>
                 <Text style={S.small}>
                   {eventIndex + 1} / {data.events.length} events · 2D replay
                 </Text>
@@ -388,7 +522,7 @@ export function RoundPanel({
             ownId={ownId}
             onPress={() => {
               setPlaying(false);
-              setSelectedId(e.id);
+              if (e.atMs !== undefined) setClockMs(e.atMs);
             }}
           />
         ))}

@@ -28,6 +28,9 @@ export interface PlayerPosition {
   location: WorldPoint;
   viewRadians?: number;
 }
+export interface ReplayPosition extends PlayerPosition {
+  lastDeath: boolean;
+}
 export interface MatchEvent {
   id: string;
   round: number;

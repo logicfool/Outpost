@@ -6,6 +6,7 @@ const {
   mapPoint,
   worldPoint,
   eventPositions,
+  replayPositions,
   duelGrid,
   eventClock,
 } = require('../.test-build/matchAnalysis.js');
@@ -123,6 +124,119 @@ test('weapon kill icons and round economy use public weapon metadata', () => {
   assert.match(a.events[0].weaponImage, /v.png/);
   assert.equal(a.rounds[0].economy[0].remaining, 0);
 });
+test('replay frames interpolate positions and view direction between event samples', () => {
+  const round = {
+    number: 1,
+    telemetry: true,
+    economy: [],
+    events: [
+      {
+        id: 'start',
+        round: 1,
+        kind: 'plant',
+        atMs: 0,
+        assistants: [],
+        positions: [{ subject: ID, location: { x: 0, y: 0 }, viewRadians: 0 }],
+      },
+      {
+        id: 'end',
+        round: 1,
+        kind: 'defuse',
+        atMs: 1000,
+        assistants: [],
+        positions: [{ subject: ID, location: { x: 10, y: 20 }, viewRadians: Math.PI / 2 }],
+      },
+    ],
+  };
+  const frame = replayPositions(round, 500).find((p) => p.subject === ID);
+  assert.equal(frame.location.x, 5);
+  assert.equal(frame.location.y, 10);
+  assert.equal(frame.viewRadians, Math.PI / 4);
+  assert.equal(frame.lastDeath, false);
+});
+test('replay frames keep victims dead at their death location until a later sample revives them', () => {
+  const round = {
+    number: 1,
+    telemetry: true,
+    economy: [],
+    events: [
+      {
+        id: 'death',
+        round: 1,
+        kind: 'kill',
+        atMs: 500,
+        victim: OTHER,
+        location: { x: 7, y: 8 },
+        assistants: [],
+        positions: [],
+      },
+      {
+        id: 'revived',
+        round: 1,
+        kind: 'plant',
+        atMs: 1000,
+        assistants: [],
+        positions: [{ subject: OTHER, location: { x: 1, y: 2 } }],
+      },
+    ],
+  };
+  assert.deepEqual(
+    replayPositions(round, 750).find((p) => p.subject === OTHER),
+    {
+      subject: OTHER,
+      location: { x: 7, y: 8 },
+      lastDeath: true,
+    },
+  );
+  assert.equal(replayPositions(round, 1000).find((p) => p.subject === OTHER).lastDeath, false);
+});
+
+test('replay frames use the latest death after a revival', () => {
+  const round = {
+    number: 1,
+    telemetry: true,
+    economy: [],
+    events: [
+      {
+        id: 'death-one',
+        round: 1,
+        kind: 'kill',
+        atMs: 500,
+        victim: OTHER,
+        location: { x: 7, y: 8 },
+        assistants: [],
+        positions: [],
+      },
+      {
+        id: 'revived',
+        round: 1,
+        kind: 'plant',
+        atMs: 1000,
+        assistants: [],
+        positions: [{ subject: OTHER, location: { x: 1, y: 2 } }],
+      },
+      {
+        id: 'death-two',
+        round: 1,
+        kind: 'kill',
+        atMs: 1500,
+        victim: OTHER,
+        location: { x: 3, y: 4 },
+        assistants: [],
+        positions: [],
+      },
+    ],
+  };
+  assert.deepEqual(
+    replayPositions(round, 1600).find((p) => p.subject === OTHER),
+    {
+      subject: OTHER,
+      location: { x: 3, y: 4 },
+      lastDeath: true,
+    },
+  );
+});
+
 test('world-to-minimap conversion uses game Y for image X', () => {
   const p = mapPoint({ x: 11473, y: -2897 }, cat().maps.fracture);
   assert.ok(Math.abs(p.x - 0.330986) < 0.00001);

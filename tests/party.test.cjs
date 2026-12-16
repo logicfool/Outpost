@@ -370,6 +370,7 @@ test('friends remain invitable while in game or already in another party', () =>
       friend(OTHER, 'in_game', { partySize: 3 }),
       friend('33333333-3333-4333-8333-333333333333', 'queue'),
       friend('44444444-4444-4444-8444-444444444444', 'offline'),
+      friend('66666666-6666-4666-8666-666666666666', 'away'),
       friend('55555555-5555-4555-8555-555555555555', 'online', { presenceSource: 'riot' }),
       friend(ID, 'online'),
     ],

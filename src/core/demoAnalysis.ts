@@ -31,7 +31,11 @@ export function demoAnalysis(
     const positions = (step: number) =>
       players
         .filter((p) => !deaths.has(p.subject))
-        .map((p) => ({ subject: p.subject, location: location(p, step), viewRadians: 0 }));
+        .map((p) => ({
+          subject: p.subject,
+          location: location(p, step),
+          viewRadians: players.indexOf(p) * 0.68 + step * 0.31,
+        }));
     const record = (actor: MatchPlayer, victim: MatchPlayer, step: number) => {
       const atMs = 8000 + step * 7200 + (index % 3) * 1000;
       kills.push({

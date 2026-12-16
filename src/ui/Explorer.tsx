@@ -16,9 +16,10 @@ import { CollectionBrowser, EquippedPanel } from './CollectionHub';
 import { RoundPanel } from './RoundPanel';
 import { LiveEquipmentPanel } from './LiveEquipmentPanel';
 import { ownLiveProgress, progressLabel } from '../core/liveProgress';
+import { invitablePresence } from '../core/party';
 import { BundlePanel } from './BundlePanel';
 import { ItemModal } from './screens';
-import { useMatchPreviews } from '../state/useMatchPreviews';
+import { useMatchPreviews, useReplayDownloads } from '../state/useMatchPreviews';
 import { ChatPanel } from './ChatPanel';
 import { ChatSettings } from './ChatSettings';
 import { PlayerAvatar } from './PlayerAvatar';
@@ -145,7 +146,8 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
     [checking, setChecking] = useState(true),
     [finished, setFinished] = useState(false);
   const previews = useMatchPreviews(model, player.subject),
-    details = previews.details;
+    details = previews.details,
+    replayDownloads = useReplayDownloads(model, player.subject);
   const partyInvites = usePartyInviteActions(model);
   const generation = useRef(0);
   useEffect(() => {
@@ -237,11 +239,13 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
           match={item}
           detail={details[item.id]}
           issue={previews.issue}
+          replayState={replayDownloads.downloads[item.id]}
+          onDownload={() => void replayDownloads.download(item.id)}
           onOpen={open}
         />
       </View>
     ),
-    [details, previews.issue, open, model.catalog],
+    [details, previews.issue, replayDownloads, open, model.catalog],
   );
   const resolved = data?.player ?? player;
   const headerTitle = playerLabel(resolved, model.active?.puuid);
@@ -254,6 +258,7 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
           .join(' · ')
       : (friend.activity ?? friend.presence)
     : undefined;
+  const inviteAvailable = !!liveParticipant || (!!friend && invitablePresence(friend.presence));
   return (
     <ModalPage>
       <ModalHeader title={headerTitle} closeLabel="Back from player profile" onClose={onBack} />
@@ -308,7 +313,9 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
                   </View>
                 )}
                 {!friend && <FriendActions model={model} player={resolved} />}
-                <PartyInviteButton model={model} player={resolved} invites={partyInvites} />
+                {inviteAvailable ? (
+                  <PartyInviteButton model={model} player={resolved} invites={partyInvites} />
+                ) : null}
                 {liveParticipant && (
                   <Button
                     title="View match skins"
@@ -339,13 +346,18 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
                 <Resource
                   title="Rank"
                   section={
-                    checking && data?.rank.status === 'error' && data.rank.code === 'RANK_NOT_CACHED'
+                    checking &&
+                    data?.rank.status === 'error' &&
+                    data.rank.code === 'RANK_NOT_CACHED'
                       ? undefined
                       : data?.rank
                   }
                 >
                   {(rank) => (
-                    <RankSummary rank={rank} onCareer={() => onNavigate({ type: 'career', rank })} />
+                    <RankSummary
+                      rank={rank}
+                      onCareer={() => onNavigate({ type: 'career', rank })}
+                    />
                   )}
                 </Resource>
                 <SectionHeader title="Match history" />

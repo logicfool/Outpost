@@ -146,7 +146,15 @@ try {
     await click('Back from live match');
   });
   await check('match scoreboard links through to participant history and reports', async () => {
+    await revealHistory();
+    await page
+      .getByRole('button', { name: 'Ascent replay saved for offline playback', exact: true })
+      .first()
+      .waitFor();
     await click('Open Ascent match');
+    await page
+      .getByText('2D replay saved offline · open Rounds to watch', { exact: true })
+      .waitFor();
     await page.getByRole('button', { name: 'View Lumen profile', exact: true }).waitFor();
     await shot('scoreboard');
     await click('View Lumen profile');
@@ -752,6 +760,19 @@ try {
   await check('bundle search is local and cards open their items and media', async () => {
     await tab('Store');
     await tab('Bundles');
+    const featured = page.getByRole('button', { name: /^Open .+ bundle$/ }).first();
+    const artwork = featured.locator('img').first();
+    await artwork.waitFor();
+    const box = await artwork.boundingBox();
+    const cardBox = await featured.boundingBox();
+    assert.ok(
+      box && cardBox && box.height > 100,
+      'featured bundle artwork should have real height',
+    );
+    assert.ok(
+      Math.abs(box.y - cardBox.y) < 3,
+      'featured bundle artwork should align with the card instead of overflowing upward',
+    );
     await page
       .getByRole('button', { name: 'Open After-hours collection bundle', exact: true })
       .first()

@@ -145,3 +145,47 @@ export function useMatchPreviews(model: AppModel, subject?: string) {
     onViewableItemsChanged,
   };
 }
+
+export type ReplayDownloadState = 'loading' | 'saved' | 'error';
+
+export function useReplayDownloads(model: AppModel, subject?: string) {
+  const scope = `${model.active?.puuid ?? ''}:${subject ?? ''}`;
+  const [downloads, setDownloads] = useState<{
+    scope: string;
+    states: Record<string, ReplayDownloadState>;
+  }>({
+    scope,
+    states: {},
+  });
+  const running = useRef(new Set<string>());
+  useEffect(() => {
+    running.current.clear();
+    setDownloads({ scope, states: {} });
+  }, [scope]);
+  const download = useCallback(
+    async (id: string) => {
+      if (running.current.has(id)) return;
+      running.current.add(id);
+      setDownloads((old) => ({
+        scope,
+        states: { ...(old.scope === scope ? old.states : {}), [id]: 'loading' },
+      }));
+      try {
+        await model.matchDetail(id, subject);
+        setDownloads((old) => ({
+          scope,
+          states: { ...(old.scope === scope ? old.states : {}), [id]: 'saved' },
+        }));
+      } catch {
+        setDownloads((old) => ({
+          scope,
+          states: { ...(old.scope === scope ? old.states : {}), [id]: 'error' },
+        }));
+      } finally {
+        running.current.delete(id);
+      }
+    },
+    [model.matchDetail, scope, subject],
+  );
+  return { downloads: downloads.scope === scope ? downloads.states : {}, download };
+}
