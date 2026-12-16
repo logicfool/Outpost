@@ -4,6 +4,7 @@ import type { LivePlayer } from './playerTypes';
 import type { LiveEquipment, MatchProgress } from './matchTypes';
 import { tierMeta } from './rank';
 import { hasScorePair } from './liveProgress';
+import { isFreeForAllQueue } from './queues';
 export interface LiveRankEntry {
   data?: Ranked;
   checkedAt: number;
@@ -50,10 +51,7 @@ export function liveTeams(game: LiveGame, ownId?: string) {
     own = players.find((p) => p.subject === ownId || p.self);
   const ids = [...new Set(players.map((p) => p.teamId))];
   const grouped =
-    game.queue?.toLowerCase() !== 'deathmatch' &&
-    ids.length > 1 &&
-    !!own?.teamId &&
-    ids.every((id) => !!id);
+    !isFreeForAllQueue(game.queue) && ids.length > 1 && !!own?.teamId && ids.every((id) => !!id);
   if (!grouped) return [{ id: 'all', label: 'Players', friendly: true, players }];
   return ids
     .sort((a, b) => Number(b === own!.teamId) - Number(a === own!.teamId))

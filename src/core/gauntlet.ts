@@ -1,5 +1,6 @@
 import type { LiveGame, MatchDetail } from './types';
 import { isGauntletMap } from './maps';
+import { isGauntletQueue } from './queues';
 import { object } from './validation';
 
 export const GAUNTLET_DUOS = 8;
@@ -34,10 +35,7 @@ const place = (v: unknown) => {
   return n !== undefined && Number.isInteger(n) && n >= 1 ? n : undefined;
 };
 export function isGauntlet(value: { queue?: string; mapId?: string; map?: string }): boolean {
-  return (
-    ['abilitydraft', 'abilitydraftarena'].includes(key(value.queue ?? '')) ||
-    isGauntletMap(value.mapId ?? value.map ?? '')
-  );
+  return isGauntletQueue(value.queue) || isGauntletMap(value.mapId ?? value.map ?? '');
 }
 /** Optional team-scoped extensions only. No HP is inferred from points, kills or rounds.
  * Live extension field availability needs an authenticated Gauntlet capture; public docs

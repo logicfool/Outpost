@@ -32,6 +32,7 @@ import {
   timestamp,
 } from './validation';
 import { catalogItem } from './catalog';
+import { queueDisplayName, queueKey } from './queues';
 import { normalizeAnalysis, isEnemyKill } from './matchAnalysis';
 export const CURRENCIES = {
   VP: '85ad13f7-3d1b-5128-9eb2-7cd8ee0b5741',
@@ -47,25 +48,8 @@ export const ITEM_TYPES = {
   title: 'de7caa6b-adf7-4588-bbd1-143831e786c6',
   agent: '01bb38e1-da47-4e6a-9b3d-945fe4655707',
 };
-const QUEUES: Record<string, string> = {
-  competitive: 'Competitive',
-  unrated: 'Unrated',
-  swiftplay: 'Swiftplay',
-  spikerush: 'Spike Rush',
-  deathmatch: 'Deathmatch',
-  ggteam: 'Escalation',
-  onefa: 'Replication',
-  hurm: 'Team Deathmatch',
-  premier: 'Premier',
-  newmap: 'New Map',
-  snowball: 'Snowball Fight',
-  abilitydraft: 'Gauntlet: Glitched',
-  abilitydraftarena: 'Gauntlet: Glitched',
-};
 export function queueName(id: string): string {
-  return (
-    QUEUES[id] ?? (id && id !== 'unknown' ? id.charAt(0).toUpperCase() + id.slice(1) : 'Custom')
-  );
+  return queueDisplayName(id);
 }
 const resolved = (item: CatalogItem, fallback: string) =>
   item.name.startsWith('Unresolved') ? fallback : item.name;
@@ -226,8 +210,7 @@ export function normalizeCollection(raw: unknown, catalog: Catalog): CatalogItem
   for (const value of groups) {
     const group = object(value),
       kind = Object.entries(ITEM_TYPES).find(([, id]) => id === group.ItemTypeID)?.[0] as
-        | CatalogItem['kind']
-        | undefined;
+        CatalogItem['kind'] | undefined;
     for (const rawItem of requiredArray(group.Entitlements, 'owned items')) {
       const item = catalogItem(catalog, text(object(rawItem).ItemID), kind ?? 'unknown');
 
@@ -279,8 +262,8 @@ export function normalizeProgression(raw: unknown, catalog: Catalog): Progressio
         nextReward: next?.rewardId ? catalogItem(catalog, next.rewardId) : undefined,
         currentBattlepass: Boolean(
           catalog.currentSeasonId &&
-            meta?.relationId === catalog.currentSeasonId &&
-            meta?.relationType?.toLowerCase() === 'season',
+          meta?.relationId === catalog.currentSeasonId &&
+          meta?.relationType?.toLowerCase() === 'season',
         ),
       };
     })
@@ -325,7 +308,7 @@ export function normalizeMatches(raw: unknown, updates: unknown, catalog: Catalo
     return {
       id,
       startedAt: number(m.GameStartTime),
-      queue: text(m.QueueID, 'unknown'),
+      queue: queueKey(text(m.QueueID, 'unknown')) || 'unknown',
       map: meta?.name ?? (mapId.split('/').pop() || 'Open match details'),
       mapId: mapId || undefined,
       mapImage: meta?.image,
@@ -477,7 +460,7 @@ export function normalizeMatchDetail(
       (text(info.mapId).split('/').pop() || 'Unknown map'),
     mapId: text(info.mapId) || undefined,
     mapImage: mapMetadata(catalog, text(info.mapId))?.image,
-    queue: text(info.queueID, text(info.queueId, 'unknown')),
+    queue: queueKey(text(info.queueID, text(info.queueId, 'unknown'))) || 'unknown',
     startedAt: number(info.gameStartMillis),
     durationMs: nullableNumber(info.gameLengthMillis) ?? undefined,
     agent: self.agent,

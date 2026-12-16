@@ -24,9 +24,12 @@ export function friendStatus(friend: Friend, connected = true, now = Date.now())
   const game = friend.game ?? (friend.presenceSource === 'valorant' ? 'VALORANT' : undefined);
   const action =
     (
-      { in_game: 'In game', agent_select: 'Agent select', queue: 'In queue' } as Partial<
-        Record<Friend['presence'], string>
-      >
+      {
+        in_game: 'In game',
+        agent_select: 'Agent select',
+        queue: 'In queue',
+        replay: 'Watching a replay',
+      } as Partial<Record<Friend['presence'], string>>
     )[friend.presence] ??
     friend.activity ??
     (game === 'VALORANT' ? 'In menus' : game ? 'Online' : 'Riot client');

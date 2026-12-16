@@ -17,7 +17,7 @@ export interface Friend extends PlayerRef {
   matchId?: string;
   progress?: import('./matchTypes').MatchProgress;
   partyProgress?: import('./liveProgress').SharedPartyProgress;
-  presence: 'offline' | 'online' | 'away' | 'in_game' | 'agent_select' | 'queue';
+  presence: 'offline' | 'online' | 'away' | 'in_game' | 'agent_select' | 'queue' | 'replay';
   presenceSource?: 'valorant' | 'riot';
   queue?: string;
   game?: string;

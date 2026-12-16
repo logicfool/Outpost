@@ -37,7 +37,7 @@ import type {
   Snapshot,
 } from '../core/types';
 import { DEFAULT_SETTINGS, EMPTY_CATALOG } from '../core/types';
-import { DEMO_ACCOUNT, demoMatch, makeDemo } from '../core/demo';
+import { DEMO_ACCOUNT, demoMapRatings, demoMatch, makeDemo } from '../core/demo';
 import { AppError, safeError } from '../core/validation';
 import { getRuntime } from '../platform/runtime';
 import { configureBackground } from '../platform/background';
@@ -1203,6 +1203,20 @@ export function useApp() {
     }
     return (await (await getRuntime()).client(account.puuid)).rank(player.subject);
   }, []);
+  const mapRatings = useCallback(async () => {
+    const account = activeRef.current;
+    if (!account) throw new AppError('NO_ACCOUNT', 'Select an account.');
+    if (account.demo) return demoMapRatings();
+    const state = snapshotRef.current;
+    const rank =
+      state?.accountId === account.puuid && state.rank.status === 'ready'
+        ? state.rank.data
+        : undefined;
+    return (await (await getRuntime()).client(account.puuid)).mapRatings(
+      account.puuid,
+      rank?.currentSeason ? rank.seasonId : undefined,
+    );
+  }, []);
   return {
     ...social,
     ...actions,
@@ -1248,6 +1262,7 @@ export function useApp() {
     playerProfile,
     playerMatches,
     playerRank,
+    mapRatings,
     refreshFriendPortrait,
     liveEquipment,
     freshLoadout,

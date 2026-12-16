@@ -7,6 +7,7 @@ import { catalogItem } from './catalog';
 import { tierMeta } from './rank';
 import { matchProgress } from './liveProgress';
 import { AppError, array, nullableNumber, object, text, uuid } from './validation';
+import { queueKey } from './queues';
 
 export function glzOrigin(region: string, shard: string): string {
   const actualRegion = shard === 'pbe' ? 'na' : region;
@@ -97,7 +98,7 @@ export function normalizeLive(
         : undefined,
     map: map?.name ?? (mapId.split('/').pop() || undefined),
     mapImage: map?.image,
-    queue: text(root.QueueID) || undefined,
+    queue: queueKey(root.QueueID) || undefined,
     gamePod: text(root.GamePodID) || undefined,
     players: [...players.values()],
     observedAt: Date.now(),

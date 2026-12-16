@@ -1,5 +1,6 @@
 import type { Catalog, MatchDetail, MatchSummary } from './types';
 import type { MapMetadata } from './matchTypes';
+import { isGauntletQueue } from './queues';
 // Riot's 13.06 patch notes show the four arenas together. This is overview art, not a minimap.
 export const GAUNTLET_OVERVIEW =
   'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news_live/bffcf59a84dcbcea5d881d2b71e09c4c4cc1cf38-1672x941.png';
@@ -61,7 +62,7 @@ export function mapForSaved(
   // Older saved reports discarded their raw map ID. Only an explicit new-mode queue can repair those.
   if (
     ['unknown map', 'open match details', ''].includes(value.map.toLowerCase()) &&
-    ['abilitydraft', 'abilitydraftarena'].includes(value.queue?.toLowerCase() ?? '')
+    isGauntletQueue(value.queue)
   )
     return mapMetadata(catalog, GAUNTLET_MAP_ID);
 }

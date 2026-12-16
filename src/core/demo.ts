@@ -14,6 +14,7 @@ import type {
   StoreOffer,
 } from './types';
 import { CURRENCIES, ITEM_TYPES } from './normalize';
+import type { MapRating } from './mapRatings';
 export const DEMO_BUNDLE_ID = '00000000-0000-4000-8006-000000000001';
 export const DEMO_ID = '00000000-0000-4000-8000-000000000001';
 export const DEMO_ACCOUNT: Account = {
@@ -219,6 +220,64 @@ export function demoCatalog(now = 0): Catalog {
     seasons: {},
     fetchedAt: 0,
   };
+}
+
+export function demoMapRatings(): MapRating[] {
+  const agent = (id: string, name: string) => ({
+    id,
+    canonicalId: id,
+    kind: 'agent' as const,
+    name,
+    image: DEMO_ART.agents[name],
+  });
+  const map = (
+    n: number,
+    mapId: string,
+    rating: number,
+    winRate: number,
+    attack: number,
+    defense: number,
+    games: number,
+    agents: ReturnType<typeof agent>[],
+  ): MapRating => {
+    const meta = Object.values(DEMO_ART.maps).find((value) => value.image?.includes(mapId));
+    const best = {
+      id: `00000000-0000-4000-80${String(30 + n)}-000000000001`,
+      agent: agents[0],
+      ratingBefore: Math.max(0, rating - 12),
+      ratingAfter: rating,
+      performance: 80 + n * 4,
+      attackWinRatePct: attack,
+      defenseWinRatePct: defense,
+      outcome: 'Win' as const,
+    };
+    return {
+      mapId,
+      map: meta?.name ?? 'Map',
+      mapImage: meta?.image,
+      rating,
+      performance: 62 + n * 5,
+      winRatePct: winRate,
+      attackWinRatePct: attack,
+      defenseWinRatePct: defense,
+      totalGames: games,
+      topAgents: agents,
+      bestMatch: best,
+      recentMatches: [best],
+    };
+  };
+  return [
+    map(1, '7eaecc1b-4337-bbf6-6ab9-04b8f06b3319', 386.4, 58.5, 55.1, 61.8, 41, [
+      agent('add6443a-41bd-e414-f6ad-e58d267f4e95', 'Jett'),
+      agent('569fdd95-4d10-43ab-ca70-79becc718b46', 'Sage'),
+    ]),
+    map(2, 'd960549e-485c-e861-8d71-aa9d1aed12a2', 329.7, 53.8, 57.2, 50.6, 26, [
+      agent('8e253930-4c05-31dd-1b6c-968525494517', 'Omen'),
+    ]),
+    map(3, '2c9d57ec-4431-9c5e-2939-8f9ef6dd5cba', 271.2, 48.3, 46.8, 49.5, 29, [
+      agent('f94c3b30-42be-e959-889c-5aa313dba261', 'Raze'),
+    ]),
+  ];
 }
 
 export function demoParty(now: number): import('./partyTypes').Party {

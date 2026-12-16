@@ -99,5 +99,7 @@ export function friendPresence(node: XmlNode, catalog: Catalog, now = Date.now()
   };
 }
 export function presencePriority(state: Friend['presence']): number {
-  return { in_game: 6, agent_select: 5, queue: 4, online: 3, away: 2, offline: 0 }[state];
+  return { in_game: 7, agent_select: 6, queue: 5, replay: 4, online: 3, away: 2, offline: 0 }[
+    state
+  ];
 }

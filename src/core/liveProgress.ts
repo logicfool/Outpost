@@ -4,6 +4,7 @@ import type { LiveGame } from './types';
 import type { MatchProgress } from './matchTypes';
 import { object, text } from './validation';
 import { presenceFields } from './presenceState';
+import { isRoundQueue } from './queues';
 
 export const LIVE_SCORE_MAX_AGE = 180000;
 export const liveMapKey = (value: unknown) =>
@@ -27,15 +28,6 @@ const identityKey = (value: unknown) => text(value).trim().toLowerCase();
 export const hasScorePair = (value?: MatchProgress): boolean =>
   !!value && count(value.allyScore) !== undefined && count(value.enemyScore) !== undefined;
 
-const ROUND_QUEUES = new Set([
-  'competitive',
-  'unrated',
-  'swiftplay',
-  'spikerush',
-  'premier',
-  'onefa',
-  'newmap',
-]);
 const numeric = (v: unknown) =>
   typeof v === 'number' ? v : typeof v === 'string' && /^\d{1,4}$/.test(v) ? Number(v) : NaN;
 const count = (v: unknown): number | undefined => {
@@ -68,7 +60,7 @@ export function presenceProgress(
     source = 'party-owner';
   }
   const queue = (text(match.queueId) || text(party.queueId)).toLowerCase(),
-    rounds = ROUND_QUEUES.has(queue);
+    rounds = isRoundQueue(queue);
   const explicitRound = count(
     first(match.currentRound, match.roundNumber, match.CurrentRound, match.RoundNumber),
   );
@@ -147,7 +139,7 @@ export function sharedPartyProgress(
     enemyScore = count(party.partyOwnerMatchScoreEnemyTeam);
   if (allyScore === undefined || enemyScore === undefined) return;
   const queue = (text(match.queueId) || text(party.queueId)).toLowerCase(),
-    rounds = ROUND_QUEUES.has(queue);
+    rounds = isRoundQueue(queue);
   return {
     mapId,
     ownerTeamId,
@@ -289,8 +281,7 @@ export function matchProgress(
   const ally = count(own?.RoundsWon),
     enemy = count(other?.RoundsWon),
     n = count(r.CurrentRound);
-  const roundNumber =
-    ROUND_QUEUES.has(queue) && n !== undefined && n > 0 && n <= 200 ? n : undefined;
+  const roundNumber = isRoundQueue(queue) && n !== undefined && n > 0 && n <= 200 ? n : undefined;
   if ((ally === undefined || enemy === undefined) && roundNumber === undefined) return;
   return {
     ...(ally !== undefined && enemy !== undefined ? { allyScore: ally, enemyScore: enemy } : {}),

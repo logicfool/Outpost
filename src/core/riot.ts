@@ -93,6 +93,7 @@ import {
   token,
   uuid,
 } from './validation';
+import { normalizeMapRatings } from './mapRatings';
 import {
   ITEM_TYPES,
   normalizeCollection,
@@ -317,6 +318,30 @@ export class RiotClient {
       this.rankCatalog(),
     ]);
     return normalizeRank(result.data, catalog);
+  }
+  async mapRatings(subject = this.session.account.puuid, seasonId?: string, fresh = false) {
+    const player = uuid(subject);
+    if (player !== this.session.account.puuid)
+      throw new AppError(
+        'MAP_RATING_PRIVATE',
+        'Riot only exposes map ratings for the signed-in account.',
+      );
+    this.scope.player(player);
+    const catalog = seasonId ? this.catalog : await this.rankCatalog();
+    const season = seasonId ? uuid(seasonId) : catalog.currentSeasonId;
+    if (!season)
+      throw new AppError(
+        'MAP_RATING_UNAVAILABLE',
+        'Riot did not identify the current act for map ratings.',
+      );
+    const result = await this.read(
+      `/region-index/v1/players/${player}?seasonID=${encodeURIComponent(season)}`,
+      fresh ? 0 : 5 * 60000,
+      'GET',
+      undefined,
+      player,
+    );
+    return normalizeMapRatings(result.data, player, season, catalog);
   }
   private async resolveNames<T extends PlayerRef>(players: T[]): Promise<T[]> {
     const self = this.session.account;

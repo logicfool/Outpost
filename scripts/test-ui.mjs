@@ -111,6 +111,8 @@ try {
   await check('rank history and ranked rewind open as detailed profile sheets', async () => {
     await click('Open rank history');
     const rankHistory = page.getByRole('dialog');
+    await rankHistory.getByText('MAP RATINGS', { exact: true }).waitFor();
+    await rankHistory.getByText('Ascent', { exact: true }).first().waitFor();
     await rankHistory.getByText('V26 // ACT V', { exact: true }).waitFor();
     await rankHistory.getByText('END OF ACT', { exact: true }).first().waitFor();
     await shot('rank-history');

@@ -87,6 +87,7 @@ const statusName: Record<Friend['presence'], string> = {
   in_game: 'In game',
   agent_select: 'Agent select',
   queue: 'In queue',
+  replay: 'Watching a replay',
   online: 'Online',
   away: 'Away',
   offline: 'Offline',
