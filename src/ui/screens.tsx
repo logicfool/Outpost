@@ -560,6 +560,7 @@ export function StoreScreen({ model, onItem, onNavigate }: Props) {
           <Tabs
             value={tab}
             onChange={setTab}
+            wrap
             items={[
               { id: 'daily', label: 'Today' },
               { id: 'night', label: 'Night Market' },

@@ -10,6 +10,7 @@ const { presenceProgress, progressLabel } = require('../.test-build/liveProgress
 const { liveTeams } = require('../.test-build/livePresentation.js');
 const { isGauntlet } = require('../.test-build/gauntlet.js');
 const { normalizeMapRatings } = require('../.test-build/mapRatings.js');
+const { validateMatchSummary } = require('../.test-build/matchArchive.js');
 const { RiotClient } = require('../.test-build/riot.js');
 const { HttpClient } = require('../.test-build/http.js');
 const { session, response } = require('./helpers.cjs');
@@ -127,6 +128,19 @@ test('XMPP replay presence survives private payload parsing', () => {
   assert.equal(friend.presence, 'replay');
   assert.equal(friend.activity, 'Watching a replay');
 });
+
+test('saved console match queues canonicalize when read or merged from the archive', () => {
+  assert.equal(
+    validateMatchSummary({
+      id: MATCH_ID,
+      startedAt: 1,
+      queue: 'console_competitive',
+      map: 'Ascent',
+    }).queue,
+    'competitive',
+  );
+});
+
 test('region-index response normalizes ratings, percentages, agents, and match deltas', () => {
   const c = catalog();
   c.maps[MAP] = { name: 'Ascent', image: 'https://media.test/ascent.png' };

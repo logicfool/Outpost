@@ -1,12 +1,13 @@
 import React, { createContext, useContext, useMemo, useRef, type ReactNode } from 'react';
 import { Animated, StyleSheet, Text } from 'react-native';
-import { NavSurface } from './NavSurface';
+import { NavSurface, useNavGlass } from './NavSurface';
 import { useTheme } from './theme';
 
 const ScrollHeaderContext = createContext<ReturnType<typeof Animated.event> | undefined>(undefined);
 
 export function ScrollHeader({ title, children }: { title: string; children: ReactNode }) {
   const { C } = useTheme();
+  const glass = useNavGlass();
   const offset = useRef(new Animated.Value(0)).current;
   const onScroll = useMemo(
     () =>
@@ -40,7 +41,10 @@ export function ScrollHeader({ title, children }: { title: string; children: Rea
           glassRadius={0}
           style={[
             styles.surface,
-            { backgroundColor: `${C.surface}F2`, borderBottomColor: C.border },
+            {
+              backgroundColor: glass ? `${C.surface}F2` : C.surface,
+              borderBottomColor: C.border,
+            },
           ]}
         >
           <Text numberOfLines={1} style={[styles.title, { color: C.ink }]}>

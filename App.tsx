@@ -414,7 +414,11 @@ function AppContent({ model }: { model: AppModel }) {
               {!nativeTabs && (
                 <NavSurface
                   testID="floating-bottom-nav"
-                  style={[styles.nav, { bottom: Math.max(4, insets.bottom) }]}
+                  style={[
+                    styles.nav,
+                    { bottom: Math.max(4, insets.bottom) },
+                    !navGlass && { backgroundColor: C.surface },
+                  ]}
                 >
                   {NAV.map((nav) => {
                     const selected = tab === nav.id;

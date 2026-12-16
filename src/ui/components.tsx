@@ -223,15 +223,34 @@ export function Badge({ text, color }: { text: string; color?: string }) {
 export function Tabs<T extends string>({
   items,
   value,
+  wrap = false,
   onChange,
 }: {
   items: readonly { id: NoInfer<T>; label: string }[];
   value: T;
+  wrap?: boolean;
   onChange(id: NoInfer<T>): void;
 }) {
   const { C, S, isDark } = useTheme();
   const styles = useThemedStyles(makeStyles);
-
+  const buttons = items.map((item) => {
+    const selected = value === item.id;
+    return (
+      <Pressable
+        key={item.id}
+        accessibilityRole="tab"
+        aria-selected={selected}
+        accessibilityState={{ selected }}
+        onPress={() => onChange(item.id)}
+        style={[styles.tab, wrap && styles.wrapTab, selected && styles.tabSelected]}
+      >
+        <Text numberOfLines={1} style={[styles.tabText, selected && styles.tabTextSelected]}>
+          {item.label}
+        </Text>
+      </Pressable>
+    );
+  });
+  if (wrap) return <View style={styles.tabsWrap}>{buttons}</View>;
   return (
     <ScrollView
       horizontal
@@ -239,21 +258,7 @@ export function Tabs<T extends string>({
       style={{ flexGrow: 0, flexShrink: 0 }}
       contentContainerStyle={styles.tabs}
     >
-      {items.map((item) => {
-        const selected = value === item.id;
-        return (
-          <Pressable
-            key={item.id}
-            accessibilityRole="tab"
-            aria-selected={selected}
-            accessibilityState={{ selected }}
-            onPress={() => onChange(item.id)}
-            style={[styles.tab, selected && styles.tabSelected]}
-          >
-            <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{item.label}</Text>
-          </Pressable>
-        );
-      })}
+      {buttons}
     </ScrollView>
   );
 }
@@ -833,6 +838,8 @@ const makeStyles = (C: Palette) =>
     dot: { width: 6, height: 6, borderRadius: 3 },
     badgeText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6 },
     tabs: { gap: 8, paddingRight: 4 },
+    tabsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    wrapTab: { flexGrow: 1, flexBasis: '30%', paddingHorizontal: 8, alignItems: 'center' },
     tab: {
       minHeight: 40,
       paddingVertical: 8,

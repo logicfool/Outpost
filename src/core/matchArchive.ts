@@ -1,5 +1,6 @@
 import type { MatchDetail, MatchSummary, Section, Snapshot, Store, StoreOffer } from './types';
 import { AppError, object, uuid } from './validation';
+import { queueKey } from './queues';
 export type MatchPreview = Pick<
   MatchDetail,
   | 'map'
@@ -72,7 +73,7 @@ export function validateMatchSummary(input: unknown): MatchSummary {
     r.map.length > 200
   )
     throw new AppError('ARCHIVE_DATA', 'Invalid saved match summary.');
-  return { ...r, id: uuid(r.id) } as unknown as MatchSummary;
+  return { ...r, id: uuid(r.id), queue: queueKey(r.queue) || 'unknown' } as unknown as MatchSummary;
 }
 export function mergeMatchSummaries(
   old: readonly MatchSummary[],
