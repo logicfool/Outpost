@@ -19,6 +19,7 @@ export type ExplorerRoute =
   | { type: 'equipped' }
   | { type: 'weapons' }
   | { type: 'agents' }
+  | { type: 'maps' }
   | { type: 'round'; detail: import('../core/types').MatchDetail; round: number; eventId?: string }
   | { type: 'live-loadout'; matchId: string; subject?: string }
   | { type: 'presets' }

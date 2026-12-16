@@ -32,6 +32,7 @@ import { PerformanceCard } from './PerformanceCard';
 import { RankHistoryPanel } from './RankHistoryPanel';
 import { RankedRewindPanel } from './RankedRewindPanel';
 import { AgentsPanel } from './AgentsPanel';
+import { MapsPanel } from './MapsPanel';
 import { WeaponsPanel } from './WeaponsPanel';
 import {
   MatchFilterBar,
@@ -582,6 +583,7 @@ export function ExplorerModal({
       {route?.type === 'equipped' && <EquippedPanel {...props} />}
       {route?.type === 'weapons' && <WeaponsPanel model={model} onBack={onBack} />}
       {route?.type === 'agents' && <AgentsPanel model={model} onBack={onBack} />}
+      {route?.type === 'maps' && <MapsPanel model={model} onBack={onBack} />}
       {route?.type === 'round' && (
         <RoundPanel
           key={`${route.detail.id}:${route.round}:${route.eventId}`}

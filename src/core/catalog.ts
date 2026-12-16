@@ -335,6 +335,28 @@ function* catalogSteps(
         yMultiplier: nullableNumber(e.yMultiplier) ?? undefined,
         xScalarToAdd: nullableNumber(e.xScalarToAdd) ?? undefined,
         yScalarToAdd: nullableNumber(e.yScalarToAdd) ?? undefined,
+        callouts: array(e.callouts)
+          .slice(0, 96)
+          .map(object)
+          .map((callout) => {
+            const location = object(callout.location),
+              x = nullableNumber(location.x),
+              y = nullableNumber(location.y);
+            return {
+              regionName: text(callout.regionName),
+              superRegionName:
+                text(callout.superRegionName) || text(callout.superRegion).split('::').pop(),
+              location: { x: x ?? 0, y: y ?? 0 },
+            };
+          })
+          .filter(
+            (callout) =>
+              callout.regionName &&
+              Number.isFinite(callout.location.x) &&
+              Number.isFinite(callout.location.y) &&
+              Math.abs(callout.location.x) < 10000000 &&
+              Math.abs(callout.location.y) < 10000000,
+          ),
       };
     catalog.maps[text(e.mapUrl)] = item;
     catalog.maps[text(e.uuid)] = item;

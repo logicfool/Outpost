@@ -85,3 +85,34 @@ test('catalog preserves agent roles, descriptions, abilities, and hotkey metadat
   assert.equal(jett.abilities[0].name, 'Updraft');
   assert.match(jett.abilities[0].description, /propel/);
 });
+
+test('catalog preserves map callouts with world locations and regions', () => {
+  const catalog = buildCatalog({
+    maps: {
+      data: [
+        {
+          uuid: '99999999-9999-4999-8999-999999999999',
+          displayName: 'Ascent',
+          mapUrl: '/Game/Maps/Ascent/Ascent',
+          displayIcon: 'https://media.valorant-api.com/maps/ascent-icon.png',
+          xMultiplier: 0.00007,
+          yMultiplier: -0.00007,
+          xScalarToAdd: 0.8,
+          yScalarToAdd: 0.6,
+          callouts: [
+            {
+              regionName: 'Tree',
+              superRegion: 'ECalloutSuperRegion::A',
+              superRegionName: 'A',
+              location: { x: 3980.9, y: -5938.7, z: 400 },
+            },
+          ],
+        },
+      ],
+    },
+  });
+  const ascent = catalog.maps['/Game/Maps/Ascent/Ascent'];
+  assert.equal(ascent.callouts[0].regionName, 'Tree');
+  assert.equal(ascent.callouts[0].superRegionName, 'A');
+  assert.equal(Math.round(ascent.callouts[0].location.x), 3981);
+});

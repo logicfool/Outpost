@@ -346,6 +346,16 @@ try {
     await page.getByText('Q · Updraft', { exact: true }).waitFor();
     await shot('agent-intel');
     await click('Back from agent intel');
+    await click('Map intel');
+    await page.getByText('Map intel', { exact: true }).first().waitFor();
+    await page
+      .getByRole('textbox', { name: 'Search maps and callouts', exact: true })
+      .fill('ascent');
+    await click('Show Ascent callouts');
+    await page.getByTestId('map-callouts-Ascent').waitFor();
+    await page.getByText('Boat House', { exact: false }).first().waitFor();
+    await shot('map-intel');
+    await click('Back from map intel');
   });
   await check('friends support presence filters, conversations and profile links', async () => {
     await tab('Friends');

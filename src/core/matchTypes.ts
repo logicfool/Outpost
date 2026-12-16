@@ -1,5 +1,10 @@
 import type { CatalogItem } from './types';
 
+export interface MapCallout {
+  regionName: string;
+  superRegionName?: string;
+  location: WorldPoint;
+}
 export interface MapMetadata {
   name: string;
   image?: string;
@@ -10,6 +15,7 @@ export interface MapMetadata {
   yMultiplier?: number;
   xScalarToAdd?: number;
   yScalarToAdd?: number;
+  callouts?: MapCallout[];
 }
 export interface WeaponDamageRange {
   startMeters: number;

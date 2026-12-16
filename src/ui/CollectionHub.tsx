@@ -172,6 +172,12 @@ export function CollectionHub({ model, onNavigate }: { model: AppModel; onNaviga
           onPress={() => onNavigate({ type: 'agents' })}
         />
         <ListRow
+          title="Map intel"
+          icon="map"
+          value="Callouts and minimaps"
+          onPress={() => onNavigate({ type: 'maps' })}
+        />
+        <ListRow
           title="Weapon buddies"
           icon="award"
           onPress={() => onNavigate({ type: 'buddies' })}
