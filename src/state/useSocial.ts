@@ -230,16 +230,23 @@ export function useSocial(account: Account | null, catalog: Catalog, backgroundE
         const friends: Friend[] = players
           .filter((p) => !p.self)
           .slice(0, 5)
-          .map((p, index) => ({
-            ...p,
-            tier: p.tier ?? undefined,
-            jid: `${p.subject}@demo.pvp.net`,
-            presence: index === 0 ? 'in_game' : index === 1 ? 'online' : 'offline',
-            presenceSource: index < 2 ? 'valorant' : 'riot',
-            game: index < 2 ? 'VALORANT' : undefined,
-            activity: index === 1 ? 'In menus' : undefined,
-            map: index === 0 ? 'Lotus' : undefined,
-          }));
+          .map((p, index) => {
+            const active = index < 2,
+              subject = active
+                ? p.subject
+                : `00000000-0000-4000-8014-${String(index).padStart(12, '0')}`;
+            return {
+              ...p,
+              subject,
+              tier: p.tier ?? undefined,
+              jid: `${subject}@demo.pvp.net`,
+              presence: index === 0 ? 'in_game' : index === 1 ? 'online' : 'offline',
+              presenceSource: 'valorant' as const,
+              game: active ? 'VALORANT' : undefined,
+              activity: index === 1 ? 'In menus' : undefined,
+              map: index === 0 ? 'Lotus' : undefined,
+            };
+          });
         const friendRequests: FriendRequest[] =
           previous.friendRequests ??
           players

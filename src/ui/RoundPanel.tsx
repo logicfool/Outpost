@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import type { MatchDetail } from '../core/types';
 import type { MapMetadata, MatchEvent, RoundDetail } from '../core/matchTypes';
@@ -39,6 +39,8 @@ export function RoundPanel({
   ownId?: string;
 }) {
   const { C, S } = useTheme();
+  const { height: viewportHeight } = useWindowDimensions();
+  const replayMapMaxWidth = Math.min(480, Math.max(320, viewportHeight * 0.52));
   const numbers = useMemo(
     () =>
       [
@@ -237,7 +239,15 @@ export function RoundPanel({
           </Pressable>
         </View>
         <View
-          style={{ backgroundColor: C.surface, borderRadius: 18, overflow: 'hidden', padding: 8 }}
+          style={{
+            backgroundColor: C.surface,
+            borderRadius: 18,
+            overflow: 'hidden',
+            padding: 8,
+            width: '100%',
+            maxWidth: replayMapMaxWidth,
+            alignSelf: 'center',
+          }}
         >
           {map?.minimap ? (
             <View

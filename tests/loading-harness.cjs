@@ -40,6 +40,7 @@ function harness({ os = 'android', reduced = true, overrides = {} } = {}) {
     StyleSheet: { create: (x) => x },
     Platform: { OS: os },
     useColorScheme: () => 'dark',
+    useWindowDimensions: () => ({ width: 390, height: 844, scale: 1, fontScale: 1 }),
     AccessibilityInfo: { isReduceMotionEnabled: async () => reduced, addEventListener: subscribe },
     AppState: { currentState: 'active', addEventListener: subscribe },
     Animated: {

@@ -609,6 +609,12 @@ try {
       await click('Back from chat settings');
       await shot('chat-clean-header');
       await click('Back from conversation');
+      await page
+        .getByRole('textbox', { name: 'Search friends directory', exact: true })
+        .fill('Brix');
+      await click('View Brix profile');
+      assert.equal(await page.getByRole('button', { name: /^Invite .* to party$/ }).count(), 0);
+      await click('Back from player profile');
     },
   );
   await check(
