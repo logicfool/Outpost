@@ -1,5 +1,6 @@
 import { DEMO_ART } from './demoAssets';
 import { DEMO_MATCH_ASSETS } from './demoMatchAssets';
+import { DEMO_AGENT_INTEL } from './demoAgentIntel';
 import { demoAnalysis, demoDuelStats } from './demoAnalysis';
 import { DEMO_ACCESSORIES } from './demoAccessories';
 import type {
@@ -170,7 +171,14 @@ export function demoCatalog(now = 0): Catalog {
   });
   AGENTS.forEach((name, index) => {
     const id = `00000000-0000-4000-8007-${String(index + 1).padStart(12, '0')}`;
-    items[id] = { id, canonicalId: id, name, kind: 'agent', image: DEMO_ART.agents[name] };
+    items[id] = {
+      id,
+      canonicalId: id,
+      name,
+      kind: 'agent',
+      image: DEMO_ART.agents[name],
+      ...DEMO_AGENT_INTEL[name],
+    };
   });
   for (const item of DEMO_ACCESSORIES) items[item.id] = item;
   for (const item of [...DEMO_ART.cards, ...DEMO_ART.titles]) items[item.id] = item;
@@ -584,6 +592,8 @@ export function makeDemo(now = Date.now()): {
   };
   return { account: DEMO_ACCOUNT, snapshot, catalog };
 }
+const DEMO_LEADERBOARD_IDENTITIES = new Map<string, { name: string; tag: string }>();
+
 export function demoLeaderboard(
   options: {
     startIndex?: number;
@@ -631,6 +641,10 @@ export function demoLeaderboard(
       const tier = Math.max(24, 27 - Math.floor(index / 9)),
         meta = DEMO_ART.tiers[String(tier)],
         subject = `00000000-0000-4000-8100-${String(index + 1).padStart(12, '0')}`;
+      DEMO_LEADERBOARD_IDENTITIES.set(subject, {
+        name: gameName,
+        tag: String(1000 + index * 37),
+      });
       return {
         subject,
         gameName,
@@ -723,6 +737,18 @@ export function demoMatch(id: string, subject = DEMO_ID): MatchDetail {
       headshotPct: 16 + ((i * 7) % 15),
     };
   });
+  if (!players.some((p) => p.subject === subject)) {
+    const identity = DEMO_LEADERBOARD_IDENTITIES.get(subject),
+      focusIndex =
+        [...subject].reduce((sum, character) => sum + character.charCodeAt(0), 0) % players.length;
+    players[focusIndex] = {
+      ...players[focusIndex]!,
+      subject,
+      name: identity?.name ?? 'Demo player',
+      tag: identity?.tag ?? 'DEMO',
+      self: true,
+    };
+  }
   const target = entry?.queue === 'swiftplay' ? 5 : 13;
   const losingRounds = target === 5 ? (win ? 2 : 3) : win ? 8 : 9;
   const [blue, red] = win ? [target, losingRounds] : [losingRounds, target];

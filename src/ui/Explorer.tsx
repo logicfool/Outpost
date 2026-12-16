@@ -27,9 +27,12 @@ import { PlayerAvatar } from './PlayerAvatar';
 import { PresetsPanel } from './PresetsPanel';
 import { PartyPanel } from './PartyPanel';
 import { PartyInviteButton, usePartyInviteActions } from './PartyInvite';
+import { ComparisonCard } from './ComparisonCard';
 import { PerformanceCard } from './PerformanceCard';
 import { RankHistoryPanel } from './RankHistoryPanel';
 import { RankedRewindPanel } from './RankedRewindPanel';
+import { AgentsPanel } from './AgentsPanel';
+import { WeaponsPanel } from './WeaponsPanel';
 import {
   MatchFilterBar,
   applyMatchFilter,
@@ -240,6 +243,14 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
       ),
     [shown, details, player.subject],
   );
+  const comparisonPerformance = useMemo(
+    () =>
+      performanceSummary(
+        matches.map((summary) => ({ summary, detail: details[summary.id] })),
+        player.subject,
+      ),
+    [matches, details, player.subject],
+  );
   const open = useCallback(
     (id: string) => onNavigate({ type: 'match', id, subject: player.subject }),
     [onNavigate, player.subject],
@@ -381,6 +392,9 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
                       : undefined
                   }
                 />
+                {player.subject !== model.active?.puuid && (
+                  <ComparisonCard model={model} opponent={comparisonPerformance} />
+                )}
                 <SectionHeader title="Match history" />
                 {data?.matches.status === 'ready' ? (
                   <MatchFilterBar
@@ -566,6 +580,8 @@ export function ExplorerModal({
         />
       )}
       {route?.type === 'equipped' && <EquippedPanel {...props} />}
+      {route?.type === 'weapons' && <WeaponsPanel model={model} onBack={onBack} />}
+      {route?.type === 'agents' && <AgentsPanel model={model} onBack={onBack} />}
       {route?.type === 'round' && (
         <RoundPanel
           key={`${route.detail.id}:${route.round}:${route.eventId}`}

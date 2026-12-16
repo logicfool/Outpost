@@ -697,7 +697,7 @@ test('an upstream patch change replaces a fresh daily catalogue without refreshi
   const version = 'release-13.06-shipping-13-5435758';
   f.runtime.catalog = {
     ...makeDemo().catalog,
-    schemaVersion: 12,
+    schemaVersion: require('../.test-build/catalog.js').CATALOG_SCHEMA_VERSION,
     fetchedAt: f.now,
     sourceVersion: 'release-13.05-shipping-11-5350494',
   };
@@ -731,7 +731,7 @@ test('same-release maintenance checks are bounded and unavailable version checks
   const version = 'release-13.06-shipping-13-5435758';
   f.runtime.catalog = {
     ...makeDemo().catalog,
-    schemaVersion: 12,
+    schemaVersion: require('../.test-build/catalog.js').CATALOG_SCHEMA_VERSION,
     fetchedAt: f.now,
     sourceVersion: version,
     availableVersion: version,
@@ -760,7 +760,7 @@ test('catalogue reservations survive restart and storage failures prevent public
     load = Object.getPrototypeOf(f.runtime).loadCatalog;
   const catalog = {
     ...makeDemo().catalog,
-    schemaVersion: 12,
+    schemaVersion: require('../.test-build/catalog.js').CATALOG_SCHEMA_VERSION,
     fetchedAt: f.now,
     refreshAfter: f.now + 60000,
   };
@@ -789,7 +789,11 @@ test('catalogue reservations survive restart and storage failures prevent public
 test('partial release updates cannot hammer category retries while the catalogue is incomplete', async () => {
   const f = fixture(),
     load = Object.getPrototypeOf(f.runtime).loadCatalog;
-  f.runtime.catalog = { ...makeDemo().catalog, schemaVersion: 12, fetchedAt: f.now };
+  f.runtime.catalog = {
+    ...makeDemo().catalog,
+    schemaVersion: require('../.test-build/catalog.js').CATALOG_SCHEMA_VERSION,
+    fetchedAt: f.now,
+  };
   let calls = 0;
   f.runtime.publicClient = {
     version: async () => 'release-13.06-shipping-13-5435758',

@@ -163,6 +163,9 @@ try {
     assert.equal(await page.getByText('SmokeLine #1370', { exact: true }).count(), 0);
     await click('View AstraNova profile');
     await page.getByText('AstraNova', { exact: true }).first().waitFor();
+    await click('Compare player with you');
+    await page.getByText('Average ACS', { exact: true }).waitFor();
+    await page.getByText('Headshot rate', { exact: true }).waitFor();
     await click('Back from player profile');
     await page.getByText('Career summary', { exact: true }).waitFor();
     await shot('career');
@@ -319,6 +322,30 @@ try {
     await titles.nth(1).click();
     await click('Apply to demo');
     await click('Back from identity editor');
+  });
+  await check('weapon intel exposes costs, handling, and damage ranges', async () => {
+    await tab('Collection');
+    await click('Weapon intel');
+    await page.getByText('Weapon intel', { exact: true }).first().waitFor();
+    await page.getByRole('textbox', { name: 'Search weapons', exact: true }).fill('vandal');
+    await page
+      .getByText(/2,900 credits/)
+      .first()
+      .waitFor();
+    await page.getByText('ROUNDS/SEC', { exact: true }).waitFor();
+    await page.getByText('HEAD', { exact: true }).waitFor();
+    await page.getByText('160', { exact: true }).waitFor();
+    await shot('weapon-intel');
+    await click('Back from weapon intel');
+    await click('Agent intel');
+    await page.getByText('Agent intel', { exact: true }).first().waitFor();
+    await page
+      .getByRole('textbox', { name: 'Search agents and abilities', exact: true })
+      .fill('updraft');
+    await page.getByTestId('agent-Jett').waitFor();
+    await page.getByText('Q · Updraft', { exact: true }).waitFor();
+    await shot('agent-intel');
+    await click('Back from agent intel');
   });
   await check('friends support presence filters, conversations and profile links', async () => {
     await tab('Friends');

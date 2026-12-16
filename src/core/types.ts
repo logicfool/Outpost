@@ -70,6 +70,10 @@ export interface CatalogItem {
   isDefault?: boolean;
   collectionKey?: string;
   collectionName?: string;
+  description?: string;
+  role?: string;
+  roleIcon?: string;
+  abilities?: { slot: string; name: string; description?: string; icon?: string }[];
 }
 export interface ContractDefinition {
   id: string;

@@ -16,7 +16,7 @@ import {
 import { HttpClient, SingleFlightCache } from './http';
 export const PUBLIC_ORIGIN = 'https://valorant-api.com';
 
-export const CATALOG_SCHEMA_VERSION = 12;
+export const CATALOG_SCHEMA_VERSION = 13;
 export const CATALOG_VERSION_CHECK_MS = 15 * 60000;
 export const CATALOG_PATHS = [
   'weapons',
@@ -101,15 +101,52 @@ function* catalogSteps(
   for (const rawWeapon of dataList(responses.weapons)) {
     const weapon = object(rawWeapon),
       weaponId = text(weapon.uuid).toLowerCase();
-    if (/^[a-f0-9-]{36}$/.test(weaponId))
+    if (/^[a-f0-9-]{36}$/.test(weaponId)) {
+      const stats = object(weapon.weaponStats),
+        shop = object(weapon.shopData),
+        positive = (value: unknown, max: number) =>
+          typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= max
+            ? value
+            : undefined;
       catalog.weapons![weaponId] = {
         id: weaponId,
         name: text(weapon.displayName),
         image: safeImage(weapon.displayIcon),
         killIcon: safeImage(weapon.killStreamIcon),
-        category: text(weapon.category).split('::').pop(),
+        category: text(shop.category) || text(weapon.category).split('::').pop(),
         defaultSkinId: text(weapon.defaultSkinUuid) || undefined,
+        ...(positive(shop.cost, 100000) !== undefined ? { cost: positive(shop.cost, 100000) } : {}),
+        ...(positive(stats.fireRate, 100) !== undefined
+          ? { fireRate: positive(stats.fireRate, 100) }
+          : {}),
+        ...(positive(stats.magazineSize, 1000) !== undefined
+          ? { magazineSize: positive(stats.magazineSize, 1000) }
+          : {}),
+        ...(positive(stats.equipTimeSeconds, 30) !== undefined
+          ? { equipTimeSeconds: positive(stats.equipTimeSeconds, 30) }
+          : {}),
+        ...(positive(stats.reloadTimeSeconds, 30) !== undefined
+          ? { reloadTimeSeconds: positive(stats.reloadTimeSeconds, 30) }
+          : {}),
+        ...(text(stats.wallPenetration)
+          ? { wallPenetration: text(stats.wallPenetration).split('::').pop() }
+          : {}),
+        damageRanges: array(stats.damageRanges)
+          .slice(0, 8)
+          .map(object)
+          .map((range) => ({
+            startMeters: positive(range.rangeStartMeters, 500) ?? 0,
+            endMeters: positive(range.rangeEndMeters, 500) ?? 0,
+            head: positive(range.headDamage, 1000) ?? 0,
+            body: positive(range.bodyDamage, 1000) ?? 0,
+            leg: positive(range.legDamage, 1000) ?? 0,
+          }))
+          .filter(
+            (range) =>
+              range.endMeters >= range.startMeters && (range.head || range.body || range.leg),
+          ),
       };
+    }
     for (const rawSkin of array(weapon.skins)) {
       yield;
       const skin = object(rawSkin),
@@ -204,6 +241,27 @@ function* catalogSteps(
         wallpaper: safeImage(entry.largeArt) ?? safeImage(entry.fullPortrait),
         wideArt: safeImage(entry.wideArt),
       };
+      if (kind === 'agent') {
+        const role = object(entry.role),
+          clean = (value: unknown) =>
+            text(value)
+              .replace(/<[^>]+>/g, '')
+              .replace(/\s+/g, ' ')
+              .trim() || undefined;
+        item.description = clean(entry.description);
+        item.role = text(role.displayName) || undefined;
+        item.roleIcon = safeImage(role.displayIcon);
+        item.abilities = array(entry.abilities)
+          .slice(0, 8)
+          .map(object)
+          .map((ability) => ({
+            slot: text(ability.slot),
+            name: text(ability.displayName),
+            description: clean(ability.description),
+            icon: safeImage(ability.displayIcon),
+          }))
+          .filter((ability) => ability.slot && ability.name);
+      }
       if (kind === 'buddy')
         item.levels = array(entry.levels)
           .map(object)

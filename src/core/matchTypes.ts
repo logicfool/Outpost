@@ -11,6 +11,13 @@ export interface MapMetadata {
   xScalarToAdd?: number;
   yScalarToAdd?: number;
 }
+export interface WeaponDamageRange {
+  startMeters: number;
+  endMeters: number;
+  head: number;
+  body: number;
+  leg: number;
+}
 export interface WeaponMetadata {
   id: string;
   name: string;
@@ -18,6 +25,13 @@ export interface WeaponMetadata {
   killIcon?: string;
   category?: string;
   defaultSkinId?: string;
+  cost?: number;
+  fireRate?: number;
+  magazineSize?: number;
+  equipTimeSeconds?: number;
+  reloadTimeSeconds?: number;
+  wallPenetration?: string;
+  damageRanges?: WeaponDamageRange[];
 }
 export interface WorldPoint {
   x: number;

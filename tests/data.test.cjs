@@ -254,5 +254,8 @@ test('demo match reports tolerate leaderboard players outside the demo roster', 
   const match = makeDemo().snapshot.matches.data[0],
     detail = demoMatch(match.id, '00000000-0000-4000-8100-000000000001');
   assert.equal(detail.id, match.id);
+  assert.ok(
+    detail.players.some((player) => player.subject === '00000000-0000-4000-8100-000000000001'),
+  );
   assert.ok(detail.duels.length >= 0);
 });
