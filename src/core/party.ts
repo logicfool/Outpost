@@ -10,6 +10,8 @@ import type {
   PartyPing,
   PartyRequest,
 } from './partyTypes';
+import type { Friend } from './chatTypes';
+import type { PlayerRef } from './playerTypes';
 import {
   AppError,
   array,
@@ -267,4 +269,60 @@ export function assertRequest(party: Party, requestId: string): string {
   if (!request)
     throw new AppError('PARTY_REQUEST_MISSING', 'That join request is no longer pending.');
   return request.id;
+}
+
+export type PartyInviteBlock =
+  'self' | 'hidden' | 'missing-riot-id' | 'member' | 'full' | 'not-manager';
+
+export function partyInviteBlock(
+  party: Party | undefined,
+  player: Pick<PlayerRef, 'subject' | 'name' | 'tag' | 'hidden'>,
+  selfId?: string,
+): PartyInviteBlock | null {
+  if (selfId && player.subject === selfId) return 'self';
+  if (player.hidden) return 'hidden';
+  if (!player.name?.trim() || !player.tag?.trim()) return 'missing-riot-id';
+  if (!party) return null;
+  if (party.members.some((m) => m.subject === player.subject)) return 'member';
+  if (party.maxSize && party.members.length >= party.maxSize) return 'full';
+  const self = party.members.find((m) => m.self);
+  if (!party.selfIsLeader && !self?.moderator) return 'not-manager';
+  return null;
+}
+
+const INVITABLE_PRESENCES = new Set<Friend['presence']>([
+  'online',
+  'away',
+  'in_game',
+  'agent_select',
+  'queue',
+  'replay',
+]);
+const INVITE_PRESENCE_ORDER: Record<Friend['presence'], number> = {
+  online: 0,
+  in_game: 1,
+  agent_select: 1,
+  queue: 1,
+  replay: 2,
+  away: 3,
+  offline: 4,
+};
+
+export function invitableFriends(friends: readonly Friend[], party: Party): Friend[] {
+  const members = new Set(party.members.map((m) => m.subject));
+  return friends
+    .filter(
+      (friend) =>
+        !members.has(friend.subject) &&
+        !friend.hidden &&
+        !!friend.name &&
+        !!friend.tag &&
+        friend.presenceSource === 'valorant' &&
+        INVITABLE_PRESENCES.has(friend.presence),
+    )
+    .sort(
+      (a, b) =>
+        INVITE_PRESENCE_ORDER[a.presence] - INVITE_PRESENCE_ORDER[b.presence] ||
+        a.name.localeCompare(b.name),
+    );
 }

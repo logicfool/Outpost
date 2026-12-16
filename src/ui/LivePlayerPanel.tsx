@@ -14,6 +14,7 @@ import { Button, Empty, ModalHeader, ModalPage, Resource, Tabs } from './compone
 import { Skeleton, SkeletonGroup, Bone } from './Skeleton';
 import { Image } from './CachedImage';
 import { FriendActions } from './FriendActions';
+import { PartyInviteButton, usePartyInviteActions } from './PartyInvite';
 import { LiveWeaponRow } from './LiveWeaponRow';
 import { useTheme } from './theme';
 
@@ -50,6 +51,7 @@ export function LivePlayerPanel({
   const player = players.find((p) => p.subject === selected),
     rankState = useLiveRanks(model, player ? [player] : [], view, true),
     loadout = useLiveLoadout(model, matchId, view, !!player);
+  const partyInvites = usePartyInviteActions(model);
   const rank = player ? rankState.ranks[player.subject] : undefined,
     current = player ? liveRank(player, rank, model.catalog) : undefined;
   const card = player?.card ? hydrateItem(model.catalog, player.card) : undefined,
@@ -265,6 +267,7 @@ export function LivePlayerPanel({
                   </Pressable>
                 </View>
                 <FriendActions model={model} player={player} />
+                <PartyInviteButton model={model} player={player} invites={partyInvites} />
                 <View style={S.between}>
                   <Text style={S.h2}>Loadout</Text>
                   <Text style={S.small}>

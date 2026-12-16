@@ -22,6 +22,11 @@ import { playerLabel } from '../core/playerNames';
 import { Image } from './CachedImage';
 import { PlayerAvatar } from './PlayerAvatar';
 import { Button } from './components';
+import {
+  PartyInviteButton,
+  usePartyInviteActions,
+  type PartyInviteController,
+} from './PartyInvite';
 import { useTheme, useThemedStyles, type Palette } from './theme';
 import { useScrollHeader } from './ScrollHeader';
 
@@ -29,6 +34,8 @@ const FriendRow = memo(function FriendRow({
   friend,
   catalog,
   connected,
+  model,
+  invites,
   onOpen,
   onChat,
   now,
@@ -37,6 +44,8 @@ const FriendRow = memo(function FriendRow({
   friend: Friend;
   catalog: Catalog;
   connected: boolean;
+  model: AppModel;
+  invites: PartyInviteController;
   onOpen(friend: Friend): void;
   onChat(subject: string): void;
 }) {
@@ -92,6 +101,15 @@ const FriendRow = memo(function FriendRow({
           />
         )}
       </Pressable>
+      {connected && friend.presenceSource === 'valorant' && friend.presence !== 'offline' ? (
+        <PartyInviteButton
+          model={model}
+          player={friend}
+          invites={invites}
+          compact
+          showError={false}
+        />
+      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Chat with ${playerLabel(friend)}`}
@@ -111,6 +129,7 @@ export function FriendsScreen({ model, onNavigate }: { model: AppModel; onNaviga
   const navInset = useNavInset();
   const scrollHeader = useScrollHeader();
   const portraits = useFriendPortraits(model);
+  const partyInvites = usePartyInviteActions(model);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30000);
@@ -138,12 +157,14 @@ export function FriendsScreen({ model, onNavigate }: { model: AppModel; onNaviga
         friend={item}
         catalog={model.catalog}
         connected={connected}
+        model={model}
+        invites={partyInvites}
         now={now}
         onOpen={onOpen}
         onChat={onChat}
       />
     ),
-    [model.catalog, connected, onOpen, onChat, now],
+    [model, model.catalog, connected, partyInvites, onOpen, onChat, now],
   );
   const ownCard =
     model.snapshot?.loadout.status === 'ready'
@@ -255,6 +276,11 @@ export function FriendsScreen({ model, onNavigate }: { model: AppModel; onNaviga
             </View>
             {Platform.OS === 'ios' ? null : searchField}
             <ChatConnectionNotice chat={model.chat} />
+            {partyInvites.error ? (
+              <Text accessibilityRole="alert" style={[S.small, { color: C.gold }]}>
+                {partyInvites.error}
+              </Text>
+            ) : null}
           </View>
         }
         ListEmptyComponent={

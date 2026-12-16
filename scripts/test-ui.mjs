@@ -562,6 +562,13 @@ try {
       const bounds = await portrait.boundingBox();
       assert.ok(bounds && Math.abs(bounds.width - bounds.height) < 1 && bounds.width <= 56);
       await page.getByText('In game · Lotus', { exact: true }).waitFor();
+      const invite = page.getByRole('button', {
+        name: 'Invite Lumen #1137 to party',
+        exact: true,
+      });
+      await invite.waitFor();
+      await invite.click();
+      await page.getByRole('button', { name: 'Invite sent to Lumen #1137', exact: true }).waitFor();
       await shot('friends-tab');
       await page
         .getByRole('textbox', { name: 'Search friends directory', exact: true })
@@ -584,6 +591,7 @@ try {
         0,
       );
       await click('View chat participant profile');
+      await page.getByRole('button', { name: 'Invite sent to Lumen #1137', exact: true }).waitFor();
       await click('Back from player profile');
       await click('Conversation settings');
       await page.getByRole('switch', { name: 'Automatic chat history', exact: true }).check();

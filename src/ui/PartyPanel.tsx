@@ -17,6 +17,7 @@ import { Button, Empty, ModalHeader, ModalPage, ProgressBar, SectionHeader } fro
 import { Bone, SkeletonGroup } from './Skeleton';
 import { useTheme } from './theme';
 import { queueName } from '../core/normalize';
+import { invitableFriends } from '../core/party';
 import type { Party, PartyMember } from '../core/partyTypes';
 import type { Friend } from '../core/chatTypes';
 import { demoPartyFriends } from '../core/demo';
@@ -730,26 +731,6 @@ type PartyHandlers = {
   remove(subject: string): void;
 };
 
-export function invitableFriends(friends: readonly Friend[], party: Party): Friend[] {
-  const members = new Set(party.members.map((m) => m.subject));
-  return friends
-    .filter(
-      (f) =>
-        !members.has(f.subject) &&
-        !f.hidden &&
-        !!f.name &&
-        !!f.tag &&
-        f.presenceSource === 'valorant' &&
-        (f.presence === 'online' || f.presence === 'away') &&
-        (f.partySize ?? 1) <= 1,
-    )
-    .sort(
-      (a, b) =>
-        Number(a.presence === 'away') - Number(b.presence === 'away') ||
-        a.name.localeCompare(b.name),
-    );
-}
-
 function PartyBody({
   party,
   model,
@@ -778,7 +759,7 @@ function PartyBody({
   const canInvite = !!name?.trim() && !!tag?.trim() && !working && canManage;
   const full = !!party.maxSize && party.members.length >= party.maxSize;
   const actionStyle = [S.small, { color: C.accent, fontWeight: '700' as const, fontSize: 13 }];
-  const online = invitableFriends(friends, party);
+  const invitable = invitableFriends(friends, party);
 
   useEffect(() => {
     if (!canEdit) setEditing(false);
@@ -895,9 +876,9 @@ function PartyBody({
       </Group>
 
       <SectionHeader title="Invite" detail={full ? 'Party is full' : undefined} />
-      <Group label="ONLINE FRIENDS">
-        {online.length ? (
-          online.map((friend, index) => (
+      <Group label="VALORANT FRIENDS">
+        {invitable.length ? (
+          invitable.map((friend, index) => (
             <FriendRow
               key={friend.subject}
               friend={friend}
@@ -925,8 +906,8 @@ function PartyBody({
             <Feather name="moon" size={16} color={C.subtle} />
             <Text testID="party-friends-empty" style={[S.small, { flex: 1 }]}>
               {model.chat.status === 'ready'
-                ? 'No friends are free to invite right now.'
-                : 'Connect chat on the Friends tab to see who is online.'}
+                ? 'No friends in VALORANT are available to invite right now.'
+                : 'Connect chat on the Friends tab to see who is in VALORANT.'}
             </Text>
           </Row>
         )}

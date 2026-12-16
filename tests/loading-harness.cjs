@@ -99,6 +99,17 @@ function harness({ os = 'android', reduced = true, overrides = {} } = {}) {
       if (name === 'react-native-safe-area-context')
         return { SafeAreaProvider: 'SafeProvider', SafeAreaView: 'SafeView' };
       if (name.endsWith('useLivePolling')) return polling;
+      if (name === '../platform/runtime')
+        return {
+          getRuntime: async () => ({
+            party: async () => {
+              throw new Error('fixture party unavailable');
+            },
+            partyCommand: async () => {
+              throw new Error('fixture party unavailable');
+            },
+          }),
+        };
       if (name === './profileViews') return { PlayerCover: 'Cover' };
       if (name.startsWith('../core/'))
         return require(path.join(root, '.test-build', name.slice(8) + '.js'));

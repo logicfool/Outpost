@@ -24,6 +24,7 @@ import { ChatSettings } from './ChatSettings';
 import { PlayerAvatar } from './PlayerAvatar';
 import { PresetsPanel } from './PresetsPanel';
 import { PartyPanel } from './PartyPanel';
+import { PartyInviteButton, usePartyInviteActions } from './PartyInvite';
 import { RankHistoryPanel } from './RankHistoryPanel';
 import { RankedRewindPanel } from './RankedRewindPanel';
 import {
@@ -159,6 +160,7 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
     [finished, setFinished] = useState(false);
   const previews = useMatchPreviews(model, player.subject),
     details = previews.details;
+  const partyInvites = usePartyInviteActions(model);
   const generation = useRef(0);
   useEffect(() => {
     const stamp = ++generation.current;
@@ -292,6 +294,11 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
               )}
             </>
             <FriendActions model={model} player={data?.player ?? player} />
+            <PartyInviteButton
+              model={model}
+              player={data?.player ?? player}
+              invites={partyInvites}
+            />
             {friend && (
               <Text style={[S.small, { color: C.mint }]}>
                 {friend.presence === 'in_game'

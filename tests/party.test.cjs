@@ -13,6 +13,8 @@ const {
   validateInviteCode,
   validateRiotId,
   validateQueueId,
+  invitableFriends,
+  partyInviteBlock,
 } = require('../.test-build/party.js');
 const { RiotClient } = require('../.test-build/riot.js'),
   { HttpClient } = require('../.test-build/http.js');
@@ -350,6 +352,52 @@ test('an invited Riot ID is percent-encoded into the path', async () => {
     f.calls.some((c) => c.path === `/parties/v1/parties/${PARTY}/invites/name/Fixture/tag/1234`),
   );
   await assert.rejects(f.client.invitePlayer('Fix/ture', '1234'), code('RIOT_ID_INVALID'));
+});
+
+test('friends remain invitable while in game or already in another party', () => {
+  const p = party({ Members: [member(ID)] });
+  const friend = (subject, presence, extra = {}) => ({
+    subject,
+    name: 'Player',
+    tag: '1234',
+    jid: `${subject}@fixture`,
+    presence,
+    presenceSource: 'valorant',
+    ...extra,
+  });
+  const rows = invitableFriends(
+    [
+      friend(OTHER, 'in_game', { partySize: 3 }),
+      friend('33333333-3333-4333-8333-333333333333', 'queue'),
+      friend('44444444-4444-4444-8444-444444444444', 'offline'),
+      friend('55555555-5555-4555-8555-555555555555', 'online', { presenceSource: 'riot' }),
+      friend(ID, 'online'),
+    ],
+    p,
+  );
+  assert.deepEqual(
+    rows.map((f) => f.subject),
+    [OTHER, '33333333-3333-4333-8333-333333333333'],
+  );
+});
+
+test('party invite blocks identify members, full parties, and missing permissions', () => {
+  const target = { subject: OTHER, name: 'Player', tag: '1234' };
+  assert.equal(partyInviteBlock(party(), target, ID), 'member');
+  assert.equal(
+    partyInviteBlock(party({ Members: [member(ID)], MaxPartySize: 1 }), target, ID),
+    'full',
+  );
+  assert.equal(
+    partyInviteBlock(
+      party({ PartyOwnerID: OTHER }),
+      { ...target, subject: '33333333-3333-4333-8333-333333333333' },
+      ID,
+    ),
+    'not-manager',
+  );
+  assert.equal(partyInviteBlock(undefined, target, ID), null);
+  assert.equal(partyInviteBlock(undefined, { ...target, tag: '' }, ID), 'missing-riot-id');
 });
 
 test('an unreported party leader does not default to the linked account', () => {
