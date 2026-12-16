@@ -183,6 +183,7 @@ export function demoCatalog(now = 0): Catalog {
       ...DEMO_ART.bundles,
       'demo-featured': {
         name: 'After-hours collection',
+        image: DEMO_ART.bundles['2116a38e-4b71-f169-0d16-ce9289af4bfa']?.image,
         itemIds: Object.values(items)
           .filter((i) => i.kind === 'skin')
           .slice(0, 4)
@@ -635,7 +636,9 @@ export function demoMatch(id: string, subject = DEMO_ID): MatchDetail {
       headshotPct: 16 + ((i * 7) % 15),
     };
   });
-  const [blue, red] = win ? [13, 8] : [9, 13];
+  const target = entry?.queue === 'swiftplay' ? 5 : 13;
+  const losingRounds = target === 5 ? (win ? 2 : 3) : win ? 8 : 9;
+  const [blue, red] = win ? [target, losingRounds] : [losingRounds, target];
   let blueLeft = blue,
     redLeft = red;
   const rounds = Array.from({ length: blue + red }, (_, i) => {

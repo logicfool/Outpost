@@ -105,7 +105,7 @@ export function RoundOverview({
   return (
     <View style={{ gap: 14 }}>
       <View style={S.between}>
-        <Text style={[S.small, { color: C.mint }]}>PLAYER'S TEAM</Text>
+        <Text style={[S.small, { color: C.mint }]}>YOUR TEAM</Text>
         <Text style={[S.small, { color: C.accent }]}>OPPONENTS</Text>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} testID="round-kill-chart">

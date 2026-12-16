@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const n = require('../.test-build/normalize.js');
 const c = require('../.test-build/catalog.js');
 const { makeDemo, demoMatch } = require('../.test-build/demo.js');
+const { bundleContents } = require('../.test-build/bundles.js');
 const { ID, OTHER, SKIN, LEVEL, MATCH, catalog, storefront, code } = require('./helpers.cjs');
 test('daily offer preserves actual price and canonical skin', () => {
   const s = n.normalizeStore(storefront(), catalog(), 100000, 90000);
@@ -233,4 +234,16 @@ test('demo snapshots stay explicitly marked and reports reflect selected map', (
   const m = demo.snapshot.matches.data[1];
   assert.equal(demoMatch(m.id).map, m.map);
   assert.equal(demoMatch(m.id).result, 'LOSS');
+});
+test('demo fixture includes bundle artwork and Swiftplay uses Swiftplay round targets', () => {
+  const demo = makeDemo();
+  const bundle = demo.snapshot.store.data.bundles[0];
+  assert.ok(bundleContents(demo.catalog, bundle.catalogId, demo.snapshot.store.data).image);
+  const swiftplay = demoMatch('00000000-0000-4000-8003-000000000004');
+  assert.equal(swiftplay.queue, 'swiftplay');
+  assert.equal(Math.max(...swiftplay.teams.map((team) => team.roundsWon)), 5);
+  assert.equal(
+    swiftplay.rounds.length,
+    swiftplay.teams.reduce((sum, team) => sum + team.roundsWon, 0),
+  );
 });
