@@ -33,6 +33,7 @@ import { DiagnosticsPanel } from './DiagnosticsPanel';
 import type { Navigate } from './explorerTypes';
 import { playerLabel } from '../core/playerNames';
 import { PlayerCover } from './profileViews';
+import { RankComparisonCard } from './RankCard';
 import { groupRankedRewind, rewindEntryLabel } from '../core/rankedRewind';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -922,70 +923,30 @@ function ProfileBanner({ model, onNavigate }: { model: AppModel; onNavigate: Nav
   );
 }
 function RankOverview({ model, onOpen }: { model: AppModel; onOpen(): void }) {
-  const { C, S, isDark } = useTheme();
-  const navInset = useNavInset();
-  const styles = useThemedStyles(makeStyles);
-
   return (
     <Resource title="Rank" section={model.snapshot?.rank}>
       {(rank) => (
-        <Pressable
-          accessibilityRole="button"
+        <RankComparisonCard
+          title="Rank"
+          actionLabel="Career"
           accessibilityLabel="Open career summary"
           onPress={onOpen}
-          style={({ pressed }) => [S.card, { opacity: pressed ? 0.85 : 1 }]}
-        >
-          <View style={S.between}>
-            <Text style={S.h3}>Rank</Text>
-            <View style={[S.row, { gap: 4 }]}>
-              <Text style={S.small}>Career</Text>
-              <Feather name="chevron-right" size={16} color={C.subtle} />
-            </View>
-          </View>
-          {rank.note && <Text style={S.small}>{rank.note}</Text>}
-          <View style={styles.rankRow}>
-            <View style={styles.rankCol}>
-              <Text style={S.small} numberOfLines={1}>
-                {rank.seasonName ?? 'Current'}
-              </Text>
-              {rank.image ? (
-                <Image source={{ uri: rank.image }} style={styles.rankIcon} resizeMode="contain" />
-              ) : (
-                <View style={styles.rankIconEmpty}>
-                  <Feather name="award" size={30} color={C.subtle} />
-                </View>
-              )}
-              <Text style={S.h3}>{rank.name}</Text>
-              {rank.rr !== null ? (
-                <View style={{ alignSelf: 'stretch', gap: 4, alignItems: 'center' }}>
-                  <Text style={S.small}>{rank.rr} RR</Text>
-                  <View style={{ alignSelf: 'stretch' }}>
-                    <ProgressBar value={rank.rr} max={100} />
-                  </View>
-                </View>
-              ) : null}
-            </View>
-            <View style={styles.rankDivider} />
-            <View style={styles.rankCol}>
-              <Text style={S.small} numberOfLines={1}>
-                {rank.peak?.seasonName ? `Peak · ${rank.peak.seasonName}` : 'Peak'}
-              </Text>
-              {rank.peak?.image ? (
-                <Image
-                  source={{ uri: rank.peak.image }}
-                  style={styles.rankIcon}
-                  resizeMode="contain"
-                />
-              ) : (
-                <View style={styles.rankIconEmpty}>
-                  <Feather name="trending-up" size={30} color={C.subtle} />
-                </View>
-              )}
-              <Text style={S.h3}>{rank.peak?.name ?? '-'}</Text>
-              <Text style={S.small}>Peak rank</Text>
-            </View>
-          </View>
-        </Pressable>
+          note={rank.note}
+          left={{
+            label: rank.seasonName ?? 'Current',
+            name: rank.name,
+            image: rank.image,
+            detail: rank.rr !== null ? `${rank.rr} RR` : undefined,
+            progress: rank.rr !== null ? { value: rank.rr, max: 100 } : undefined,
+            fallbackIcon: 'award',
+          }}
+          right={{
+            label: rank.peak?.seasonName ? `Peak · ${rank.peak.seasonName}` : 'Peak',
+            name: rank.peak?.name ?? 'Unranked',
+            image: rank.peak?.image,
+            fallbackIcon: 'trending-up',
+          }}
+        />
       )}
     </Resource>
   );
@@ -1052,7 +1013,11 @@ export function CareerModal({
                         </View>
                       )}
                       <Text style={S.h3}>{latest.tierName}</Text>
-                      {latest.rr !== null ? <Text style={S.small}>{latest.rr} RR</Text> : null}
+                      {latest.rr !== null ? (
+                        <Text style={[S.small, { fontVariant: ['tabular-nums'] }]}>
+                          {latest.rr} RR
+                        </Text>
+                      ) : null}
                     </View>
                     <View style={styles.rankDivider} />
                   </>
@@ -1137,7 +1102,7 @@ export function CareerModal({
                     />
                   </View>
                   {expanded && (
-                    <View style={S.row}>
+                    <View style={[S.row, { flexWrap: 'wrap' }]}>
                       <MiniStat label="Win rate" value={winRate(act.wins, act.games)} />
                       <MiniStat label="Wins" value={act.wins} />
                       <MiniStat label="Games" value={act.games} />
@@ -1696,7 +1661,13 @@ export function MatchesScreen({ model, onNavigate }: Props) {
             <ListRow
               icon={game?.state === 'in_game' ? 'radio' : 'moon'}
               title={liveTitle}
-              subtitle={polling.busy ? 'Checking live status' : 'Live match watcher is running'}
+              subtitle={
+                polling.busy
+                  ? 'Checking live status'
+                  : game?.state === 'in_game' || game?.state === 'agent_select'
+                    ? 'Tap to inspect roster & skins'
+                    : 'Updates automatically when in match'
+              }
               label="View live game details"
               trailing={polling.busy ? <ActivityIndicator size="small" color={C.muted} /> : null}
               onPress={() => onNavigate({ type: 'live' })}
@@ -2440,33 +2411,6 @@ const makeStyles = (C: Palette) =>
       gap: 6,
     },
     nextReward: { backgroundColor: C.raised, borderRadius: 14, padding: 10 },
-    banner: {
-      backgroundColor: C.surface,
-      borderRadius: 20,
-      borderWidth: 1,
-      borderColor: C.border,
-      overflow: 'hidden',
-    },
-    bannerArt: { height: 120, backgroundColor: C.raised },
-    bannerBody: { paddingHorizontal: 16, paddingBottom: 16, marginTop: -28, gap: 14 },
-    bannerAvatar: {
-      width: 56,
-      height: 56,
-      borderRadius: 14,
-      borderWidth: 2,
-      borderColor: C.surface,
-      backgroundColor: C.raised,
-    },
-    levelPill: {
-      position: 'absolute',
-      top: 12,
-      right: 12,
-      backgroundColor: `${C.background}E6`,
-      borderRadius: 999,
-      paddingHorizontal: 10,
-      paddingVertical: 5,
-    },
-    levelText: { color: C.ink, fontSize: 12, fontWeight: '700' },
     rankRow: { flexDirection: 'row', alignItems: 'center' },
     rankCol: { flex: 1, alignItems: 'center', gap: 6, paddingHorizontal: 6 },
     rankDivider: { width: 1, alignSelf: 'stretch', backgroundColor: C.border, marginVertical: 8 },

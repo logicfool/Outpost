@@ -65,28 +65,34 @@ export function FriendActions({ model, player }: { model: AppModel; player: Play
           <Text style={S.small}>
             From {model.active?.gameName} #{model.active?.tagLine}
           </Text>
-          <Button
-            title={
-              active
-                ? 'Waiting for Riot...'
-                : confirm === 'add'
-                  ? 'Confirm send request'
-                  : confirm === 'accept'
-                    ? 'Confirm accept request'
-                    : 'Confirm decline request'
-            }
-            disabled={active || !connected}
-            onPress={() => void perform()}
-          />
-          <Button
-            title="Cancel friend action"
-            secondary
-            disabled={active}
-            onPress={() => setConfirm(undefined)}
-          />
+          <View style={S.row}>
+            <View style={{ flex: 1 }}>
+              <Button
+                title={
+                  active
+                    ? 'Waiting...'
+                    : confirm === 'add'
+                      ? 'Send request'
+                      : confirm === 'accept'
+                        ? 'Accept'
+                        : 'Decline'
+                }
+                disabled={active || !connected}
+                onPress={() => void perform()}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button
+                title="Cancel"
+                secondary
+                disabled={active}
+                onPress={() => setConfirm(undefined)}
+              />
+            </View>
+          </View>
         </View>
       ) : request?.direction === 'outgoing' ? (
-        <Text style={[S.small, { color: C.muted }]}>Request sent</Text>
+        <Badge text="REQUEST SENT" color={C.muted} />
       ) : request?.direction === 'incoming' ? (
         <View style={S.row}>
           <View style={{ flex: 1 }}>

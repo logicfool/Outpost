@@ -11,6 +11,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   type ViewStyle,
   View,
 } from 'react-native';
@@ -38,7 +39,15 @@ export function ListGroup({ label, children }: { label?: string; children: React
           {label.toUpperCase()}
         </Text>
       ) : null}
-      <View style={{ overflow: 'hidden', borderRadius: 16, backgroundColor: C.surface }}>
+      <View
+        style={{
+          overflow: 'hidden',
+          borderRadius: 18,
+          backgroundColor: C.surface,
+          borderWidth: 1,
+          borderColor: C.border,
+        }}
+      >
         {children}
       </View>
     </View>
@@ -738,6 +747,55 @@ export function ProgressBar({
     </View>
   );
 }
+export function SearchInput({
+  value,
+  onChangeText,
+  placeholder,
+  accessibilityLabel,
+}: {
+  value: string;
+  onChangeText(text: string): void;
+  placeholder: string;
+  accessibilityLabel: string;
+}) {
+  const { C, S } = useTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        backgroundColor: C.surface,
+        borderWidth: 1,
+        borderColor: C.border,
+        borderRadius: 14,
+        paddingHorizontal: 12,
+      }}
+    >
+      <Feather name="search" size={16} color={C.subtle} />
+      <TextInput
+        accessibilityLabel={accessibilityLabel}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={C.subtle}
+        autoCorrect={false}
+        style={[S.body, { flex: 1, minWidth: 0, minHeight: 44, color: C.ink }]}
+      />
+      {value.length > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Clear ${accessibilityLabel.toLowerCase()}`}
+          hitSlop={8}
+          onPress={() => onChangeText('')}
+        >
+          <Feather name="x" size={16} color={C.subtle} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
 export function InfoRow({ label, value }: { label: string; value: string }) {
   const { C, S, isDark } = useTheme();
   return (
@@ -889,7 +947,7 @@ const makeStyles = (C: Palette) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
-      paddingHorizontal: 18,
+      paddingHorizontal: 16,
       paddingVertical: 12,
       borderBottomWidth: 1,
       borderBottomColor: C.border,

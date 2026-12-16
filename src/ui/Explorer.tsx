@@ -79,6 +79,7 @@ import {
 import { CareerModal, HistoryRow, MatchCard, MatchReport } from './screens';
 import { playerLabel } from '../core/playerNames';
 import { PlayerCover } from './profileViews';
+import { RankComparisonCard } from './RankCard';
 import { useTheme, type Palette } from './theme';
 
 type PanelProps = { model: AppModel; onNavigate: Navigate; onBack(): void };
@@ -94,58 +95,43 @@ const statusName: Record<Friend['presence'], string> = {
   offline: 'Offline',
 };
 function RankSummary({ rank, onCareer }: { rank: Ranked; onCareer(): void }) {
-  const { C, S, isDark } = useTheme();
-
+  const { C, S } = useTheme();
+  const hasStats = rank.wins !== null || rank.games !== null;
   return (
-    <Pressable
-      accessibilityRole="button"
+    <RankComparisonCard
+      title="Rank"
+      actionLabel="Career"
       accessibilityLabel="View rank history"
       onPress={onCareer}
-      style={S.card}
-    >
-      <View style={S.between}>
-        <Text style={S.h3}>Rank & career</Text>
-        <Feather name="chevron-right" size={18} color={C.subtle} />
-      </View>
-      <View style={S.row}>
-        {[
-          {
-            name: rank.name,
-            image: rank.image,
-            label: rank.currentSeason ? 'CURRENT' : 'LAST REPORTED',
-            detail: rank.rr === null ? 'RR not returned' : `${rank.rr} RR`,
-          },
-          {
-            name: rank.peak?.name ?? 'Not returned',
-            image: rank.peak?.image,
-            label: 'PEAK',
-            detail: rank.peak?.seasonName ?? '',
-          },
-        ].map((item, index) => (
-          <View key={index} style={{ flex: 1, alignItems: 'center', gap: 7 }}>
-            <Text style={S.small}>{item.label}</Text>
-            {item.image ? (
-              <Image
-                source={{ uri: item.image }}
-                style={{ width: 72, height: 72 }}
-                resizeMode="contain"
-              />
-            ) : (
-              <Feather name="award" size={42} color={C.subtle} />
-            )}
-            <Text style={S.h3}>{item.name}</Text>
-            <Text style={[S.small, { textAlign: 'center' }]}>{item.detail}</Text>
+      note={rank.note}
+      left={{
+        label: rank.currentSeason ? 'CURRENT' : 'LAST REPORTED',
+        name: rank.name,
+        image: rank.image,
+        detail: rank.rr === null ? 'Unranked' : `${rank.rr} RR`,
+        progress: rank.rr !== null ? { value: rank.rr, max: 100 } : undefined,
+        fallbackIcon: 'award',
+      }}
+      right={{
+        label: 'PEAK',
+        name: rank.peak?.name ?? 'Unavailable',
+        image: rank.peak?.image,
+        detail: rank.peak?.seasonName,
+        fallbackIcon: 'trending-up',
+      }}
+      footer={
+        hasStats ? (
+          <View style={{ borderTopWidth: 1, borderTopColor: C.border, paddingTop: 10 }}>
+            <Text style={[S.small, { color: C.muted, fontVariant: ['tabular-nums'] }]}>
+              {rank.wins ?? '-'} wins · {rank.games ?? '-'} games
+              {rank.wins !== null && rank.games
+                ? ` · ${((100 * rank.wins) / rank.games).toFixed(1)}% win rate`
+                : ''}
+            </Text>
           </View>
-        ))}
-      </View>
-      {rank.note && <Text style={S.small}>{rank.note}</Text>}
-      <Text style={S.body}>
-        {rank.wins ?? '-'} wins · {rank.games ?? '-'} games
-        {rank.wins !== null && rank.games
-          ? ` · ${((100 * rank.wins) / rank.games).toFixed(1)}% win rate`
-          : ''}
-      </Text>
-    </Pressable>
+        ) : undefined
+      }
+    />
   );
 }
 function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { player: PlayerRef }) {
@@ -257,9 +243,20 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
     ),
     [details, previews.issue, open, model.catalog],
   );
+  const resolved = data?.player ?? player;
+  const headerTitle = playerLabel(resolved, model.active?.puuid);
+  const canInteract =
+    (!resolved.hidden && resolved.subject !== model.active?.puuid) || !!friend || liveParticipant;
+  const presenceText = friend
+    ? friend.presence === 'in_game'
+      ? [friend.activity ?? 'In game', progressLabel(friend.progress), friend.map]
+          .filter(Boolean)
+          .join(' · ')
+      : (friend.activity ?? friend.presence)
+    : undefined;
   return (
     <ModalPage>
-      <ModalHeader title="Player profile" closeLabel="Back from player profile" onClose={onBack} />
+      <ModalHeader title={headerTitle} closeLabel="Back from player profile" onClose={onBack} />
       <FlatList
         refreshControl={
           <RefreshControl
@@ -287,85 +284,84 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
                 <Skeleton kind="profile" label="Loading player profile" />
               ) : (
                 <PlayerCover
-                  player={data?.player ?? player}
+                  player={resolved}
                   ownId={model.active?.puuid}
                   catalog={model.catalog}
+                  note={
+                    data?.identitySource === 'friend'
+                      ? 'Identity from friend presence'
+                      : 'Card and level last seen in a match'
+                  }
                 />
               )}
             </>
-            <FriendActions model={model} player={data?.player ?? player} />
-            <PartyInviteButton
-              model={model}
-              player={data?.player ?? player}
-              invites={partyInvites}
-            />
-            {friend && (
-              <Text style={[S.small, { color: C.mint }]}>
-                {friend.presence === 'in_game'
-                  ? [friend.activity ?? 'In game', progressLabel(friend.progress), friend.map]
-                      .filter(Boolean)
-                      .join(' · ')
-                  : (friend.activity ?? friend.presence)}
-              </Text>
-            )}
-            {liveParticipant && (
-              <Button
-                title="View match skins"
-                secondary
-                icon="crosshair"
-                onPress={() =>
-                  onNavigate({
-                    type: 'live-loadout',
-                    matchId: live!.matchId!,
-                    subject: player.subject,
-                  })
-                }
-              />
-            )}
-            <Text style={S.small}>
-              {data?.identitySource === 'friend'
-                ? 'Identity from your friend’s reported presence.'
-                : 'Card and level last seen in a match.'}
-            </Text>
-            {error && (
-              <Empty title="Some profile data is unavailable" detail={error} icon="alert-circle" />
-            )}
-
-            <Resource
-              title="Rank"
-              section={
-                checking && data?.rank.status === 'error' && data.rank.code === 'RANK_NOT_CACHED'
-                  ? undefined
-                  : (data?.rank ??
-                    (error
-                      ? { status: 'error', code: 'PROFILE_UNAVAILABLE', message: error }
-                      : undefined))
-              }
-            >
-              {(rank) => (
-                <RankSummary rank={rank} onCareer={() => onNavigate({ type: 'career', rank })} />
-              )}
-            </Resource>
-            <SectionHeader title="Match history" />
-            {data?.matches.status === 'ready' ? (
-              <MatchFilterBar
-                matches={matches}
-                details={details}
-                value={active}
-                onChange={setQueue}
-              />
+            {canInteract ? (
+              <View style={[S.card, { padding: 14, gap: 10 }]}>
+                {(friend || presenceText) && (
+                  <View style={[S.between, { flexWrap: 'wrap', gap: 8 }]}>
+                    {friend ? <FriendActions model={model} player={resolved} /> : <View />}
+                    {presenceText ? (
+                      <Text style={[S.small, { color: C.mint, fontWeight: '600' }]}>
+                        {presenceText}
+                      </Text>
+                    ) : null}
+                  </View>
+                )}
+                {!friend && <FriendActions model={model} player={resolved} />}
+                <PartyInviteButton model={model} player={resolved} invites={partyInvites} />
+                {liveParticipant && (
+                  <Button
+                    title="View match skins"
+                    secondary
+                    icon="crosshair"
+                    onPress={() =>
+                      onNavigate({
+                        type: 'live-loadout',
+                        matchId: live!.matchId!,
+                        subject: player.subject,
+                      })
+                    }
+                  />
+                )}
+              </View>
+            ) : null}
+            {error && !data ? (
+              <Empty title="Profile unavailable" detail={error} icon="alert-circle" />
             ) : (
-              <Resource
-                title="Match history"
-                section={
-                  data?.matches ??
-                  (error
-                    ? { status: 'error', code: 'PROFILE_UNAVAILABLE', message: error }
-                    : undefined)
-                }
-              >
-                {() => null}
-              </Resource>
+              <>
+                {error && (
+                  <Empty
+                    title="Some profile data is unavailable"
+                    detail={error}
+                    icon="alert-circle"
+                  />
+                )}
+                <Resource
+                  title="Rank"
+                  section={
+                    checking && data?.rank.status === 'error' && data.rank.code === 'RANK_NOT_CACHED'
+                      ? undefined
+                      : data?.rank
+                  }
+                >
+                  {(rank) => (
+                    <RankSummary rank={rank} onCareer={() => onNavigate({ type: 'career', rank })} />
+                  )}
+                </Resource>
+                <SectionHeader title="Match history" />
+                {data?.matches.status === 'ready' ? (
+                  <MatchFilterBar
+                    matches={matches}
+                    details={details}
+                    value={active}
+                    onChange={setQueue}
+                  />
+                ) : (
+                  <Resource title="Match history" section={data?.matches}>
+                    {() => null}
+                  </Resource>
+                )}
+              </>
             )}
           </View>
         }

@@ -1,20 +1,15 @@
 import { cardArtworkCandidates } from '../core/playerCardArt';
 import { ArtworkImage } from './ArtworkImage';
-import { Skeleton } from './Skeleton';
 import { PlayerAvatar } from './PlayerAvatar';
-import { Image } from './CachedImage';
-import { ownLiveProgress, progressLabel } from '../core/liveProgress';
 import React, { useState } from 'react';
 import { playerLabel } from '../core/playerNames';
 import { hydrateItem } from '../core/catalog';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import type { Catalog } from '../core/types';
 import type { PlayerRef } from '../core/playerTypes';
-import type { AppModel } from '../state/useApp';
-import { Button, ProgressBar, SectionHeader } from './components';
-import { useTheme, type Palette } from './theme';
+import { ProgressBar } from './components';
+import { useTheme } from './theme';
 
 export function PlayerCover({
   player,
@@ -31,7 +26,7 @@ export function PlayerCover({
   ownId?: string;
   note?: string;
 }) {
-  const { C, S, isDark } = useTheme();
+  const { C, S } = useTheme();
 
   const card = player.card ? hydrateItem(catalog, player.card) : undefined;
   const title = player.title ? hydrateItem(catalog, player.title) : undefined;
@@ -44,7 +39,7 @@ export function PlayerCover({
       style={{
         width: '100%',
         backgroundColor: C.surface,
-        borderRadius: 20,
+        borderRadius: 18,
         borderWidth: 1,
         borderColor: C.border,
         overflow: 'hidden',
@@ -67,7 +62,7 @@ export function PlayerCover({
           />
         ) : (
           <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 16 }}>
-            <Text style={S.small}>Player card not available</Text>
+            <Text style={S.small}>Player card unavailable</Text>
           </View>
         )}
         {onEdit && (
@@ -75,43 +70,56 @@ export function PlayerCover({
             accessibilityRole="button"
             accessibilityLabel="Change player card and title"
             onPress={onEdit}
-            style={{
+            style={({ pressed }) => ({
               position: 'absolute',
-              top: 8,
-              right: 8,
+              top: 10,
+              right: 10,
+              width: 40,
+              height: 40,
+              borderRadius: 20,
+              alignItems: 'center',
+              justifyContent: 'center',
               backgroundColor: `${C.surface}EE`,
-              padding: 11,
-              borderRadius: 22,
-            }}
+              borderWidth: 1,
+              borderColor: C.border,
+              opacity: pressed ? 0.78 : 1,
+            })}
           >
-            <Feather name="edit-2" size={18} color={C.ink} />
+            <Feather name="edit-2" size={17} color={C.ink} />
           </Pressable>
         )}
       </View>
-      <View style={{ padding: 12, gap: 7 }}>
+      <View style={{ padding: 16, gap: 10 }}>
         <View style={S.row}>
-          <PlayerAvatar card={card} catalog={catalog} size={36} />
-          <View style={{ flex: 1 }}>
-            <Text style={[S.h2, { fontSize: 20 }]} numberOfLines={2}>
+          {!image && <PlayerAvatar card={card} catalog={catalog} size={40} />}
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <Text style={S.h2} numberOfLines={2}>
               {ownId ? playerLabel(player, ownId) : player.hidden ? 'Hidden player' : player.name}
               {!player.hidden && !you && player.tag ? (
-                <Text style={{ color: C.muted, fontSize: 17 }}> #{player.tag}</Text>
+                <Text style={{ color: C.muted, fontSize: 16, fontWeight: '500' }}>
+                  {' '}
+                  #{player.tag}
+                </Text>
               ) : null}
             </Text>
             {title && !title.name.startsWith('Unresolved') && (
-              <Text style={[S.small, { color: C.gold }]}>{title.name}</Text>
+              <Text style={[S.small, { color: C.gold, fontWeight: '600' }]}>{title.name}</Text>
             )}
           </View>
         </View>
-        <View style={[S.between, { flexWrap: 'wrap', gap: 4 }]}>
-          <Text style={S.small}>
+        <View style={[S.between, { flexWrap: 'wrap', gap: 6 }]}>
+          <Text style={[S.small, { fontVariant: ['tabular-nums'] }]}>
             {player.hideLevel
               ? 'Level hidden'
               : player.level != null
                 ? `Level ${player.level}`
-                : 'Level not returned'}
+                : 'Level unavailable'}
           </Text>
-          {xp !== undefined && <Text style={S.small}>{xp.toLocaleString()} / 5,000 XP</Text>}
+          {xp !== undefined && (
+            <Text style={[S.small, { fontVariant: ['tabular-nums'] }]}>
+              {xp.toLocaleString()} / 5,000 XP
+            </Text>
+          )}
         </View>
         {xp !== undefined && <ProgressBar value={xp} max={5000} />}
         {note && <Text style={S.small}>{note}</Text>}
@@ -120,11 +128,25 @@ export function PlayerCover({
             accessibilityRole="button"
             accessibilityLabel="Toggle full player card"
             onPress={() => setExpanded((v) => !v)}
-            style={{ paddingVertical: 4 }}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              minHeight: 36,
+              paddingTop: 6,
+              borderTopWidth: 1,
+              borderTopColor: C.border,
+              opacity: pressed ? 0.72 : 1,
+            })}
           >
-            <Text style={[S.small, { color: C.muted }]}>
-              {expanded ? 'Hide full artwork ↑' : 'View full artwork ↓'}
+            <Text style={[S.small, { color: C.muted, fontWeight: '600' }]}>
+              {expanded ? 'Hide full artwork' : 'View full artwork'}
             </Text>
+            <Feather
+              name={expanded ? 'chevron-up' : 'chevron-down'}
+              size={16}
+              color={C.subtle}
+            />
           </Pressable>
         )}
         {expanded && card?.wallpaper && (
@@ -132,100 +154,10 @@ export function PlayerCover({
             candidates={cardArtworkCandidates(card, 'large', catalog)}
             label="Full player card artwork"
             contentFit="contain"
-            style={{ width: '100%', height: 340 }}
+            style={{ width: '100%', height: 340, borderRadius: 12 }}
           />
         )}
       </View>
-    </View>
-  );
-}
-export function LiveCard({
-  model,
-  onOpen,
-  loading = false,
-}: {
-  model: AppModel;
-  onOpen(): void;
-  loading?: boolean;
-}) {
-  const { C, S, isDark } = useTheme();
-
-  const section = model.snapshot?.liveGame;
-  const game = section?.status === 'ready' ? section.data : undefined;
-  const progress = ownLiveProgress(
-    game,
-    model.chat.selfPresence,
-    model.chat.status === 'ready',
-    Date.now(),
-    model.chat.friends,
-  );
-  const idle = !game || game.state === 'idle' || game.state === 'offline';
-  const error = section?.status === 'error' ? section : game?.detailError;
-  return (
-    <View style={{ gap: 10 }}>
-      <SectionHeader title="Current game" />
-      {!game && loading ? (
-        <Skeleton kind="row" label="Loading current game" />
-      ) : (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="View live game details"
-          onPress={onOpen}
-          style={[S.card, { overflow: 'hidden', minHeight: 78, padding: 12 }]}
-        >
-          {game?.mapImage && (
-            <Image
-              source={{ uri: game.mapImage }}
-              style={{ position: 'absolute', inset: 0, opacity: 0.22 }}
-              resizeMode="cover"
-            />
-          )}
-          <View style={S.row}>
-            <Feather
-              name={error ? 'alert-circle' : idle ? 'moon' : 'radio'}
-              size={24}
-              color={error ? C.gold : idle ? C.subtle : C.mint}
-            />
-            <View style={{ flex: 1, gap: 3 }}>
-              <Text style={S.h3}>
-                {section?.status === 'error'
-                  ? 'Status unavailable'
-                  : !section
-                    ? 'Checking current game…'
-                    : game?.state === 'in_game'
-                      ? (progressLabel(progress) ?? 'In progress')
-                      : game?.state === 'agent_select'
-                        ? 'Agent selection'
-                        : 'Not in a match'}
-              </Text>
-              <Text style={S.small}>
-                {game?.map ??
-                  (error
-                    ? error.message
-                    : idle
-                      ? 'Updates while this screen is open'
-                      : 'Open to view roster and connection details')}
-              </Text>
-            </View>
-            <Feather name="chevron-right" size={20} color={C.subtle} />
-          </View>
-          {game?.observedAt && (
-            <Text style={S.small}>
-              Checked{' '}
-              {new Date(game.observedAt).toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit',
-              })}
-            </Text>
-          )}
-        </Pressable>
-      )}
-      {error?.retryAt && (
-        <Text style={S.small}>
-          Retry allowed after {new Date(error.retryAt).toLocaleTimeString()}
-        </Text>
-      )}
     </View>
   );
 }

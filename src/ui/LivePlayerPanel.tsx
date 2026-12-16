@@ -1,6 +1,6 @@
 import { liveLoadoutRows, liveLoadoutCategories } from '../core/liveLoadoutView';
 import React, { useState } from 'react';
-import { FlatList, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import type { AppModel } from '../state/useApp';
 import type { Navigate } from './explorerTypes';
@@ -10,8 +10,9 @@ import { hydrateItem } from '../core/catalog';
 import { playerLabel } from '../core/playerNames';
 import { useLiveRanks, useLiveLoadout } from '../state/useLiveMatchData';
 import { useLivePolling } from '../state/useLivePolling';
-import { Button, Empty, ModalHeader, ModalPage, Resource, Tabs } from './components';
-import { Skeleton, SkeletonGroup, Bone } from './Skeleton';
+import { Empty, ModalHeader, ModalPage, Resource, SearchInput, Tabs } from './components';
+import { RankComparisonCard } from './RankCard';
+import { Skeleton } from './Skeleton';
 import { Image } from './CachedImage';
 import { FriendActions } from './FriendActions';
 import { PartyInviteButton, usePartyInviteActions } from './PartyInvite';
@@ -130,176 +131,152 @@ export function LivePlayerPanel({
             ) : (
               <>
                 <View
-                  testID="live-player-cover"
                   style={{
                     width: '100%',
-                    aspectRatio: 3.05,
-                    borderRadius: 17,
-                    backgroundColor: C.raised,
+                    backgroundColor: C.surface,
+                    borderRadius: 18,
+                    borderWidth: 1,
+                    borderColor: C.border,
                     overflow: 'hidden',
                   }}
                 >
-                  {cover ? (
-                    <Image
-                      source={{ uri: cover }}
-                      contentFit="cover"
-                      style={{ width: '100%', height: '100%' }}
-                    />
-                  ) : (
-                    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-                      <Feather name="image" color={C.subtle} size={26} />
-                    </View>
-                  )}
-                </View>
-                <View style={{ flexDirection: 'row', gap: 11, alignItems: 'center' }}>
-                  {player.agentImage && (
-                    <Image
-                      source={{ uri: player.agentImage }}
-                      contentFit="contain"
-                      style={{ width: 39, height: 44 }}
-                    />
-                  )}
-                  <View style={{ flex: 1, gap: 4 }}>
-                    <Text style={S.h2}>
-                      {label}
-                      {player.tag && player.subject !== model.active?.puuid ? (
-                        <Text style={{ color: C.subtle, fontWeight: '400' }}> #{player.tag}</Text>
-                      ) : null}
-                    </Text>
-                    <Text style={S.small}>
-                      {[
-                        player.agent,
-                        player.level != null && !player.hideLevel
-                          ? `Level ${player.level}`
-                          : undefined,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </Text>
-                  </View>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="View full player profile"
-                    onPress={() => onNavigate({ type: 'player', player })}
+                  <View
+                    testID="live-player-cover"
                     style={{
-                      width: 40,
-                      height: 44,
-                      alignItems: 'center',
-                      justifyContent: 'center',
+                      width: '100%',
+                      aspectRatio: 3.1,
+                      backgroundColor: C.raised,
+                      overflow: 'hidden',
                     }}
                   >
-                    <Feather name="external-link" color={C.muted} size={18} />
-                  </Pressable>
-                </View>
-                <View
-                  style={{ backgroundColor: C.surface, borderRadius: 16, padding: 14, gap: 12 }}
-                >
-                  <View style={{ flexDirection: 'row', gap: 14 }}>
-                    {[
-                      {
-                        label: current!.label,
-                        name: current!.name,
-                        image: current!.image,
-                        detail: current!.rr != null ? `${current!.rr} RR` : '',
-                      },
-                      {
-                        label: 'Peak',
-                        name: rank?.peak?.name ?? 'Not reported',
-                        image: rank?.peak?.image,
-                        detail: rank?.peak?.seasonName ?? '',
-                      },
-                    ].map((r, index) => (
+                    {cover ? (
+                      <Image
+                        source={{ uri: cover }}
+                        contentFit="cover"
+                        style={{ width: '100%', height: '100%' }}
+                      />
+                    ) : (
+                      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+                        <Feather name="image" color={C.subtle} size={26} />
+                      </View>
+                    )}
+                  </View>
+                  <View style={{ padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                    {player.agentImage && (
                       <View
-                        key={index}
                         style={{
-                          flex: 1,
+                          width: 44,
+                          height: 44,
+                          borderRadius: 11,
+                          backgroundColor: C.raised,
+                          overflow: 'hidden',
                           alignItems: 'center',
-                          gap: 5,
-                          borderLeftWidth: index ? 0.5 : 0,
-                          borderLeftColor: C.border,
+                          justifyContent: 'center',
                         }}
                       >
-                        <Text style={[S.small, { fontSize: 11 }]}>{r.label}</Text>
-                        {r.image ? (
-                          <Image
-                            source={{ uri: r.image }}
-                            contentFit="contain"
-                            style={{ width: 39, height: 40 }}
-                          />
-                        ) : rankState.loading ? (
-                          <SkeletonGroup label="Loading player rank">
-                            <Bone width={36} height={40} />
-                          </SkeletonGroup>
-                        ) : (
-                          <Feather name="award" size={30} color={C.subtle} />
-                        )}
-                        <Text
-                          testID={index === 0 ? 'live-player-rank' : undefined}
-                          style={[S.h3, { fontSize: 13, textAlign: 'center' }]}
-                        >
-                          {rankState.loading && r.name === 'Not reported' ? 'Loading...' : r.name}
-                        </Text>
-                        {!!r.detail && (
-                          <Text style={[S.small, { fontSize: 10, textAlign: 'center' }]}>
-                            {r.detail}
-                          </Text>
-                        )}
+                        <Image
+                          source={{ uri: player.agentImage }}
+                          contentFit="cover"
+                          style={{ width: 44, height: 44 }}
+                        />
                       </View>
-                    ))}
+                    )}
+                    <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                      <Text style={S.h2} numberOfLines={1}>
+                        {label}
+                        {player.tag && player.subject !== model.active?.puuid ? (
+                          <Text style={{ color: C.muted, fontSize: 16, fontWeight: '500' }}>
+                            {' '}
+                            #{player.tag}
+                          </Text>
+                        ) : null}
+                      </Text>
+                      <Text style={[S.small, { fontVariant: ['tabular-nums'] }]} numberOfLines={1}>
+                        {[
+                          player.agent,
+                          player.level != null && !player.hideLevel
+                            ? `Level ${player.level}`
+                            : undefined,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </Text>
+                    </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="View full player profile"
+                      onPress={() => onNavigate({ type: 'player', player })}
+                      style={({ pressed }) => ({
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 4,
+                        minHeight: 36,
+                        paddingHorizontal: 11,
+                        borderRadius: 999,
+                        backgroundColor: C.raised,
+                        borderWidth: 1,
+                        borderColor: C.border,
+                        opacity: pressed ? 0.75 : 1,
+                      })}
+                    >
+                      <Text style={[S.small, { color: C.ink, fontWeight: '600' }]}>Profile</Text>
+                      <Feather name="chevron-right" color={C.subtle} size={14} />
+                    </Pressable>
                   </View>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="View rank history"
-                    disabled={!rank}
-                    onPress={() => rank && onNavigate({ type: 'career', rank })}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      minHeight: 32,
-                      borderTopWidth: 0.5,
-                      borderTopColor: C.border,
-                      paddingTop: 9,
-                    }}
-                  >
-                    <Text style={[S.small, { color: rank ? C.ink : C.subtle }]}>Rank history</Text>
-                    <Feather name="chevron-right" size={15} color={C.subtle} />
-                  </Pressable>
                 </View>
-                <FriendActions model={model} player={player} />
-                <PartyInviteButton model={model} player={player} invites={partyInvites} />
+                <RankComparisonCard
+                  iconSize={52}
+                  left={{
+                    label: current!.label,
+                    name:
+                      rankState.loading && current!.name === 'Not reported'
+                        ? 'Loading...'
+                        : current!.name,
+                    image: current!.image,
+                    detail: current!.rr != null ? `${current!.rr} RR` : undefined,
+                    loading: rankState.loading && !current!.image,
+                    testID: 'live-player-rank',
+                    fallbackIcon: 'award',
+                  }}
+                  right={{
+                    label: 'Peak',
+                    name:
+                      rankState.loading && !rank?.peak?.name
+                        ? 'Loading...'
+                        : (rank?.peak?.name ?? 'Unavailable'),
+                    image: rank?.peak?.image,
+                    detail: rank?.peak?.seasonName,
+                    loading: rankState.loading && !rank?.peak?.image,
+                    fallbackIcon: 'trending-up',
+                  }}
+                  footerAction={{
+                    label: 'Career summary',
+                    accessibilityLabel: 'View rank history',
+                    disabled: !rank,
+                    onPress: () => rank && onNavigate({ type: 'career', rank }),
+                  }}
+                />
+                {player.subject !== model.active?.puuid && !player.hidden ? (
+                  <View style={[S.card, { padding: 14, gap: 10 }]}>
+                    <FriendActions model={model} player={player} />
+                    <PartyInviteButton model={model} player={player} invites={partyInvites} />
+                  </View>
+                ) : null}
                 <View style={S.between}>
                   <Text style={S.h2}>Loadout</Text>
-                  <Text style={S.small}>
+                  <Text style={[S.small, { fontVariant: ['tabular-nums'] }]}>
                     {equipment ? `${equipment.weapons.length} slots` : ''}
                   </Text>
                 </View>
-                <Text style={[S.small, { fontSize: 11 }]}>
-                  Equipped skins and buddies for this match.
-                </Text>
+                <Text style={S.small}>Equipped skins and buddies for this match.</Text>
                 {!!equipment?.weapons.length && (
                   <>
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        gap: 8,
-                        alignItems: 'center',
-                        backgroundColor: C.surface,
-                        paddingHorizontal: 11,
-                        borderRadius: 11,
-                      }}
-                    >
-                      <Feather name="search" color={C.subtle} size={15} />
-                      <TextInput
-                        accessibilityLabel="Search match loadout"
-                        value={query}
-                        onChangeText={setQuery}
-                        placeholder="Find a weapon, skin or buddy"
-                        placeholderTextColor={C.subtle}
-                        style={[S.body, { flex: 1, minWidth: 0, minHeight: 42 }]}
-                        autoCorrect={false}
-                      />
-                    </View>
+                    <SearchInput
+                      accessibilityLabel="Search match loadout"
+                      value={query}
+                      onChangeText={setQuery}
+                      placeholder="Find a weapon, skin or buddy"
+                    />
                     <Tabs
                       value={activeCategory}
                       onChange={setCategory}
@@ -321,10 +298,15 @@ export function LivePlayerPanel({
           <View
             style={{
               backgroundColor: C.surface,
-              borderTopLeftRadius: index === 0 ? 16 : 0,
-              borderTopRightRadius: index === 0 ? 16 : 0,
-              borderBottomLeftRadius: index === visibleWeapons.length - 1 ? 16 : 0,
-              borderBottomRightRadius: index === visibleWeapons.length - 1 ? 16 : 0,
+              borderLeftWidth: 1,
+              borderRightWidth: 1,
+              borderTopWidth: index === 0 ? 1 : 0,
+              borderBottomWidth: index === visibleWeapons.length - 1 ? 1 : 0,
+              borderColor: C.border,
+              borderTopLeftRadius: index === 0 ? 18 : 0,
+              borderTopRightRadius: index === 0 ? 18 : 0,
+              borderBottomLeftRadius: index === visibleWeapons.length - 1 ? 18 : 0,
+              borderBottomRightRadius: index === visibleWeapons.length - 1 ? 18 : 0,
               overflow: 'hidden',
             }}
           >

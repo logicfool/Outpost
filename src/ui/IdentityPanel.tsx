@@ -1,12 +1,12 @@
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import type { AppModel } from '../state/useApp';
 import type { CatalogItem, Loadout } from '../core/types';
 import { safeError } from '../core/validation';
 import { Image } from './CachedImage';
 import { PlayerCover } from './profileViews';
-import { Button, Empty, ModalHeader, ModalPage, Resource, Tabs } from './components';
+import { Button, Empty, ModalHeader, ModalPage, Resource, SearchInput, Tabs } from './components';
 import { Bone, Skeleton, SkeletonGroup } from './Skeleton';
 import { ArtworkBoundary } from './ArtworkBoundary';
 import { useTheme } from './theme';
@@ -175,14 +175,6 @@ export function IdentityPanel({
                   {message}
                 </Text>
               )}
-              <Button
-                title={
-                  saving ? 'Saving...' : model.active?.demo ? 'Apply to demo' : 'Apply to VALORANT'
-                }
-                disabled={!changed || checking || saving}
-                onPress={() => void save()}
-                icon="check"
-              />
               {!base && !checking && (
                 <Button
                   title="Retry identity"
@@ -199,12 +191,10 @@ export function IdentityPanel({
                   { id: 'title', label: 'Owned titles' },
                 ]}
               />
-              <TextInput
+              <SearchInput
                 value={query}
                 onChangeText={setQuery}
                 placeholder="Search your collection"
-                placeholderTextColor={C.subtle}
-                style={S.input}
                 accessibilityLabel="Search owned identity items"
               />
             </View>
@@ -263,6 +253,26 @@ export function IdentityPanel({
           );
         }}
       />
+      {!initial && (
+        <View
+          style={{
+            paddingHorizontal: 16,
+            paddingVertical: 12,
+            borderTopWidth: 1,
+            borderTopColor: C.border,
+            backgroundColor: C.surface,
+          }}
+        >
+          <Button
+            title={
+              saving ? 'Saving...' : model.active?.demo ? 'Apply to demo' : 'Apply to VALORANT'
+            }
+            disabled={!changed || checking || saving}
+            onPress={() => void save()}
+            icon="check"
+          />
+        </View>
+      )}
     </ModalPage>
   );
 }

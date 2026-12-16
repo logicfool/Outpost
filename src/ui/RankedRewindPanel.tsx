@@ -17,6 +17,12 @@ const dayLabel = (day: RewindDay, now = Date.now()) => {
   if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
   return date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 };
+const transitionLabel = (day: RewindDay) => {
+  if (!day.startRank || !day.endRank) return 'Rank transition unavailable';
+  if (day.startRank.name === day.endRank.name)
+    return `${day.startRank.name} · ${day.startRank.rr} → ${day.endRank.rr} RR`;
+  return `${day.startRank.name} ${day.startRank.rr} → ${day.endRank.name} ${day.endRank.rr} RR`;
+};
 
 export function RankedRewindPanel({
   model,
@@ -42,10 +48,6 @@ export function RankedRewindPanel({
         {days.length ? (
           days.map((day) => {
             const expanded = open === day.key;
-            const transition =
-              day.startRank && day.endRank
-                ? `${day.startRank.name} ${day.startRank.rr} RR to ${day.endRank.name} ${day.endRank.rr} RR`
-                : 'Rank transition unavailable';
             return (
               <View key={day.key} style={{ gap: 8 }}>
                 <Pressable
@@ -55,52 +57,74 @@ export function RankedRewindPanel({
                   onPress={() => setOpen(expanded ? null : day.key)}
                   style={({ pressed }) => [
                     S.card,
-                    { opacity: pressed ? 0.72 : 1, paddingVertical: 14 },
+                    { opacity: pressed ? 0.78 : 1, paddingVertical: 14 },
                   ]}
                 >
                   <View style={S.between}>
-                    <View style={{ flex: 1, gap: 3 }}>
-                      <Text style={S.h2}>{dayLabel(day)}</Text>
-                      <Text style={S.small}>
+                    <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                      <Text style={S.h2} numberOfLines={1}>
+                        {dayLabel(day)}
+                      </Text>
+                      <Text style={[S.small, { fontVariant: ['tabular-nums'] }]}>
                         {day.wins}W / {day.losses}L · {day.matches.length}{' '}
                         {day.matches.length === 1 ? 'match' : 'matches'}
                       </Text>
-                      <Text style={S.small}>{transition}</Text>
+                      <Text style={[S.small, { fontVariant: ['tabular-nums'] }]} numberOfLines={2}>
+                        {transitionLabel(day)}
+                      </Text>
                     </View>
-                    <Text
-                      style={[
-                        S.h2,
-                        {
-                          color: day.netRr >= 0 ? C.mint : C.accent,
-                          fontVariant: ['tabular-nums'],
-                        },
-                      ]}
-                    >
-                      {signed(day.netRr)} RR
-                    </Text>
-                    <Feather
-                      name={expanded ? 'chevron-up' : 'chevron-down'}
-                      size={18}
-                      color={C.subtle}
-                    />
+                    <View style={[S.row, { gap: 6, flexShrink: 0 }]}>
+                      <Text
+                        style={[
+                          S.h2,
+                          {
+                            color: day.netRr >= 0 ? C.mint : C.accent,
+                            fontVariant: ['tabular-nums'],
+                          },
+                        ]}
+                      >
+                        {signed(day.netRr)} RR
+                      </Text>
+                      <Feather
+                        name={expanded ? 'chevron-up' : 'chevron-down'}
+                        size={18}
+                        color={C.subtle}
+                      />
+                    </View>
                   </View>
                 </Pressable>
                 {expanded ? (
                   <ListGroup>
-                    {day.matches.map((match, index) => (
-                      <ListRow
-                        key={match.id}
-                        icon="crosshair"
-                        title={match.map}
-                        subtitle={new Date(match.startedAt).toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                        value={`${signed(match.rrChange ?? 0)} RR`}
-                        onPress={() => onNavigate({ type: 'match', id: match.id })}
-                        last={index === day.matches.length - 1}
-                      />
-                    ))}
+                    {day.matches.map((match, index) => {
+                      const delta = match.rrChange ?? 0;
+                      return (
+                        <ListRow
+                          key={match.id}
+                          icon={delta >= 0 ? 'trending-up' : 'trending-down'}
+                          title={match.map}
+                          subtitle={new Date(match.startedAt).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                          value={
+                            <Text
+                              style={[
+                                S.small,
+                                {
+                                  color: delta >= 0 ? C.mint : C.accent,
+                                  fontWeight: '700',
+                                  fontVariant: ['tabular-nums'],
+                                },
+                              ]}
+                            >
+                              {signed(delta)} RR
+                            </Text>
+                          }
+                          onPress={() => onNavigate({ type: 'match', id: match.id })}
+                          last={index === day.matches.length - 1}
+                        />
+                      );
+                    })}
                   </ListGroup>
                 ) : null}
               </View>

@@ -168,7 +168,7 @@ function SkeletonShape({ kind }: { kind: SkeletonKind }) {
   const card: ViewStyle = {
     padding: 16,
     gap: 12,
-    borderRadius: 16,
+    borderRadius: 18,
     backgroundColor: C.surface,
     borderWidth: 1,
     borderColor: C.border,
@@ -205,28 +205,30 @@ function SkeletonShape({ kind }: { kind: SkeletonKind }) {
     return (
       <View style={card}>
         <Bone width={70} />
-        <View style={row}>
-          {[0, 1].map((i) => (
-            <View key={i} style={{ flex: 1, alignItems: 'center', gap: 10 }}>
-              <Bone width={75} height={11} />
-              <Bone width={60} height={60} radius={20} />
-              <Bone width={90} />
-              <Bone width={54} height={10} />
-            </View>
-          ))}
+        <View style={{ flexDirection: 'row', alignItems: 'stretch' }}>
+          <View style={{ flex: 1, alignItems: 'center', gap: 10 }}>
+            <Bone width={75} height={11} />
+            <Bone width={58} height={58} radius={20} />
+            <Bone width={90} />
+            <Bone width={54} height={10} />
+          </View>
+          <View style={{ width: 1, backgroundColor: C.border, marginVertical: 4 }} />
+          <View style={{ flex: 1, alignItems: 'center', gap: 10 }}>
+            <Bone width={75} height={11} />
+            <Bone width={58} height={58} radius={20} />
+            <Bone width={90} />
+            <Bone width={54} height={10} />
+          </View>
         </View>
       </View>
     );
   if (kind === 'profile')
     return (
       <View style={{ ...card, padding: 0, overflow: 'hidden' }}>
-        <Bone height={110} radius={0} />
-        <View style={{ padding: 16, gap: 12 }}>
-          <View style={row}>
-            <Bone width={42} height={42} radius={11} />
-            <Bone width="52%" height={23} />
-          </View>
-          <Bone width="35%" height={11} />
+        <View style={{ width: '100%', aspectRatio: 3.1, backgroundColor: C.border }} />
+        <View style={{ padding: 16, gap: 10 }}>
+          <Bone width="56%" height={22} />
+          <Bone width="34%" height={12} />
           <Bone height={6} />
         </View>
       </View>
