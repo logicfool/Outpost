@@ -10,7 +10,7 @@ export function hasPlayerName(value: string | undefined): boolean {
     )
   );
 }
-export function mergePlayerIdentity(old: PlayerRef | undefined, next: PlayerRef): PlayerRef {
+export function mergePlayerIdentity<T extends PlayerRef>(old: T | undefined, next: T): T {
   if (next.hidden) return { ...next, name: 'Hidden player', tag: '' };
   return {
     ...old,

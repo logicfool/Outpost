@@ -76,8 +76,9 @@ export function normalizeLive(
         ? catalogItem(catalog, text(identity.PlayerTitleID), 'title')
         : undefined,
       agent: agent?.name.startsWith('Unresolved') ? 'Not selected' : agent?.name,
+      ...(agentId ? { agentId: agentId.toLowerCase() } : {}),
       agentImage: agent?.image,
-      selection: text(p.CharacterSelectionState) || undefined,
+      selection: text(p.CharacterSelectionState).toLowerCase() || undefined,
       tier,
       tierName: tier !== null ? meta.name : undefined,
       tierImage: meta.image,

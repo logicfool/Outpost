@@ -31,6 +31,7 @@ export interface LivePlayer extends PlayerRef {
   self: boolean;
   teamId: string;
   agent?: string;
+  agentId?: string;
   agentImage?: string;
   selection?: string;
   tier?: number | null;

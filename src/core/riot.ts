@@ -54,7 +54,7 @@ import {
   type SprayEdit,
 } from './sprays';
 import { PlayerScope } from './playerScope';
-import { hasPlayerName, nameAliases } from './playerNames';
+import { hasPlayerName, mergePlayerIdentity, nameAliases } from './playerNames';
 import { glzOrigin, normalizeLive } from './live';
 import { normalizeLiveEquipment } from './liveEquipment';
 import { catalogWithContent } from './rank';
@@ -462,6 +462,61 @@ export class RiotClient {
     }
     return { state: 'idle', observedAt: Date.now() };
   }
+  private mergeLiveUpdate(game: LiveGame): LiveGame {
+    const previous = this.lastLive;
+    if (!previous?.players?.length || previous.matchId !== game.matchId || !game.players?.length)
+      return game;
+    const old = new Map(previous.players.map((player) => [player.subject, player]));
+    return {
+      ...game,
+      players: game.players.map((player) => mergePlayerIdentity(old.get(player.subject), player)),
+    };
+  }
+
+  /** Applies an explicit user-chosen agent selection or lock in the current pre-game lobby. */
+  async selectAgent(matchId: string, agentId: string, lock = false): Promise<LiveGame> {
+    const match = uuid(matchId),
+      agent = uuid(agentId),
+      self = this.session.account.puuid,
+      current = await this.liveGame(true);
+    if (current.state !== 'agent_select' || current.matchId !== match)
+      throw new AppError('MATCH_SCOPE', 'Open your current agent select before choosing an agent.');
+    const me = current.players?.find((player) => player.subject === self);
+    if (!me)
+      throw new AppError('ACCOUNT_MISMATCH', 'The live match does not contain your account.');
+    if (me.selection === 'locked')
+      throw new AppError('AGENT_LOCKED', 'Your agent is already locked in for this match.');
+    if (!lock && me.agentId === agent && me.selection === 'selected') return current;
+    const result = await this.read(
+      `/pregame/v1/matches/${match}/${lock ? 'lock' : 'select'}/${agent}`,
+      0,
+      'POST',
+      {},
+      self,
+      'glz',
+    );
+    const next = this.mergeLiveUpdate(
+      normalizeLive(result.data, 'agent_select', match, self, this.catalog),
+    );
+    this.lastLive = next;
+    return next;
+  }
+
+  /** Leaves the current pre-game lobby after explicit user confirmation. */
+  async quitPregame(matchId: string): Promise<LiveGame> {
+    const match = uuid(matchId),
+      self = this.session.account.puuid,
+      current = await this.liveGame(true);
+    if (current.state !== 'agent_select' || current.matchId !== match)
+      throw new AppError('MATCH_SCOPE', 'Only your current agent select can be left from Outpost.');
+    await this.read(`/pregame/v1/matches/${match}/quit`, 0, 'POST', {}, self, 'glz', {
+      allowEmptyJson: true,
+    });
+    const idle: LiveGame = { state: 'idle', observedAt: Date.now() };
+    this.lastLive = idle;
+    return idle;
+  }
+
   async liveEquipment(matchId: string) {
     const game = await this.liveGame(),
       self = this.session.account.puuid;

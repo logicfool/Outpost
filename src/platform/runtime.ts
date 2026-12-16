@@ -92,6 +92,7 @@ export class Runtime {
   private quotes = new Map<string, PurchaseQuote>();
   private quoteTimes = new Map<string, number>();
   private liveFlights = new Map<string, Promise<Section<LiveGame>>>();
+  private liveActionFlights = new Map<string, Promise<LiveGame>>();
   private catalogFlight?: Promise<Catalog>;
   constructor(
     readonly repository: Repository,
@@ -1367,6 +1368,37 @@ export class Runtime {
       if (this.equipmentFlights.get(id) === work) this.equipmentFlights.delete(id);
     }
   }
+  private async liveAction(
+    id: string,
+    run: (client: RiotClient) => Promise<LiveGame>,
+  ): Promise<LiveGame> {
+    id = uuid(id);
+    if (this.liveActionFlights.has(id))
+      throw new AppError('MATCH_BUSY', 'Wait for the current match action to finish.');
+    const generation = this.generations.get(id) ?? 0;
+    const work = (async () => {
+      await this.loadCatalog().catch(() => {});
+      const data = await run(await this.client(id));
+      if (generation !== (this.generations.get(id) ?? 0))
+        throw new AppError('ACCOUNT_CHANGED', 'The account changed before this finished.');
+      return data;
+    })();
+    this.liveActionFlights.set(id, work);
+    try {
+      return await work;
+    } finally {
+      if (this.liveActionFlights.get(id) === work) this.liveActionFlights.delete(id);
+    }
+  }
+
+  async selectAgent(id: string, matchId: string, agentId: string, lock = false): Promise<LiveGame> {
+    return this.liveAction(id, (client) => client.selectAgent(matchId, agentId, lock));
+  }
+
+  async quitPregame(id: string, matchId: string): Promise<LiveGame> {
+    return this.liveAction(id, (client) => client.quitPregame(matchId));
+  }
+
   async party(id: string, fresh = false): Promise<Section<import('../core/partyTypes').Party>> {
     id = uuid(id);
     const generation = this.generations.get(id) ?? 0;

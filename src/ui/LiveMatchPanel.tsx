@@ -8,7 +8,8 @@ import { liveTeams } from '../core/livePresentation';
 import { useLivePolling } from '../state/useLivePolling';
 import { useLiveRanks, useLiveScore } from '../state/useLiveMatchData';
 import { LiveMatchHero, LiveRoster } from './LiveMatchView';
-import { Empty, ModalHeader, ModalPage, Resource } from './components';
+import { Empty, ModalHeader, ModalPage, Resource, Tabs } from './components';
+import { AgentSelectPanel } from './AgentSelectPanel';
 import { useTheme } from './theme';
 export function LiveMatchPanel({
   model,
@@ -26,7 +27,8 @@ export function LiveMatchPanel({
     section = model.snapshot?.liveGame;
   const game = section?.status === 'ready' ? section.data : undefined,
     score = useLiveScore(model, view);
-  const [teamId, setTeamId] = useState(view.teamId);
+  const [teamId, setTeamId] = useState(view.teamId),
+    [livePanel, setLivePanel] = useState<'agents' | 'roster'>('agents');
   const teams = game ? liveTeams(game, model.active?.puuid) : [],
     selected = teams.find((t) => t.id === teamId) ?? teams[0];
   const rankState = useLiveRanks(model, selected?.players ?? [], view);
@@ -79,8 +81,22 @@ export function LiveMatchPanel({
               )}
               {(!!value.players?.length || !!value.gauntlet?.teams.length) && (
                 <>
+                  {value.state === 'agent_select' ? (
+                    <Tabs
+                      value={livePanel}
+                      onChange={setLivePanel}
+                      items={[
+                        { id: 'agents', label: 'Agents' },
+                        { id: 'roster', label: 'Match roster' },
+                      ]}
+                    />
+                  ) : null}
                   <View style={S.between}>
-                    <Text style={[S.h3, { color: C.muted, fontSize: 13 }]}>Match roster</Text>
+                    <Text style={[S.h3, { color: C.muted, fontSize: 13 }]}>
+                      {value.state === 'agent_select' && livePanel === 'agents'
+                        ? 'Agent select'
+                        : 'Match roster'}
+                    </Text>
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel="Match skins"
@@ -102,22 +118,26 @@ export function LiveMatchPanel({
                       <Text style={[S.small, { color: C.ink }]}>Match skins</Text>
                     </Pressable>
                   </View>
-                  <LiveRoster
-                    game={value}
-                    ownId={model.active?.puuid}
-                    teamId={selected?.id}
-                    onTeamChange={selectTeam}
-                    ranks={rankState.ranks}
-                    ranksLoading={rankState.loading}
-                    onPlayer={(player) =>
-                      value.matchId &&
-                      onNavigate({
-                        type: 'live-player',
-                        matchId: value.matchId,
-                        subject: player.subject,
-                      })
-                    }
-                  />
+                  {value.state === 'agent_select' && livePanel === 'agents' ? (
+                    <AgentSelectPanel model={model} game={value} />
+                  ) : (
+                    <LiveRoster
+                      game={value}
+                      ownId={model.active?.puuid}
+                      teamId={selected?.id}
+                      onTeamChange={selectTeam}
+                      ranks={rankState.ranks}
+                      ranksLoading={rankState.loading}
+                      onPlayer={(player) =>
+                        value.matchId &&
+                        onNavigate({
+                          type: 'live-player',
+                          matchId: value.matchId,
+                          subject: player.subject,
+                        })
+                      }
+                    />
+                  )}
                 </>
               )}
             </>

@@ -1027,6 +1027,82 @@ export function useApp() {
     },
     [],
   );
+  const selectAgent = useCallback(
+    async (matchId: string, agentId: string, lock = false): Promise<LiveGame> => {
+      const account = activeRef.current;
+      if (!account) throw new AppError('NO_ACCOUNT', 'Select an account.');
+      const stamp = epoch.current;
+      let data: LiveGame;
+      if (account.demo) {
+        const section = snapshotRef.current?.liveGame;
+        if (section?.status !== 'ready' || section.data.matchId !== matchId)
+          throw new AppError('MATCH_SCOPE', 'Open the current agent select.');
+        const game = section.data;
+        if (game.state !== 'agent_select')
+          throw new AppError('MATCH_SCOPE', 'Agent select is not active in this demo match.');
+        const wanted = agentId.toLowerCase(),
+          agent = Object.values(catalog.items).find(
+            (item) => item.kind === 'agent' && [item.id, item.canonicalId].includes(wanted),
+          );
+        if (!agent) throw new AppError('AGENT_UNAVAILABLE', 'Choose a valid agent.');
+        const me = game.players?.find((player) => player.self);
+        if (me?.selection === 'locked')
+          throw new AppError('AGENT_LOCKED', 'Your agent is already locked in for this match.');
+        data = {
+          ...game,
+          players: (game.players ?? []).map((player) =>
+            player.self
+              ? {
+                  ...player,
+                  agent: agent.name,
+                  agentId: agent.id.toLowerCase(),
+                  agentImage: agent.image,
+                  selection: lock ? 'locked' : 'selected',
+                }
+              : player,
+          ),
+          observedAt: Date.now(),
+        };
+      } else {
+        data = await (await getRuntime()).selectAgent(account.puuid, matchId, agentId, lock);
+      }
+      if (epoch.current !== stamp || activeRef.current?.puuid !== account.puuid)
+        throw new AppError('ACCOUNT_CHANGED', 'The selected account changed.');
+      setSnapshot((previous) =>
+        previous?.accountId === account.puuid
+          ? { ...previous, liveGame: { status: 'ready', data, fetchedAt: Date.now() } }
+          : previous,
+      );
+      return data;
+    },
+    [catalog.items],
+  );
+  const quitPregame = useCallback(async (matchId: string): Promise<LiveGame> => {
+    const account = activeRef.current;
+    if (!account) throw new AppError('NO_ACCOUNT', 'Select an account.');
+    const stamp = epoch.current;
+    let data: LiveGame;
+    if (account.demo) {
+      const section = snapshotRef.current?.liveGame;
+      if (
+        section?.status !== 'ready' ||
+        section.data.matchId !== matchId ||
+        section.data.state !== 'agent_select'
+      )
+        throw new AppError('MATCH_SCOPE', 'Only the current agent select can be left.');
+      data = { state: 'idle', observedAt: Date.now() };
+    } else {
+      data = await (await getRuntime()).quitPregame(account.puuid, matchId);
+    }
+    if (epoch.current !== stamp || activeRef.current?.puuid !== account.puuid)
+      throw new AppError('ACCOUNT_CHANGED', 'The selected account changed.');
+    setSnapshot((previous) =>
+      previous?.accountId === account.puuid
+        ? { ...previous, liveGame: { status: 'ready', data, fetchedAt: Date.now() } }
+        : previous,
+    );
+    return data;
+  }, []);
   const freshLoadout = useCallback(async (): Promise<Loadout> => {
     const account = activeRef.current;
     if (!account) throw new AppError('NO_ACCOUNT', 'Select an account.');
@@ -1265,6 +1341,8 @@ export function useApp() {
     mapRatings,
     refreshFriendPortrait,
     liveEquipment,
+    selectAgent,
+    quitPregame,
     freshLoadout,
     saveIdentity,
   };
