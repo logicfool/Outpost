@@ -21,6 +21,7 @@ export function useMatchPreviews(model: AppModel, subject?: string) {
   }>({ scope, details: {} });
   const cache = useRef<Record<string, MatchDetail>>({}),
     wanted = useRef<string[]>([]),
+    preloaded = useRef<string[]>([]),
     blocked = useRef(0);
   const loadedAt = useRef<Record<string, number>>({});
   const cacheScope = useRef<string | undefined>(undefined);
@@ -42,7 +43,10 @@ export function useMatchPreviews(model: AppModel, subject?: string) {
       );
       return;
     }
-    const id = wanted.current.find((id) => !cache.current[id]);
+    const queue = [...wanted.current, ...preloaded.current].filter(
+      (id, index, ids) => ids.indexOf(id) === index,
+    );
+    const id = queue.find((id) => !cache.current[id]);
     if (!id) return;
     const stamp = generation.current,
       { loader, subject: selected, scope: selectedScope } = current.current;
@@ -93,6 +97,7 @@ export function useMatchPreviews(model: AppModel, subject?: string) {
       cache.current = {};
       loadedAt.current = {};
       wanted.current = [];
+      preloaded.current = [];
       blocked.current = 0;
       setView({ scope, details: {} });
     }
@@ -138,11 +143,18 @@ export function useMatchPreviews(model: AppModel, subject?: string) {
     },
     [],
   );
+  const preload = useCallback((ids: readonly string[]) => {
+    preloaded.current = ids.filter(
+      (id, index) => id && !cache.current[id] && ids.indexOf(id) === index,
+    );
+    void pump.current();
+  }, []);
   return {
     details: view.scope === scope ? view.details : {},
     issue: view.scope === scope ? view.issue : undefined,
     viewabilityConfig,
     onViewableItemsChanged,
+    preload,
   };
 }
 

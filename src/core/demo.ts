@@ -218,7 +218,14 @@ export function demoCatalog(now = 0): Catalog {
         })),
       },
     },
-    seasons: {},
+    currentSeasonId: 'demo-v26-a5',
+    seasons: {
+      'demo-v26-a5': {
+        name: 'V26 // ACT V',
+        startsAt: (now || Date.now()) - 30 * 86400000,
+        endsAt: (now || Date.now()) + 35 * 86400000,
+      },
+    },
     fetchedAt: 0,
   };
 }

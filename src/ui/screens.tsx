@@ -35,6 +35,10 @@ import { playerLabel } from '../core/playerNames';
 import { PlayerCover } from './profileViews';
 import { RankComparisonCard } from './RankCard';
 import { groupRankedRewind, rewindEntryLabel } from '../core/rankedRewind';
+import { performanceSummary } from '../core/performance';
+import { battlePassPlan } from '../core/battlePassPlan';
+import { rankUpPlan } from '../core/rankUp';
+import { PerformanceCard } from './PerformanceCard';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -788,7 +792,8 @@ function BattlePassSummary({ model }: { model: AppModel }) {
               <Text style={S.body}>Refresh to check the active act.</Text>
             </View>
           );
-        const total = model.catalog.contracts[pass.id]?.levels.length;
+        const total = model.catalog.contracts[pass.id]?.levels.length,
+          plan = battlePassPlan(progress, model.catalog);
         return (
           <View style={[S.card, { gap: 14 }]}>
             <View style={[S.between, { alignItems: 'flex-start' }]}>
@@ -810,6 +815,41 @@ function BattlePassSummary({ model }: { model: AppModel }) {
                   ? `${pass.xp.toLocaleString()} / ${pass.nextLevelXp.toLocaleString()} XP to next tier`
                   : 'Progress synced from Riot'}
             </Text>
+            {plan && (plan.remainingXp > 0 || plan.complete) ? (
+              <View
+                testID="battle-pass-planner"
+                style={{ borderTopWidth: 1, borderTopColor: C.border, paddingTop: 12, gap: 5 }}
+              >
+                <Text style={[S.small, { fontSize: 10, letterSpacing: 0.8 }]}>PASS PLANNER</Text>
+                <Text style={S.h3}>
+                  {plan.complete
+                    ? 'Battle pass complete'
+                    : plan.missionsCoverRest
+                      ? 'Scheduled missions can finish it'
+                      : plan.xpPerDayAfterMissions !== undefined
+                        ? `${plan.xpPerDayAfterMissions.toLocaleString()} XP/day after missions`
+                        : `${plan.remainingXp.toLocaleString()} XP remaining`}
+                </Text>
+                <Text style={S.small}>
+                  {plan.complete
+                    ? 'Every known reward tier is finished.'
+                    : [
+                        `${plan.remainingXp.toLocaleString()} XP left`,
+                        plan.daysRemaining !== undefined
+                          ? `${Math.ceil(plan.daysRemaining)} days remaining`
+                          : undefined,
+                        plan.missionXp
+                          ? `${plan.missionXp.toLocaleString()} mission XP scheduled`
+                          : 'No mission XP scheduled',
+                        plan.xpPerDay !== undefined && !plan.missionsCoverRest
+                          ? `${plan.xpPerDay.toLocaleString()} XP/day before mission credit`
+                          : undefined,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                </Text>
+              </View>
+            ) : null}
           </View>
         );
       }}
@@ -925,31 +965,64 @@ function ProfileBanner({ model, onNavigate }: { model: AppModel; onNavigate: Nav
   );
 }
 function RankOverview({ model, onOpen }: { model: AppModel; onOpen(): void }) {
+  const { C, S } = useTheme();
   return (
     <Resource title="Rank" section={model.snapshot?.rank}>
-      {(rank) => (
-        <RankComparisonCard
-          title="Rank"
-          actionLabel="Career & acts"
-          accessibilityLabel="Open career and act summary"
-          onPress={onOpen}
-          note={rank.note}
-          left={{
-            label: rank.seasonName ?? 'Current',
-            name: rank.name,
-            image: rank.image,
-            detail: rank.rr !== null ? `${rank.rr} RR` : undefined,
-            progress: rank.rr !== null ? { value: rank.rr, max: 100 } : undefined,
-            fallbackIcon: 'award',
-          }}
-          right={{
-            label: rank.peak?.seasonName ? `Peak · ${rank.peak.seasonName}` : 'Peak',
-            name: rank.peak?.name ?? 'Unranked',
-            image: rank.peak?.image,
-            fallbackIcon: 'trending-up',
-          }}
-        />
-      )}
+      {(rank) => {
+        const plan = rankUpPlan(
+          rank,
+          model.snapshot?.matches.status === 'ready' ? model.snapshot.matches.data : [],
+          model.catalog.tiers,
+        );
+        return (
+          <RankComparisonCard
+            title="Rank"
+            actionLabel="Career & acts"
+            accessibilityLabel="Open career and act summary"
+            onPress={onOpen}
+            note={rank.note}
+            left={{
+              label: rank.seasonName ?? 'Current',
+              name: rank.name,
+              image: rank.image,
+              detail: rank.rr !== null ? `${rank.rr} RR` : undefined,
+              progress: rank.rr !== null ? { value: rank.rr, max: 100 } : undefined,
+              fallbackIcon: 'award',
+            }}
+            right={{
+              label: rank.peak?.seasonName ? `Peak · ${rank.peak.seasonName}` : 'Peak',
+              name: rank.peak?.name ?? 'Unranked',
+              image: rank.peak?.image,
+              fallbackIcon: 'trending-up',
+            }}
+            footer={
+              plan ? (
+                <View
+                  testID="rank-up-plan"
+                  style={{ borderTopWidth: 1, borderTopColor: C.border, paddingTop: 10, gap: 3 }}
+                >
+                  <Text style={[S.small, { fontSize: 10, letterSpacing: 0.7 }]}>RANK-UP PACE</Text>
+                  <Text style={S.body}>
+                    {plan.rrRemaining} RR to {plan.nextName}
+                    {plan.estimatedMatches
+                      ? ` · about ${plan.estimatedMatches} games at current pace`
+                      : plan.sampleSize
+                        ? ' · current pace is flat or negative'
+                        : ' · play ranked games for a pace estimate'}
+                  </Text>
+                  {plan.bestCaseMatches ? (
+                    <Text style={S.small}>
+                      Best recent win pace: {plan.bestCaseMatches}{' '}
+                      {plan.bestCaseMatches === 1 ? 'game' : 'games'} · based on your latest{' '}
+                      {plan.sampleSize} competitive {plan.sampleSize === 1 ? 'match' : 'matches'}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : null
+            }
+          />
+        );
+      }}
     </Resource>
   );
 }
@@ -1702,6 +1775,17 @@ export function MatchesScreen({ model, onNavigate }: Props) {
     () => groupRankedRewind(matches ?? [], model.catalog.tiers),
     [matches, model.catalog.tiers],
   );
+  useEffect(() => {
+    if (matches?.length) previews.preload(matches.slice(0, 8).map((match) => match.id));
+  }, [matches, previews.preload]);
+  const performance = useMemo(
+    () =>
+      performanceSummary(
+        (matches ?? []).map((summary) => ({ summary, detail: details[summary.id] })),
+        model.active?.puuid ?? '',
+      ),
+    [matches, details, model.active?.puuid],
+  );
   const liveTitle =
     game?.state === 'in_game'
       ? `In game${game.map ? ` · ${game.map}` : ''}`
@@ -1735,6 +1819,7 @@ export function MatchesScreen({ model, onNavigate }: Props) {
           <Heading eyebrow="YOUR CAREER" title="Profile" />
           <ProfileBanner model={model} onNavigate={onNavigate} />
           <RankOverview model={model} onOpen={() => rank && onNavigate({ type: 'career', rank })} />
+          <PerformanceCard performance={performance} />
           {model.snapshot?.profileIssue && (
             <Text style={[S.small, { color: C.gold }]}>{model.snapshot.profileIssue.message}</Text>
           )}

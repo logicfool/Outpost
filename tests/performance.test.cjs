@@ -1,0 +1,197 @@
+const test = require('node:test'),
+  assert = require('node:assert/strict');
+const { ID, OTHER } = require('./helpers.cjs');
+const { performanceSummary } = require('../.test-build/performance.js');
+const { battlePassPlan } = require('../.test-build/battlePassPlan.js');
+const { rankUpPlan } = require('../.test-build/rankUp.js');
+
+const summary = (id, startedAt, preview) => ({
+  id,
+  startedAt,
+  queue: 'competitive',
+  map: 'Ascent',
+  preview,
+});
+test('performance aggregates reported matches without treating unavailable values as zero', () => {
+  const rows = [
+    {
+      summary: summary('m2', 200, {
+        result: 'LOSS',
+        agent: 'Sage',
+        kills: 10,
+        deaths: 10,
+        assists: 4,
+      }),
+      detail: {
+        id: 'm2',
+        result: 'LOSS',
+        agent: 'Sage',
+        kills: 10,
+        deaths: 10,
+        assists: 4,
+        acs: 200,
+        headshotPct: 20,
+        analysis: {
+          events: [
+            { kind: 'kill', actor: ID, weaponId: 'vandal', weaponName: 'Vandal' },
+            { kind: 'kill', actor: OTHER, weaponId: 'phantom', weaponName: 'Phantom' },
+          ],
+        },
+      },
+    },
+    {
+      summary: summary('m1', 100, {
+        result: 'WIN',
+        agent: 'Jett',
+        kills: 20,
+        deaths: 5,
+        assists: 6,
+      }),
+      detail: {
+        id: 'm1',
+        result: 'WIN',
+        agent: 'Jett',
+        kills: 20,
+        deaths: 5,
+        assists: 6,
+        acs: 300,
+        headshotPct: 40,
+        analysis: {
+          events: [{ kind: 'kill', actor: ID, weaponId: 'vandal', weaponName: 'Vandal' }],
+        },
+      },
+    },
+    { summary: summary('m0', 50, { result: 'UNKNOWN', agent: 'Unknown agent' }) },
+  ];
+  const result = performanceSummary(rows, ID);
+  assert.equal(result.games, 3);
+  assert.equal(result.winRate, 100 / 3);
+  assert.equal(result.kd, 2);
+  assert.equal(result.kda, (20 + 10 + 6 + 4) / 15);
+  assert.equal(result.acs, 250);
+  assert.equal(result.headshotPct, 30);
+  assert.deepEqual(result.form, ['LOSS', 'WIN', 'UNKNOWN']);
+  assert.equal(result.agents[0].agent, 'Jett');
+  assert.equal(result.weapons.length, 1);
+  assert.equal(result.weapons[0].kills, 2);
+});
+
+test('empty performance has no invented rates or combat statistics', () => {
+  const result = performanceSummary([], ID);
+  assert.equal(result.games, 0);
+  assert.equal(result.kd, null);
+  assert.equal(result.acs, null);
+  assert.deepEqual(result.form, []);
+});
+
+test('battle pass planner subtracts current progress and scheduled mission XP', () => {
+  const now = 1700000000000,
+    progression = {
+      contracts: [
+        {
+          id: 'pass',
+          name: 'Pass',
+          level: 2,
+          xp: 100,
+          currentBattlepass: true,
+        },
+      ],
+      missions: [{ id: 'active', complete: false, objectives: {} }],
+    },
+    catalog = {
+      currentSeasonId: 'season',
+      seasons: { season: { name: 'Season', endsAt: now + 10 * 86400000 } },
+      contracts: {
+        pass: {
+          id: 'pass',
+          name: 'Pass',
+          levels: [{ xp: 1000 }, { xp: 1000 }, { xp: 2000 }, { xp: 2000 }],
+        },
+      },
+      missions: {
+        active: {
+          id: 'active',
+          title: 'Active',
+          kind: 'weekly',
+          xpGrant: 1000,
+          target: 1,
+          objectives: [],
+        },
+        future: {
+          id: 'future',
+          title: 'Future',
+          kind: 'weekly',
+          xpGrant: 2000,
+          target: 1,
+          objectives: [],
+          activatesAt: now + 86400000,
+        },
+      },
+      objectives: {},
+    };
+  const plan = battlePassPlan(progression, catalog, now);
+  assert.equal(plan.remainingXp, 3900);
+  assert.equal(plan.missionXp, 3000);
+  assert.equal(plan.xpPerDay, 390);
+  assert.equal(plan.xpPerDayAfterMissions, 90);
+  assert.equal(plan.missionsCoverRest, false);
+});
+
+test('battle pass planner recognizes completion and mission-covered remainder', () => {
+  const now = 1700000000000,
+    base = {
+      contracts: [{ id: 'pass', name: 'Pass', level: 1, xp: 900, currentBattlepass: true }],
+      missions: [{ id: 'active', complete: false, objectives: {} }],
+    },
+    catalog = {
+      currentSeasonId: 'season',
+      seasons: { season: { name: 'Season', endsAt: now + 86400000 } },
+      contracts: { pass: { id: 'pass', name: 'Pass', levels: [{ xp: 1000 }, { xp: 1000 }] } },
+      missions: {
+        active: {
+          id: 'active',
+          title: 'Active',
+          kind: 'weekly',
+          xpGrant: 2000,
+          target: 1,
+          objectives: [],
+        },
+      },
+      objectives: {},
+    },
+    plan = battlePassPlan(base, catalog, now);
+  assert.equal(plan.remainingXp, 100);
+  assert.equal(plan.missionsCoverRest, true);
+  const complete = battlePassPlan(
+    { ...base, contracts: [{ ...base.contracts[0], level: 2, xp: 0 }] },
+    catalog,
+    now,
+  );
+  assert.equal(complete.complete, true);
+  assert.equal(complete.remainingXp, 0);
+});
+
+test('rank-up pace uses only competitive RR changes and refuses invented positive estimates', () => {
+  const tiers = { '20': { name: 'Platinum 2' }, '21': { name: 'Platinum 3' } },
+    rank = { name: 'Platinum 2', tier: 20, rr: 70, wins: 10, games: 20, currentSeason: true },
+    matches = [
+      { id: 'a', startedAt: 3, queue: 'competitive', map: 'Ascent', rrChange: 20 },
+      { id: 'b', startedAt: 2, queue: 'competitive', map: 'Bind', rrChange: -10 },
+      { id: 'c', startedAt: 1, queue: 'unrated', map: 'Haven', rrChange: 50 },
+    ],
+    plan = rankUpPlan(rank, matches, tiers);
+  assert.equal(plan.rrRemaining, 30);
+  assert.equal(plan.sampleSize, 2);
+  assert.equal(plan.averageChange, 5);
+  assert.equal(plan.estimatedMatches, 6);
+  assert.equal(plan.bestCaseMatches, 2);
+  const negative = rankUpPlan(
+    rank,
+    [
+      { id: 'a', startedAt: 3, queue: 'competitive', map: 'Ascent', rrChange: -12 },
+      { id: 'b', startedAt: 2, queue: 'competitive', map: 'Bind', rrChange: -10 },
+    ],
+    tiers,
+  );
+  assert.equal(negative.estimatedMatches, undefined);
+});
