@@ -1903,10 +1903,10 @@ export function MatchesScreen({ model, onNavigate }: Props) {
   const performance = useMemo(
     () =>
       performanceSummary(
-        (matches ?? []).map((summary) => ({ summary, detail: details[summary.id] })),
+        shown.map((summary) => ({ summary, detail: details[summary.id] })),
         model.active?.puuid ?? '',
       ),
-    [matches, details, model.active?.puuid],
+    [shown, details, model.active?.puuid],
   );
   const liveTitle =
     game?.state === 'in_game'
@@ -1941,7 +1941,14 @@ export function MatchesScreen({ model, onNavigate }: Props) {
           <Heading eyebrow="YOUR CAREER" title="Profile" />
           <ProfileBanner model={model} onNavigate={onNavigate} />
           <RankOverview model={model} onOpen={() => rank && onNavigate({ type: 'career', rank })} />
-          <PerformanceCard performance={performance} />
+          <PerformanceCard
+            performance={performance}
+            title={
+              activeFilterCount(active)
+                ? `${performance.games} filtered ${performance.games === 1 ? 'match' : 'matches'}`
+                : undefined
+            }
+          />
           {model.snapshot?.profileIssue && (
             <Text style={[S.small, { color: C.gold }]}>{model.snapshot.profileIssue.message}</Text>
           )}

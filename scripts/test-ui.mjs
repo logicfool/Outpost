@@ -111,6 +111,11 @@ try {
     await page.getByText('WEAPONS', { exact: true }).waitFor();
     await page.getByText('Full agent, map, and weapon breakdown', { exact: true }).waitFor();
     await click('Hide full performance breakdown');
+    await click('Filters');
+    await page.getByRole('radio', { name: 'Competitive', exact: true }).first().click();
+    await page.getByText('3 filtered matches', { exact: true }).waitFor();
+    await click('Clear all filters');
+    await page.getByText('Latest 5 matches', { exact: true }).waitFor();
     await shot('profile');
   });
   await check('rank history and ranked rewind open as detailed profile sheets', async () => {

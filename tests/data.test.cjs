@@ -247,3 +247,10 @@ test('demo fixture includes bundle artwork and Swiftplay uses Swiftplay round ta
     swiftplay.teams.reduce((sum, team) => sum + team.roundsWon, 0),
   );
 });
+
+test('demo match reports tolerate leaderboard players outside the demo roster', () => {
+  const match = makeDemo().snapshot.matches.data[0],
+    detail = demoMatch(match.id, '00000000-0000-4000-8100-000000000001');
+  assert.equal(detail.id, match.id);
+  assert.ok(detail.duels.length >= 0);
+});

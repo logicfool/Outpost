@@ -16,6 +16,7 @@ import { CollectionBrowser, EquippedPanel } from './CollectionHub';
 import { RoundPanel } from './RoundPanel';
 import { LiveEquipmentPanel } from './LiveEquipmentPanel';
 import { ownLiveProgress, progressLabel } from '../core/liveProgress';
+import { performanceSummary } from '../core/performance';
 import { invitablePresence } from '../core/party';
 import { BundlePanel } from './BundlePanel';
 import { ItemModal } from './screens';
@@ -26,6 +27,7 @@ import { PlayerAvatar } from './PlayerAvatar';
 import { PresetsPanel } from './PresetsPanel';
 import { PartyPanel } from './PartyPanel';
 import { PartyInviteButton, usePartyInviteActions } from './PartyInvite';
+import { PerformanceCard } from './PerformanceCard';
 import { RankHistoryPanel } from './RankHistoryPanel';
 import { RankedRewindPanel } from './RankedRewindPanel';
 import {
@@ -195,6 +197,9 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
       ),
     [data?.matches, model.catalog.maps],
   );
+  useEffect(() => {
+    if (matches.length) previews.preload(matches.slice(0, 8).map((match) => match.id));
+  }, [matches, previews.preload]);
   const more = async () => {
     if (loading) return;
     const stamp = generation.current;
@@ -226,6 +231,14 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
   const shown = useMemo(
     () => applyMatchFilter(matches, active, details),
     [matches, active, details],
+  );
+  const performance = useMemo(
+    () =>
+      performanceSummary(
+        shown.map((summary) => ({ summary, detail: details[summary.id] })),
+        player.subject,
+      ),
+    [shown, details, player.subject],
   );
   const open = useCallback(
     (id: string) => onNavigate({ type: 'match', id, subject: player.subject }),
@@ -360,6 +373,14 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
                     />
                   )}
                 </Resource>
+                <PerformanceCard
+                  performance={performance}
+                  title={
+                    activeFilterCount(active)
+                      ? `${performance.games} filtered ${performance.games === 1 ? 'match' : 'matches'}`
+                      : undefined
+                  }
+                />
                 <SectionHeader title="Match history" />
                 {data?.matches.status === 'ready' ? (
                   <MatchFilterBar

@@ -742,8 +742,9 @@ export function demoMatch(id: string, subject = DEMO_ID): MatchDetail {
     };
   });
   const analysis = demoAnalysis(rounds, players, demoCatalog(), entry?.map ?? 'Ascent');
-  const duels = demoDuelStats(players, analysis, subject);
-  const self = players.find((p) => p.self) ?? players[0]!;
+  const self = players.find((p) => p.self) ?? players[0]!,
+    focus = players.some((p) => p.subject === subject) ? subject : self.subject;
+  const duels = demoDuelStats(players, analysis, focus);
   const ownBlue = self.teamId === 'Blue';
   return {
     id,

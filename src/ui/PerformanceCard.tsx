@@ -71,7 +71,13 @@ function BreakdownLine({
   );
 }
 
-export function PerformanceCard({ performance }: { performance: PerformanceSummary }) {
+export function PerformanceCard({
+  performance,
+  title,
+}: {
+  performance: PerformanceSummary;
+  title?: string;
+}) {
   const { C, S } = useTheme(),
     [expanded, setExpanded] = useState(false);
   if (!performance.games) return null;
@@ -83,7 +89,7 @@ export function PerformanceCard({ performance }: { performance: PerformanceSumma
       <View style={S.between}>
         <View style={{ gap: 2 }}>
           <Text style={[S.small, { fontSize: 10, letterSpacing: 0.8 }]}>PERFORMANCE</Text>
-          <Text style={S.h2}>Latest {performance.games} matches</Text>
+          <Text style={S.h2}>{title ?? `Latest ${performance.games} matches`}</Text>
         </View>
         <View style={{ flexDirection: 'row', gap: 4 }}>
           {performance.form.map((result, index) => (
