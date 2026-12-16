@@ -1,4 +1,5 @@
 import type { MatchDetail, MatchSummary } from './types';
+import type { MatchEvent } from './matchTypes';
 
 export interface AgentPerformance {
   agent: string;
@@ -15,6 +16,20 @@ export interface WeaponPerformance {
   image?: string;
   kills: number;
 }
+export interface MapPerformance {
+  map: string;
+  image?: string;
+  games: number;
+  wins: number;
+  kills: number;
+  deaths: number;
+}
+export interface PerformanceMedals {
+  mvps: number;
+  topFrags: number;
+  aces: number;
+  firstBloods: number;
+}
 export interface PerformanceSummary {
   games: number;
   wins: number;
@@ -28,6 +43,8 @@ export interface PerformanceSummary {
   form: ('WIN' | 'LOSS' | 'DRAW' | 'UNKNOWN')[];
   agents: AgentPerformance[];
   weapons: WeaponPerformance[];
+  maps: MapPerformance[];
+  medals: PerformanceMedals;
 }
 
 const numeric = (value: number | null | undefined) =>
@@ -40,6 +57,8 @@ export function performanceSummary(
 ): PerformanceSummary {
   const agents = new Map<string, AgentPerformance>(),
     weapons = new Map<string, WeaponPerformance>(),
+    maps = new Map<string, MapPerformance>(),
+    medals: PerformanceMedals = { mvps: 0, topFrags: 0, aces: 0, firstBloods: 0 },
     form: PerformanceSummary['form'] = [];
   let games = 0,
     wins = 0,
@@ -94,6 +113,23 @@ export function performanceSummary(
     current.image ??= source.agentImage;
     agents.set(agent, current);
 
+    const mapName = detail?.map || row.summary.map,
+      mapImage = detail?.mapImage ?? row.summary.mapImage,
+      map = maps.get(mapName) ?? {
+        map: mapName,
+        image: mapImage,
+        games: 0,
+        wins: 0,
+        kills: 0,
+        deaths: 0,
+      };
+    map.games++;
+    if (result === 'WIN') map.wins++;
+    map.kills += k ?? 0;
+    map.deaths += d ?? 0;
+    map.image ??= mapImage;
+    maps.set(mapName, map);
+
     const acs = detail ? numeric(detail.acs) : undefined;
     if (acs !== undefined) {
       acsTotal += acs;
@@ -103,6 +139,39 @@ export function performanceSummary(
     if (headshot !== undefined) {
       headshotTotal += headshot;
       headshotGames++;
+    }
+    if (detail) {
+      const players = detail.players ?? [],
+        me = players.find((player) => player.subject === subject),
+        scores = players.map((player) => numeric(player.score)).filter((v) => v !== undefined),
+        killCounts = players.map((player) => numeric(player.kills)).filter((v) => v !== undefined);
+      if (
+        me?.score !== null &&
+        me?.score !== undefined &&
+        scores.length > 1 &&
+        me.score === Math.max(...scores)
+      )
+        medals.mvps++;
+      if (
+        me?.kills !== null &&
+        me?.kills !== undefined &&
+        killCounts.length > 1 &&
+        me.kills === Math.max(...killCounts)
+      )
+        medals.topFrags++;
+      const firstKills = new Map<number, MatchEvent>(),
+        aceVictims = new Map<number, Set<string>>();
+      for (const event of detail.analysis?.events ?? []) {
+        if (event.kind !== 'kill') continue;
+        if (!firstKills.has(event.round)) firstKills.set(event.round, event);
+        if (event.actor === subject && event.victim) {
+          const victims = aceVictims.get(event.round) ?? new Set();
+          victims.add(event.victim);
+          aceVictims.set(event.round, victims);
+        }
+      }
+      for (const event of firstKills.values()) if (event.actor === subject) medals.firstBloods++;
+      for (const victims of aceVictims.values()) if (victims.size >= 5) medals.aces++;
     }
     for (const event of detail?.analysis?.events ?? []) {
       if (event.kind !== 'kill' || event.actor !== subject) continue;
@@ -142,5 +211,12 @@ export function performanceSummary(
     weapons: [...weapons.values()]
       .sort((a, b) => b.kills - a.kills || a.name.localeCompare(b.name))
       .slice(0, 4),
+    maps: [...maps.values()]
+      .sort(
+        (a, b) =>
+          b.games - a.games || b.wins - a.wins || b.kills - a.kills || a.map.localeCompare(b.map),
+      )
+      .slice(0, 4),
+    medals,
   };
 }

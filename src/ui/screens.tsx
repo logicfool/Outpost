@@ -67,6 +67,7 @@ import type {
   MatchDetail,
   MatchPlayer,
   MatchSummary,
+  Progression,
   Ranked,
   RoundOutcome,
   Store,
@@ -856,6 +857,141 @@ function BattlePassSummary({ model }: { model: AppModel }) {
     </Resource>
   );
 }
+function AgentContractCard({
+  model,
+  contract,
+  onItem,
+}: {
+  model: AppModel;
+  contract: Progression['contracts'][number];
+  onItem(item: CatalogItem): void;
+}) {
+  const { C, S } = useTheme();
+  const definition = model.catalog.contracts[contract.id],
+    agent = definition?.relationId ? catalogItem(model.catalog, definition.relationId) : undefined,
+    owned =
+      agent &&
+      model.snapshot?.collection.status === 'ready' &&
+      model.snapshot.collection.data.some(
+        (item) => item.id === agent.id || item.canonicalId === agent.canonicalId,
+      ),
+    total = definition?.levels.length ?? 0,
+    remainingXp = definition
+      ? Math.max(
+          0,
+          definition.levels
+            .slice(Math.max(0, contract.level))
+            .reduce((sum, level) => sum + Math.max(0, level.xp), 0) - Math.max(0, contract.xp),
+        )
+      : undefined,
+    rewards = (definition?.levels ?? [])
+      .map((level, index) => ({
+        index,
+        item: level.rewardId ? catalogItem(model.catalog, level.rewardId) : undefined,
+      }))
+      .filter((reward) => reward.item)
+      .slice(0, 12);
+  return (
+    <View style={[S.card, { gap: 12 }]} key={contract.id}>
+      <View style={S.between}>
+        <Text style={[S.small, { fontSize: 10, letterSpacing: 0.8 }]}>AGENT CONTRACT</Text>
+        {owned ? (
+          <Badge text="UNLOCKED" color={C.mint} />
+        ) : (
+          <Badge text="IN PROGRESS" color={C.accent} />
+        )}
+      </View>
+      <View style={[S.row, { alignItems: 'center', gap: 12 }]}>
+        {agent ? (
+          <View
+            style={{
+              width: 72,
+              height: 72,
+              borderRadius: 18,
+              backgroundColor: `${C.raised}99`,
+              alignItems: 'center',
+              justifyContent: 'center',
+              overflow: 'hidden',
+            }}
+          >
+            <ItemArt item={agent} size={64} />
+          </View>
+        ) : null}
+        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+          <Text style={S.h2} numberOfLines={1}>
+            {agent?.name ?? contract.name}
+          </Text>
+          <Text style={S.small} numberOfLines={2}>
+            {contract.name}
+            {total
+              ? ` · tier ${Math.min(contract.level, total)} of ${total}`
+              : ` · tier ${contract.level}`}
+          </Text>
+          {remainingXp !== undefined ? (
+            <Text style={S.small}>{remainingXp.toLocaleString()} XP to contract completion</Text>
+          ) : null}
+        </View>
+      </View>
+      {contract.nextLevelXp !== undefined && (
+        <>
+          <ProgressBar value={contract.xp} max={contract.nextLevelXp} />
+          <Text style={S.small}>
+            {contract.xp.toLocaleString()} / {contract.nextLevelXp.toLocaleString()} XP to next tier
+          </Text>
+        </>
+      )}
+      {contract.nextReward && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`View next reward ${contract.nextReward.name}`}
+          style={[S.row, { gap: 10, alignItems: 'center' }]}
+          onPress={() => onItem(contract.nextReward!)}
+        >
+          <ItemArt item={contract.nextReward} size={52} style={{ width: 76 }} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={S.small}>NEXT REWARD</Text>
+            <Text style={S.h3} numberOfLines={1}>
+              {contract.nextReward.name}
+            </Text>
+          </View>
+          <Feather name="chevron-right" size={18} color={C.subtle} />
+        </Pressable>
+      )}
+      {rewards.length ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8 }}
+        >
+          {rewards.map((reward) => (
+            <Pressable
+              key={`${contract.id}:agent-reward:${reward.index}`}
+              accessibilityRole="button"
+              accessibilityLabel={`View contract tier ${reward.index + 1} reward ${reward.item?.name}`}
+              onPress={() => reward.item && onItem(reward.item)}
+              style={{
+                width: 66,
+                alignItems: 'center',
+                gap: 4,
+                padding: 7,
+                borderRadius: 12,
+                borderWidth: 1,
+                borderColor: reward.index < contract.level ? `${C.mint}66` : C.border,
+                backgroundColor: `${C.raised}55`,
+              }}
+            >
+              <Text style={[S.small, { fontSize: 9 }]}>T{reward.index + 1}</Text>
+              {reward.item ? <ItemArt item={reward.item} size={38} /> : null}
+              <Text numberOfLines={1} style={[S.small, { fontSize: 9, maxWidth: 52 }]}>
+                {reward.item?.name}
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
+    </View>
+  );
+}
 function LevelCard({ model }: { model: AppModel }) {
   const { C, S, isDark } = useTheme();
   const navInset = useNavInset();
@@ -894,39 +1030,12 @@ export function ProgressScreen({ model, onItem }: Props) {
               progress.contracts
                 .filter((contract) => !contract.currentBattlepass)
                 .map((contract) => (
-                  <View style={S.card} key={contract.id}>
-                    {contract.currentBattlepass && <Badge text="ACTIVE" color={C.accent} />}
-                    <View style={S.between}>
-                      <Text style={[S.h3, { flex: 1 }]}>{contract.name}</Text>
-                      <Text style={S.h3}>Tier {contract.level}</Text>
-                    </View>
-                    {contract.nextLevelXp !== undefined && (
-                      <>
-                        <ProgressBar value={contract.xp} max={contract.nextLevelXp} />
-                        <Text style={S.small}>
-                          {contract.xp.toLocaleString()} / {contract.nextLevelXp.toLocaleString()}{' '}
-                          XP
-                        </Text>
-                      </>
-                    )}
-                    {contract.nextReward && (
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`View next reward ${contract.nextReward.name}`}
-                        style={[S.row, styles.nextReward]}
-                        onPress={() => onItem(contract.nextReward!)}
-                      >
-                        <ItemArt item={contract.nextReward} size={52} style={{ width: 76 }} />
-                        <View style={{ flex: 1, gap: 2 }}>
-                          <Text style={S.small}>NEXT REWARD</Text>
-                          <Text style={S.h3} numberOfLines={1}>
-                            {contract.nextReward.name}
-                          </Text>
-                        </View>
-                        <Feather name="chevron-right" size={18} color={C.subtle} />
-                      </Pressable>
-                    )}
-                  </View>
+                  <AgentContractCard
+                    key={contract.id}
+                    model={model}
+                    contract={contract}
+                    onItem={onItem}
+                  />
                 ))
             ) : (
               <Empty title="No active contracts" detail="Pull down to refresh." icon="flag" />

@@ -74,6 +74,7 @@ test('performance aggregates reported matches without treating unavailable value
   assert.equal(result.agents[0].agent, 'Jett');
   assert.equal(result.weapons.length, 1);
   assert.equal(result.weapons[0].kills, 2);
+  assert.equal(result.maps[0].map, 'Ascent');
 });
 
 test('empty performance has no invented rates or combat statistics', () => {
@@ -194,4 +195,40 @@ test('rank-up pace uses only competitive RR changes and refuses invented positiv
     tiers,
   );
   assert.equal(negative.estimatedMatches, undefined);
+});
+
+test('performance derives map breakdowns and match medals conservatively', () => {
+  const detail = {
+      id: 'm1',
+      map: 'Ascent',
+      result: 'WIN',
+      agent: 'Jett',
+      kills: 30,
+      deaths: 10,
+      assists: 4,
+      players: [
+        { subject: ID, score: 600, kills: 30 },
+        { subject: OTHER, score: 500, kills: 29 },
+      ],
+      analysis: {
+        events: [
+          { kind: 'kill', round: 1, actor: ID, victim: 'a', weaponId: 'vandal' },
+          { kind: 'kill', round: 1, actor: ID, victim: 'b', weaponId: 'vandal' },
+          { kind: 'kill', round: 1, actor: ID, victim: 'c', weaponId: 'vandal' },
+          { kind: 'kill', round: 1, actor: ID, victim: 'd', weaponId: 'vandal' },
+          { kind: 'kill', round: 1, actor: ID, victim: 'e', weaponId: 'vandal' },
+          { kind: 'kill', round: 2, actor: OTHER, victim: ID, weaponId: 'vandal' },
+        ],
+      },
+    },
+    result = performanceSummary(
+      [{ summary: summary('m1', 100, { result: 'WIN', agent: 'Jett' }), detail }],
+      ID,
+    );
+  assert.equal(result.maps.length, 1);
+  assert.equal(result.maps[0].games, 1);
+  assert.equal(result.medals.mvps, 1);
+  assert.equal(result.medals.topFrags, 1);
+  assert.equal(result.medals.aces, 1);
+  assert.equal(result.medals.firstBloods, 1);
 });

@@ -209,7 +209,9 @@ export function demoCatalog(now = 0): Catalog {
       },
       'demo-agent': {
         id: 'demo-agent',
-        name: 'Agent gear',
+        name: 'Jett contract',
+        relationId: '00000000-0000-4000-8007-000000000001',
+        relationType: 'Agent',
         levels: Array.from({ length: 10 }, (_, i) => ({
           xp: i ? 20000 : 0,
           rewardId: DEMO_ACCESSORIES[i % DEMO_ACCESSORIES.length]!.id,
@@ -523,7 +525,7 @@ export function makeDemo(now = Date.now()): {
         },
         {
           id: 'demo-agent',
-          name: 'Agent gear',
+          name: 'Jett contract',
           level: 3,
           xp: 4200,
           nextLevelXp: 20000,
@@ -542,6 +544,9 @@ export function makeDemo(now = Date.now()): {
     collection: ready([
       ...skins.slice(4),
       ...Object.values(catalog.items).filter((i) => ['buddy', 'card', 'title'].includes(i.kind)),
+      ...Object.values(catalog.items)
+        .filter((i) => i.kind === 'agent')
+        .slice(0, 5),
     ]),
     loadout: ready({
       version: 1,

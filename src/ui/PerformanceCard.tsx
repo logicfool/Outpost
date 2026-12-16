@@ -1,5 +1,6 @@
 import React from 'react';
 import { Text, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { Image } from './CachedImage';
 import { useTheme } from './theme';
 import type { PerformanceSummary } from '../core/performance';
@@ -91,6 +92,83 @@ export function PerformanceCard({ performance }: { performance: PerformanceSumma
         />
         <Stat label="W - L - D" value={record || '-'} color={C.gold} />
       </View>
+      {performance.medals.mvps ||
+      performance.medals.topFrags ||
+      performance.medals.aces ||
+      performance.medals.firstBloods ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
+          {(
+            [
+              ['MVP', performance.medals.mvps, 'award'],
+              ['Top frag', performance.medals.topFrags, 'target'],
+              ['Ace', performance.medals.aces, 'zap'],
+              ['First blood', performance.medals.firstBloods, 'crosshair'],
+            ] as const
+          )
+            .filter(([, count]) => count > 0)
+            .map(([label, count, icon]) => (
+              <View
+                key={label}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  paddingHorizontal: 9,
+                  paddingVertical: 7,
+                  borderRadius: 999,
+                  backgroundColor: `${C.gold}18`,
+                  borderWidth: 1,
+                  borderColor: `${C.gold}38`,
+                }}
+              >
+                <Feather name={icon} size={12} color={C.gold} />
+                <Text style={[digits, { color: C.ink, fontSize: 11, fontWeight: '700' }]}>
+                  {count} {label}
+                  {count === 1 ? '' : 's'}
+                </Text>
+              </View>
+            ))}
+        </View>
+      ) : null}
+      {performance.maps.length ? (
+        <View style={{ gap: 8 }}>
+          <Text style={[S.small, { fontSize: 10, letterSpacing: 0.7 }]}>TOP MAPS</Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {performance.maps.slice(0, 3).map((map) => (
+              <View
+                key={map.map}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  overflow: 'hidden',
+                  borderRadius: 12,
+                  backgroundColor: `${C.raised}66`,
+                }}
+              >
+                {map.image ? (
+                  <Image
+                    source={{ uri: map.image }}
+                    contentFit="cover"
+                    style={{ width: '100%', height: 44 }}
+                    transition={0}
+                  />
+                ) : (
+                  <View style={{ height: 44 }} />
+                )}
+                <View style={{ padding: 7, gap: 2 }}>
+                  <Text numberOfLines={1} style={[S.small, { fontSize: 10, color: C.ink }]}>
+                    {map.map}
+                  </Text>
+                  <Text style={[digits, S.small, { fontSize: 9 }]}>
+                    {map.games}g · {map.games ? Math.round((map.wins * 100) / map.games) : 0}% ·{' '}
+                    {(map.kills / Math.max(1, map.deaths)).toFixed(2)} K/D
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
+      ) : null}
       {performance.agents.length ? (
         <View style={{ gap: 8 }}>
           <Text style={[S.small, { fontSize: 10, letterSpacing: 0.7 }]}>TOP AGENTS</Text>
