@@ -171,7 +171,7 @@ try {
     await tab('Rounds');
     await page.getByTestId('round-kill-chart').waitFor();
     await shot('round-visual-overview');
-    await click('Details by round');
+    await click('Round replay');
     await page.getByText('Round 1 / 21', { exact: true }).waitFor();
     await page.getByTestId('round-minimap').waitFor();
     await page.waitForFunction(() =>
@@ -181,6 +181,9 @@ try {
     );
     assert.ok((await page.locator('[data-testid^="map-player-"]').count()) > 0);
     await shot('round-detail-first');
+    await click('Play round replay');
+    await page.getByRole('button', { name: 'Pause round replay', exact: true }).waitFor();
+    await click('Pause round replay');
     await click('Next event');
     await shot('round-detail-next-event');
     await click('Next round');
@@ -191,7 +194,7 @@ try {
     await shot('round-economy');
     await click('Previous round');
     await page.getByText('Round 1 / 21', { exact: true }).waitFor();
-    await click('Back from round details');
+    await click('Back from round replay');
     await click('Close match report');
   });
   await check('duel matrix cells show paired events and link back to a round', async () => {
@@ -217,7 +220,7 @@ try {
       .first()
       .click();
     await page.getByTestId('round-minimap').waitFor();
-    await click('Back from round details');
+    await click('Back from round replay');
     await click('Close match report');
   });
   await check(
@@ -247,11 +250,11 @@ try {
       await page.setViewportSize({ width: 320, height: 740 });
       await click('Open Ascent match');
       await tab('Rounds');
-      await click('Details by round');
+      await click('Round replay');
       await page.getByTestId('round-minimap').waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       await shot('round-map-320');
-      await click('Back from round details');
+      await click('Back from round replay');
       await tab('Duels');
       await page.getByTestId('duel-matrix').waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));

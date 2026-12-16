@@ -94,7 +94,8 @@ function harness({ os = 'android', reduced = true, overrides = {} } = {}) {
       if (name === 'react' || name === 'react/jsx-runtime') return require(name);
       if (name === 'react-native') return native;
       if (name === 'expo-image') return { Image: 'NativeImage' };
-      if (name === '@expo/vector-icons') return { Feather: 'Icon', Ionicons: 'Icon' };
+      if (name === '@expo/vector-icons')
+        return { Feather: 'Icon', Ionicons: 'Icon', MaterialCommunityIcons: 'Icon' };
       if (name === 'expo-linear-gradient') return { LinearGradient: 'Gradient' };
       if (name === 'react-native-safe-area-context')
         return { SafeAreaProvider: 'SafeProvider', SafeAreaView: 'SafeView' };

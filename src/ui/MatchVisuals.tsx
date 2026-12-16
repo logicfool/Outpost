@@ -114,7 +114,7 @@ export function RoundOverview({
             <Pressable
               key={round.number}
               accessibilityRole="button"
-              accessibilityLabel={`Open round ${round.number} details`}
+              accessibilityLabel={`Open round ${round.number} replay`}
               onPress={() => onNavigate({ type: 'round', detail, round: round.number })}
               style={{ width: 44, gap: 5 }}
             >
@@ -169,10 +169,10 @@ export function RoundOverview({
           ))}
         </View>
       </ScrollView>
-      <Text style={S.small}>One portrait per elimination. Tap a round.</Text>
+      <Text style={S.small}>One portrait per elimination. Tap a round to replay it.</Text>
       <Button
         secondary
-        title="Details by round"
+        title="Round replay"
         icon="map"
         onPress={() => onNavigate({ type: 'round', detail, round: detail.rounds[0]?.number ?? 1 })}
       />

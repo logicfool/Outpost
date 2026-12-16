@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import type { MatchDetail } from '../core/types';
@@ -43,7 +43,9 @@ export function RoundPanel({
   const [selectedId, setSelectedId] = useState(eventId),
     [economyOpen, setEconomyOpen] = useState(false),
     [timelineWidth, setTimelineWidth] = useState(300),
-    [mapRatio, setMapRatio] = useState(1);
+    [mapRatio, setMapRatio] = useState(1),
+    [playing, setPlaying] = useState(false),
+    [speed, setSpeed] = useState(1);
   const data: RoundDetail = detail.analysis?.rounds.find((r) => r.number === roundNumber) ?? {
     number: roundNumber,
     events: [],
@@ -64,13 +66,36 @@ export function RoundPanel({
   const times = data.events.filter((e) => e.atMs !== undefined),
     maximum = Math.max(1, ...times.map((e) => e.atMs!));
   const color = summary?.winningTeam === detail.teamId ? C.mint : C.accent;
+  useEffect(() => {
+    if (!playing || eventIndex < 0) return;
+    if (eventIndex >= data.events.length - 1) {
+      setPlaying(false);
+      return;
+    }
+    const currentEvent = data.events[eventIndex];
+    if (!currentEvent) {
+      setPlaying(false);
+      return;
+    }
+    const next = data.events[eventIndex + 1]!;
+    const realDelta =
+      currentEvent.atMs !== undefined && next.atMs !== undefined
+        ? Math.max(0, next.atMs - currentEvent.atMs)
+        : 700;
+    const delay = Math.max(180, Math.min(2400, realDelta) / speed);
+    const timer = setTimeout(() => setSelectedId(next.id), delay);
+    return () => clearTimeout(timer);
+  }, [playing, eventIndex, data.events, speed]);
+
   const navigateRound = (index: number) => {
     if (index < 0 || index >= numbers.length) return;
+    setPlaying(false);
     setRound(numbers[index]!);
     setSelectedId(undefined);
   };
   const chooseTime = (x: number) => {
     if (!times.length || timelineWidth <= 0) return;
+    setPlaying(false);
     const at = Math.max(0, Math.min(1, x / timelineWidth)) * maximum;
     const nearest = times.reduce(
       (best, e) => (Math.abs(e.atMs! - at) < Math.abs(best.atMs! - at) ? e : best),
@@ -79,12 +104,19 @@ export function RoundPanel({
     setSelectedId(nearest.id);
   };
   const step = (delta: number) => {
+    setPlaying(false);
     const event = data.events[eventIndex + delta];
     if (event) setSelectedId(event.id);
   };
+  const togglePlayback = () => {
+    if (!data.events.length) return;
+    if (!playing && eventIndex >= data.events.length - 1) setSelectedId(data.events[0]!.id);
+    setPlaying((value) => !value);
+  };
+  const cycleSpeed = () => setSpeed((value) => (value === 1 ? 2 : value === 2 ? 4 : 1));
   return (
     <ModalPage>
-      <ModalHeader title={detail.map} closeLabel="Back from round details" onClose={onBack} />
+      <ModalHeader title={detail.map} closeLabel="Back from round replay" onClose={onBack} />
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[S.content, { gap: 14 }]}
@@ -286,12 +318,52 @@ export function RoundPanel({
               >
                 <Feather name="skip-back" size={19} color={C.ink} />
               </Pressable>
-              <View style={{ alignItems: 'center' }}>
+              <View style={{ alignItems: 'center', gap: 6 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Pressable
+                    testID="round-playback-toggle"
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      playing
+                        ? 'Pause round replay'
+                        : eventIndex >= data.events.length - 1
+                          ? 'Restart round replay'
+                          : 'Play round replay'
+                    }
+                    onPress={togglePlayback}
+                    style={{
+                      width: 38,
+                      height: 38,
+                      borderRadius: 19,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: playing ? C.accent : C.mint,
+                    }}
+                  >
+                    <Feather name={playing ? 'pause' : 'play'} size={17} color={C.background} />
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Replay speed ${speed} times`}
+                    onPress={cycleSpeed}
+                    style={{
+                      minWidth: 42,
+                      height: 30,
+                      borderRadius: 15,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderWidth: 1,
+                      borderColor: C.border,
+                    }}
+                  >
+                    <Text style={[S.small, { fontWeight: '700' }]}>{speed}×</Text>
+                  </Pressable>
+                </View>
                 <Text style={[S.h2, { fontVariant: ['tabular-nums'] }]}>
                   {eventClock(selected.atMs)}
                 </Text>
                 <Text style={S.small}>
-                  {eventIndex + 1} / {data.events.length} events
+                  {eventIndex + 1} / {data.events.length} events · 2D replay
                 </Text>
               </View>
               <Pressable
@@ -314,7 +386,10 @@ export function RoundPanel({
             detail={detail}
             selected={selected?.id === e.id}
             ownId={ownId}
-            onPress={() => setSelectedId(e.id)}
+            onPress={() => {
+              setPlaying(false);
+              setSelectedId(e.id);
+            }}
           />
         ))}
         {!data.events.length && (
