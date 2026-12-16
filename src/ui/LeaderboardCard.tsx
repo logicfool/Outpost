@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import type { AppModel } from '../state/useApp';
+import type { Navigate } from './explorerTypes';
 import type { Leaderboard } from '../core/leaderboard';
 import { safeError } from '../core/validation';
 import { Badge, Button } from './components';
@@ -15,10 +16,12 @@ export function LeaderboardCard({
   model,
   seasonId,
   seasonName,
+  onNavigate,
 }: {
   model: AppModel;
   seasonId?: string;
   seasonName?: string;
+  onNavigate?: Navigate;
 }) {
   const { C, S } = useTheme();
   const [start, setStart] = useState(0),
@@ -59,6 +62,12 @@ export function LeaderboardCard({
   const search = () => {
     setStart(0);
     setQuery(input.trim());
+  };
+  const findMe = () => {
+    const name = model.active?.gameName ?? '';
+    setInput(name);
+    setStart(0);
+    setQuery(name);
   };
   return (
     <View testID="leaderboard-card" style={[S.card, { gap: 12 }]}>
@@ -101,6 +110,7 @@ export function LeaderboardCard({
           style={[S.input, { flex: 1, minHeight: 42, paddingHorizontal: 12, paddingVertical: 8 }]}
         />
         <Button title="Search" onPress={search} />
+        <Button title="Me" icon="user" secondary onPress={findMe} />
       </View>
       {state.status === 'error' ? (
         <View style={{ gap: 8 }}>
@@ -114,9 +124,29 @@ export function LeaderboardCard({
             const self = entry.subject === model.active?.puuid,
               name = entry.anonymized ? 'Hidden player' : entry.gameName || 'Name unavailable';
             return (
-              <View
+              <Pressable
                 key={`${entry.subject}:${entry.leaderboardRank}`}
-                style={{
+                accessibilityRole="button"
+                accessibilityLabel={
+                  entry.anonymized
+                    ? `Hidden player rank ${entry.leaderboardRank}`
+                    : `View ${name} profile`
+                }
+                disabled={entry.anonymized || !onNavigate}
+                onPress={() =>
+                  onNavigate?.({
+                    type: 'player',
+                    player: {
+                      subject: entry.subject,
+                      name,
+                      tag: entry.tagLine,
+                      card: entry.card,
+                      title: entry.title,
+                    },
+                  })
+                }
+                style={({ pressed }) => ({
+                  opacity: pressed ? 0.76 : 1,
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 10,
@@ -126,7 +156,7 @@ export function LeaderboardCard({
                   marginHorizontal: -7,
                   borderRadius: 12,
                   backgroundColor: self ? `${C.accent}16` : 'transparent',
-                }}
+                })}
               >
                 <Text
                   style={[
@@ -167,7 +197,7 @@ export function LeaderboardCard({
                     {entry.rankedRating} RR
                   </Text>
                 </View>
-              </View>
+              </Pressable>
             );
           })}
         </View>

@@ -1138,12 +1138,14 @@ function RankOverview({ model, onOpen }: { model: AppModel; onOpen(): void }) {
 }
 export function CareerModal({
   model,
+  onNavigate,
   rank,
   visible,
   onClose,
   embedded = false,
 }: {
   model?: AppModel;
+  onNavigate?: Navigate;
   rank?: Ranked;
   visible: boolean;
   onClose(): void;
@@ -1231,7 +1233,12 @@ export function CareerModal({
               </View>
             </View>
             {model && ranked ? (
-              <LeaderboardCard model={model} seasonId={latest.seasonId} seasonName={latest.name} />
+              <LeaderboardCard
+                model={model}
+                seasonId={latest.seasonId}
+                seasonName={latest.name}
+                onNavigate={onNavigate}
+              />
             ) : null}
             <View style={S.card}>
               <View style={S.between}>

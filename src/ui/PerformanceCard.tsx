@@ -1,5 +1,5 @@
-import React from 'react';
-import { Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Image } from './CachedImage';
 import { useTheme } from './theme';
@@ -32,8 +32,48 @@ function Stat({ label, value, color }: { label: string; value: string; color?: s
   );
 }
 
-export function PerformanceCard({ performance }: { performance: PerformanceSummary }) {
+function BreakdownLine({
+  image,
+  wide = false,
+  name,
+  value,
+  detail,
+}: {
+  image?: string;
+  wide?: boolean;
+  name: string;
+  value: string;
+  detail: string;
+}) {
   const { C, S } = useTheme();
+  return (
+    <View style={[S.row, { gap: 9, minHeight: 34 }]}>
+      {image ? (
+        <Image
+          source={{ uri: image }}
+          contentFit={wide ? 'cover' : 'contain'}
+          style={wide ? { width: 46, height: 22, borderRadius: 5 } : { width: 27, height: 27 }}
+          transition={0}
+        />
+      ) : (
+        <View style={wide ? { width: 46, height: 22 } : { width: 27, height: 27 }} />
+      )}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text numberOfLines={1} style={[S.body, { color: C.ink, fontSize: 13 }]}>
+          {name}
+        </Text>
+        <Text numberOfLines={1} style={[S.small, { fontSize: 10 }]}>
+          {detail}
+        </Text>
+      </View>
+      <Text style={[digits, S.small, { color: C.ink, fontWeight: '700' }]}>{value}</Text>
+    </View>
+  );
+}
+
+export function PerformanceCard({ performance }: { performance: PerformanceSummary }) {
+  const { C, S } = useTheme(),
+    [expanded, setExpanded] = useState(false);
   if (!performance.games) return null;
   const record = [performance.wins, performance.losses, performance.draws]
     .filter((value) => value > 0)
@@ -230,6 +270,79 @@ export function PerformanceCard({ performance }: { performance: PerformanceSumma
               </Text>
             </View>
           ))}
+        </View>
+      ) : null}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={
+          expanded ? 'Hide full performance breakdown' : 'Show full performance breakdown'
+        }
+        onPress={() => setExpanded((value) => !value)}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          minHeight: 38,
+          borderTopWidth: 1,
+          borderTopColor: C.border,
+          paddingTop: 9,
+          opacity: pressed ? 0.72 : 1,
+        })}
+      >
+        <Text style={[S.small, { color: C.ink, fontWeight: '700' }]}>
+          Full agent, map, and weapon breakdown
+        </Text>
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={C.subtle} />
+      </Pressable>
+      {expanded ? (
+        <View style={{ gap: 13 }}>
+          {performance.agents.length ? (
+            <View style={{ gap: 3 }}>
+              <Text style={[S.small, { fontSize: 10, letterSpacing: 0.7 }]}>AGENTS</Text>
+              {performance.agents.map((agent) => (
+                <BreakdownLine
+                  key={`agent-detail:${agent.agent}`}
+                  image={agent.image}
+                  name={agent.agent}
+                  value={`${((agent.kills + agent.assists) / Math.max(1, agent.deaths)).toFixed(2)} KDA`}
+                  detail={`${agent.games} games · ${agent.games ? Math.round((agent.wins * 100) / agent.games) : 0}% won · ${agent.kills}/${agent.deaths}/${agent.assists}`}
+                />
+              ))}
+            </View>
+          ) : null}
+          {performance.maps.length ? (
+            <View style={{ gap: 3 }}>
+              <Text style={[S.small, { fontSize: 10, letterSpacing: 0.7 }]}>MAPS</Text>
+              {performance.maps.map((map) => (
+                <BreakdownLine
+                  key={`map-detail:${map.map}`}
+                  image={map.image}
+                  wide
+                  name={map.map}
+                  value={`${(map.kills / Math.max(1, map.deaths)).toFixed(2)} K/D`}
+                  detail={`${map.games} games · ${map.games ? Math.round((map.wins * 100) / map.games) : 0}% won · ${map.kills}/${map.deaths}`}
+                />
+              ))}
+            </View>
+          ) : null}
+          {performance.weapons.length ? (
+            <View style={{ gap: 3 }}>
+              <Text style={[S.small, { fontSize: 10, letterSpacing: 0.7 }]}>WEAPONS</Text>
+              {performance.weapons.slice(0, 8).map((weapon) => {
+                const total = performance.weapons.reduce((sum, row) => sum + row.kills, 0);
+                return (
+                  <BreakdownLine
+                    key={`weapon-detail:${weapon.id}`}
+                    image={weapon.image}
+                    wide
+                    name={weapon.name}
+                    value={`${weapon.kills}`}
+                    detail={`${total ? Math.round((weapon.kills * 100) / total) : 0}% of tracked killing blows`}
+                  />
+                );
+              })}
+            </View>
+          ) : null}
         </View>
       ) : null}
       <Text style={[S.small, { fontSize: 10 }]}>

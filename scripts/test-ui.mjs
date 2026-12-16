@@ -106,6 +106,11 @@ try {
     await page.getByText('DIAMOND 2', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Open rank history', exact: true }).waitFor();
     await page.getByRole('button', { name: 'Open ranked rewind', exact: true }).waitFor();
+    await page.getByTestId('performance-card').waitFor();
+    await click('Show full performance breakdown');
+    await page.getByText('WEAPONS', { exact: true }).waitFor();
+    await page.getByText('Full agent, map, and weapon breakdown', { exact: true }).waitFor();
+    await click('Hide full performance breakdown');
     await shot('profile');
   });
   await check('rank history and ranked rewind open as detailed profile sheets', async () => {
@@ -148,6 +153,10 @@ try {
     await click('Search');
     await page.getByText('AstraNova #1000', { exact: true }).waitFor();
     assert.equal(await page.getByText('SmokeLine #1370', { exact: true }).count(), 0);
+    await click('View AstraNova profile');
+    await page.getByText('AstraNova', { exact: true }).first().waitFor();
+    await click('Back from player profile');
+    await page.getByText('Career summary', { exact: true }).waitFor();
     await shot('career');
     await click('Close career summary');
     await click('Back from player profile');

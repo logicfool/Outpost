@@ -199,24 +199,17 @@ export function performanceSummary(
     acs: acsGames ? acsTotal / acsGames : null,
     headshotPct: headshotGames ? headshotTotal / headshotGames : null,
     form: form.slice(0, 8),
-    agents: [...agents.values()]
-      .sort(
-        (a, b) =>
-          b.games - a.games ||
-          b.wins - a.wins ||
-          b.kills - a.kills ||
-          a.agent.localeCompare(b.agent),
-      )
-      .slice(0, 4),
-    weapons: [...weapons.values()]
-      .sort((a, b) => b.kills - a.kills || a.name.localeCompare(b.name))
-      .slice(0, 4),
-    maps: [...maps.values()]
-      .sort(
-        (a, b) =>
-          b.games - a.games || b.wins - a.wins || b.kills - a.kills || a.map.localeCompare(b.map),
-      )
-      .slice(0, 4),
+    agents: [...agents.values()].sort(
+      (a, b) =>
+        b.games - a.games || b.wins - a.wins || b.kills - a.kills || a.agent.localeCompare(b.agent),
+    ),
+    weapons: [...weapons.values()].sort(
+      (a, b) => b.kills - a.kills || a.name.localeCompare(b.name),
+    ),
+    maps: [...maps.values()].sort(
+      (a, b) =>
+        b.games - a.games || b.wins - a.wins || b.kills - a.kills || a.map.localeCompare(b.map),
+    ),
     medals,
   };
 }
