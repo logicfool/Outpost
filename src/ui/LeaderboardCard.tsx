@@ -1,0 +1,196 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import type { AppModel } from '../state/useApp';
+import type { Leaderboard } from '../core/leaderboard';
+import { safeError } from '../core/validation';
+import { Badge, Button } from './components';
+import { PlayerAvatar } from './PlayerAvatar';
+import { Image } from './CachedImage';
+import { useTheme } from './theme';
+
+const PAGE_SIZE = 10;
+
+export function LeaderboardCard({
+  model,
+  seasonId,
+  seasonName,
+}: {
+  model: AppModel;
+  seasonId?: string;
+  seasonName?: string;
+}) {
+  const { C, S } = useTheme();
+  const [start, setStart] = useState(0),
+    [input, setInput] = useState(''),
+    [query, setQuery] = useState(''),
+    [state, setState] = useState<{
+      status: 'loading' | 'ready' | 'error';
+      data?: Leaderboard;
+      message?: string;
+    }>({ status: 'loading' });
+  const generation = useRef(0);
+  const load = useCallback(
+    (fresh = false) => {
+      const stamp = ++generation.current;
+      setState((old) => ({ status: 'loading', data: old.data }));
+      model
+        .leaderboard({ seasonId, startIndex: start, size: PAGE_SIZE, query, fresh })
+        .then((data) => {
+          if (generation.current === stamp) setState({ status: 'ready', data });
+        })
+        .catch((reason) => {
+          if (generation.current === stamp)
+            setState((old) => ({
+              status: 'error',
+              data: old.data,
+              message: safeError(reason).message,
+            }));
+        });
+    },
+    [model.leaderboard, seasonId, start, query],
+  );
+  useEffect(() => load(false), [load]);
+  const data = state.data,
+    entries = data?.entries ?? [],
+    total = data?.totalPlayers ?? 0,
+    canPrevious = start > 0,
+    canNext = entries.length === PAGE_SIZE && start + entries.length < total;
+  const search = () => {
+    setStart(0);
+    setQuery(input.trim());
+  };
+  return (
+    <View testID="leaderboard-card" style={[S.card, { gap: 12 }]}>
+      <View style={S.between}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={[S.small, { fontSize: 10, letterSpacing: 0.8 }]}>
+            COMPETITIVE LEADERBOARD
+          </Text>
+          <Text style={S.h3}>{seasonName ?? 'Current act'}</Text>
+          {data ? (
+            <Text style={S.small}>
+              {total.toLocaleString()} ranked players
+              {query ? ` matching “${query}”` : ''}
+            </Text>
+          ) : null}
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Refresh leaderboard"
+          onPress={() => load(true)}
+          style={{ padding: 10 }}
+        >
+          {state.status === 'loading' ? (
+            <ActivityIndicator size="small" color={C.accent} />
+          ) : (
+            <Feather name="refresh-cw" size={17} color={C.ink} />
+          )}
+        </Pressable>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <TextInput
+          value={input}
+          onChangeText={setInput}
+          onSubmitEditing={search}
+          placeholder="Search player name"
+          placeholderTextColor={C.subtle}
+          returnKeyType="search"
+          autoCapitalize="none"
+          autoCorrect={false}
+          style={[S.input, { flex: 1, minHeight: 42, paddingHorizontal: 12, paddingVertical: 8 }]}
+        />
+        <Button title="Search" onPress={search} />
+      </View>
+      {state.status === 'error' ? (
+        <View style={{ gap: 8 }}>
+          <Text style={[S.small, { color: C.gold }]}>{state.message}</Text>
+          <Button title="Retry" onPress={() => load(true)} />
+        </View>
+      ) : null}
+      {entries.length ? (
+        <View style={{ gap: 2 }}>
+          {entries.map((entry) => {
+            const self = entry.subject === model.active?.puuid,
+              name = entry.anonymized ? 'Hidden player' : entry.gameName || 'Name unavailable';
+            return (
+              <View
+                key={`${entry.subject}:${entry.leaderboardRank}`}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 10,
+                  minHeight: 52,
+                  paddingVertical: 7,
+                  paddingHorizontal: 7,
+                  marginHorizontal: -7,
+                  borderRadius: 12,
+                  backgroundColor: self ? `${C.accent}16` : 'transparent',
+                }}
+              >
+                <Text
+                  style={[
+                    S.h3,
+                    {
+                      width: 31,
+                      textAlign: 'right',
+                      color: entry.leaderboardRank <= 3 ? C.gold : C.ink,
+                      fontVariant: ['tabular-nums'],
+                    },
+                  ]}
+                >
+                  {entry.leaderboardRank}
+                </Text>
+                <PlayerAvatar card={entry.card} catalog={model.catalog} size={38} />
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                  <View style={[S.row, { gap: 6 }]}>
+                    <Text numberOfLines={1} style={[S.body, { color: C.ink, flexShrink: 1 }]}>
+                      {name}
+                      {!entry.anonymized && entry.tagLine ? ` #${entry.tagLine}` : ''}
+                    </Text>
+                    {entry.banned ? <Badge text="BANNED" color={C.accent} /> : null}
+                  </View>
+                  <Text numberOfLines={1} style={S.small}>
+                    {entry.tierName} · {entry.wins} wins
+                  </Text>
+                </View>
+                <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                  {entry.tierImage ? (
+                    <Image
+                      source={{ uri: entry.tierImage }}
+                      contentFit="contain"
+                      style={{ width: 24, height: 24 }}
+                      transition={0}
+                    />
+                  ) : null}
+                  <Text style={[S.small, { color: C.ink, fontVariant: ['tabular-nums'] }]}>
+                    {entry.rankedRating} RR
+                  </Text>
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      ) : state.status === 'loading' ? (
+        <Text style={S.small}>Loading leaderboard…</Text>
+      ) : (
+        <Text style={S.small}>No players matched this leaderboard view.</Text>
+      )}
+      <View style={S.between}>
+        <Button
+          title="Previous"
+          disabled={!canPrevious || state.status === 'loading'}
+          onPress={() => setStart(Math.max(0, start - PAGE_SIZE))}
+        />
+        <Text style={S.small}>
+          {total ? `${start + 1}-${Math.min(start + entries.length, total)} of ${total}` : ''}
+        </Text>
+        <Button
+          title="Next"
+          disabled={!canNext || state.status === 'loading'}
+          onPress={() => setStart(start + PAGE_SIZE)}
+        />
+      </View>
+    </View>
+  );
+}

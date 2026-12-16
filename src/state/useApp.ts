@@ -37,7 +37,7 @@ import type {
   Snapshot,
 } from '../core/types';
 import { DEFAULT_SETTINGS, EMPTY_CATALOG } from '../core/types';
-import { DEMO_ACCOUNT, demoMapRatings, demoMatch, makeDemo } from '../core/demo';
+import { DEMO_ACCOUNT, demoLeaderboard, demoMapRatings, demoMatch, makeDemo } from '../core/demo';
 import { AppError, safeError } from '../core/validation';
 import { getRuntime } from '../platform/runtime';
 import { configureBackground } from '../platform/background';
@@ -759,6 +759,29 @@ export function useApp() {
     },
     [social.cacheMatchFriends],
   );
+  const leaderboard = useCallback(
+    async (
+      options: {
+        seasonId?: string;
+        startIndex?: number;
+        size?: number;
+        query?: string;
+        fresh?: boolean;
+      } = {},
+    ): Promise<import('../core/leaderboard').Leaderboard> => {
+      const account = activeRef.current;
+      if (!account) throw new AppError('NO_ACCOUNT', 'Select an account.');
+      if (account.demo) return demoLeaderboard(options);
+      const stamp = epoch.current,
+        runtime = await getRuntime();
+      await runtime.loadCatalog().catch(() => {});
+      const data = await runtime.leaderboard(account.puuid, options);
+      if (epoch.current !== stamp || activeRef.current?.puuid !== account.puuid)
+        throw new AppError('ACCOUNT_CHANGED', 'The selected account changed.');
+      return data;
+    },
+    [],
+  );
   const moreMatches = useCallback(async (): Promise<void> => {
     const account = activeRef.current;
     if (!account || account.demo || snapshot?.matches.status !== 'ready') return;
@@ -1331,6 +1354,7 @@ export function useApp() {
     saveSettings,
     clearCache,
     matchDetail,
+    leaderboard,
     moreMatches,
     refreshLive,
     refreshProfile,

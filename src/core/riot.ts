@@ -1,3 +1,4 @@
+import { normalizeLeaderboard } from './leaderboard';
 import { livePollInterval } from './refreshPolicy';
 import { aimOrigin } from './aimService';
 import { decodeAimDocument, encodeAimDocument } from './aimCodec';
@@ -318,6 +319,38 @@ export class RiotClient {
       this.rankCatalog(),
     ]);
     return normalizeRank(result.data, catalog);
+  }
+  async leaderboard(
+    options: {
+      seasonId?: string;
+      startIndex?: number;
+      size?: number;
+      query?: string;
+      fresh?: boolean;
+    } = {},
+  ) {
+    const startIndex = options.startIndex ?? 0,
+      size = options.size ?? 20,
+      query = (options.query ?? '').trim().slice(0, 64);
+    if (!Number.isInteger(startIndex) || startIndex < 0 || startIndex > 100000)
+      throw new AppError('PAGINATION', 'Invalid leaderboard start index.');
+    if (!Number.isInteger(size) || size < 1 || size > 510)
+      throw new AppError('PAGINATION', 'Invalid leaderboard page size.');
+    const catalog = options.seasonId ? this.catalog : await this.rankCatalog(),
+      season = options.seasonId ? uuid(options.seasonId) : catalog.currentSeasonId;
+    if (!season)
+      throw new AppError('LEADERBOARD_UNAVAILABLE', 'Riot did not identify the current act.');
+    const params = new URLSearchParams({
+      startIndex: String(startIndex),
+      size: String(size),
+    });
+    if (query) params.set('query', query);
+    const affinity = this.session.account.shard,
+      result = await this.read(
+        `/mmr/v1/leaderboards/affinity/${affinity}/queue/competitive/season/${season}?${params}`,
+        options.fresh ? 0 : 5 * 60000,
+      );
+    return normalizeLeaderboard(result.data, catalog);
   }
   async mapRatings(subject = this.session.account.puuid, seasonId?: string, fresh = false) {
     const player = uuid(subject);

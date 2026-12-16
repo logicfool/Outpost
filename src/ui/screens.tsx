@@ -39,6 +39,7 @@ import { performanceSummary } from '../core/performance';
 import { battlePassPlan } from '../core/battlePassPlan';
 import { rankUpPlan } from '../core/rankUp';
 import { PerformanceCard } from './PerformanceCard';
+import { LeaderboardCard } from './LeaderboardCard';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -1136,11 +1137,13 @@ function RankOverview({ model, onOpen }: { model: AppModel; onOpen(): void }) {
   );
 }
 export function CareerModal({
+  model,
   rank,
   visible,
   onClose,
   embedded = false,
 }: {
+  model?: AppModel;
   rank?: Ranked;
   visible: boolean;
   onClose(): void;
@@ -1227,6 +1230,9 @@ export function CareerModal({
                 </View>
               </View>
             </View>
+            {model && ranked ? (
+              <LeaderboardCard model={model} seasonId={latest.seasonId} seasonName={latest.name} />
+            ) : null}
             <View style={S.card}>
               <View style={S.between}>
                 <Text style={S.h3}>All-time</Text>

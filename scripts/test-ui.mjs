@@ -140,6 +140,14 @@ try {
     await shot('other-player');
     await click('View career summary');
     await page.getByText('Career summary', { exact: true }).waitFor();
+    await page.getByTestId('leaderboard-card').waitFor();
+    await page.getByText('AstraNova #1000', { exact: true }).waitFor();
+    await click('Next');
+    await page.getByText('SmokeLine #1370', { exact: true }).waitFor();
+    await page.getByPlaceholder('Search player name').fill('astra');
+    await click('Search');
+    await page.getByText('AstraNova #1000', { exact: true }).waitFor();
+    assert.equal(await page.getByText('SmokeLine #1370', { exact: true }).count(), 0);
     await shot('career');
     await click('Close career summary');
     await click('Back from player profile');

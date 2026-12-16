@@ -469,7 +469,7 @@ export function ExplorerModal({
         />
       )}
       {route?.type === 'career' && (
-        <CareerModal rank={route.rank} visible onClose={onBack} embedded />
+        <CareerModal model={model} rank={route.rank} visible onClose={onBack} embedded />
       )}
       {route?.type === 'rank-history' && <RankHistoryPanel model={model} onBack={onBack} />}
       {route?.type === 'ranked-rewind' && (

@@ -584,6 +584,81 @@ export function makeDemo(now = Date.now()): {
   };
   return { account: DEMO_ACCOUNT, snapshot, catalog };
 }
+export function demoLeaderboard(
+  options: {
+    startIndex?: number;
+    size?: number;
+    query?: string;
+  } = {},
+): import('./leaderboard').Leaderboard {
+  const catalog = demoCatalog(),
+    start = Math.max(0, options.startIndex ?? 0),
+    size = Math.max(1, Math.min(510, options.size ?? 20)),
+    query = (options.query ?? '').trim().toLowerCase(),
+    names = [
+      'AstraNova',
+      'VandalSage',
+      'RadiantFox',
+      'EntryKing',
+      'OpDiff',
+      'ClutchMuse',
+      'LurkLord',
+      'HeadshotHalo',
+      'SiteAnchor',
+      'DuelistDawn',
+      'SmokeLine',
+      'FlashPoint',
+      'RetakeQueen',
+      'EcoHunter',
+      'OneTapNox',
+      'Rotations',
+      'PlantPilot',
+      'DefuseDemon',
+      'PeakPerform',
+      'AimArchive',
+      'CipherSonic',
+      'Jettison',
+      'Omenous',
+      'SovaScope',
+      'Breachline',
+      'KilljoyJoy',
+      'ReynaRising',
+      'ViperPit',
+      'RazeRush',
+      'CypherCircuit',
+    ],
+    all = names.map((gameName, index) => {
+      const tier = Math.max(24, 27 - Math.floor(index / 9)),
+        meta = DEMO_ART.tiers[String(tier)],
+        subject = `00000000-0000-4000-8100-${String(index + 1).padStart(12, '0')}`;
+      return {
+        subject,
+        gameName,
+        tagLine: String(1000 + index * 37),
+        leaderboardRank: index + 1,
+        rankedRating: 835 - index * 7,
+        wins: 171 - index * 3,
+        competitiveTier: tier,
+        tierName: meta?.name ?? 'Radiant',
+        ...(meta?.image ? { tierImage: meta.image } : {}),
+        card: DEMO_ART.cards[index % DEMO_ART.cards.length],
+        title: DEMO_ART.titles[index % DEMO_ART.titles.length],
+        banned: false,
+        anonymized: false,
+      };
+    }),
+    filtered = query ? all.filter((entry) => entry.gameName.toLowerCase().includes(query)) : all;
+  return {
+    seasonId: 'demo-v26-a5',
+    totalPlayers: filtered.length,
+    startIndex: start,
+    ...(query ? { query } : {}),
+    immortalStartingPage: 0,
+    immortalStartingIndex: 0,
+    topTierRRThreshold: 500,
+    entries: filtered.slice(start, start + size),
+  };
+}
 const AGENTS = [
   'Jett',
   'Omen',

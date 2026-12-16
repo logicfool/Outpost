@@ -1284,6 +1284,24 @@ export class Runtime {
     string,
     Promise<Section<import('../core/matchTypes').LiveEquipment>>
   >();
+  async leaderboard(
+    id: string,
+    options: {
+      seasonId?: string;
+      startIndex?: number;
+      size?: number;
+      query?: string;
+      fresh?: boolean;
+    } = {},
+  ): Promise<import('../core/leaderboard').Leaderboard> {
+    id = uuid(id);
+    const generation = this.generations.get(id) ?? 0,
+      client = await this.client(id),
+      data = await client.leaderboard(options);
+    if (generation !== (this.generations.get(id) ?? 0))
+      throw new AppError('ACCOUNT_CHANGED', 'The account changed while loading the leaderboard.');
+    return data;
+  }
   async liveEquipment(
     id: string,
     matchId: string,
