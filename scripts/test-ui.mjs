@@ -106,6 +106,9 @@ try {
     await page.getByText('DIAMOND 2', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Open rank history', exact: true }).waitFor();
     await page.getByRole('button', { name: 'Open ranked rewind', exact: true }).waitFor();
+    await page.getByTestId('session-card').waitFor();
+    await page.getByText('Current session', { exact: true }).waitFor();
+    await page.getByText('+6 RR', { exact: true }).waitFor();
     await page.getByTestId('performance-card').waitFor();
     await click('Show full performance breakdown');
     await page.getByText('WEAPONS', { exact: true }).waitFor();
@@ -184,6 +187,7 @@ try {
     await page.getByRole('button', { name: 'Open Ascent match', exact: true }).waitFor();
     await click('Open Ascent match');
     await page.getByText('Player’s team', { exact: true }).waitFor();
+    await page.getByText('DPR', { exact: true }).first().waitFor();
     assert.equal(
       await page.getByRole('button', { name: 'View You profile', exact: true }).count(),
       1,
@@ -219,8 +223,9 @@ try {
     await click('Next round');
     await page.getByText('Round 2 / 21', { exact: true }).waitFor();
     await shot('round-detail-second');
-    await click('Toggle round economy');
-    await page.getByText('Round economy', { exact: true }).waitFor();
+    await click('Toggle round impact');
+    await page.getByText('Round impact', { exact: true }).waitFor();
+    await page.getByText(/DMG/).first().waitFor();
     await shot('round-economy');
     await click('Previous round');
     await page.getByText('Round 1 / 21', { exact: true }).waitFor();

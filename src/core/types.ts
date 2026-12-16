@@ -2,15 +2,7 @@ export type Shard = 'ap' | 'eu' | 'na' | 'kr' | 'pbe';
 export type Region = 'ap' | 'eu' | 'na' | 'br' | 'latam' | 'kr' | 'pbe';
 export type JsonObject = Record<string, unknown>;
 export type ItemKind =
-  | 'skin'
-  | 'chroma'
-  | 'buddy'
-  | 'spray'
-  | 'card'
-  | 'title'
-  | 'agent'
-  | 'currency'
-  | 'unknown';
+  'skin' | 'chroma' | 'buddy' | 'spray' | 'card' | 'title' | 'agent' | 'currency' | 'unknown';
 export interface Account {
   puuid: string;
   gameName: string;
@@ -241,6 +233,8 @@ export interface MatchPlayer {
   score: number | null;
   acs: number | null;
   headshotPct: number | null;
+  damage?: number | null;
+  damagePerRound?: number | null;
 }
 export interface MatchDetail {
   gauntlet?: import('./gauntlet').GauntletState;

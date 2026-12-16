@@ -152,6 +152,17 @@ export function RoundPanel({
   };
   const cycleSpeed = () =>
     setSpeed((value) => SPEEDS[(SPEEDS.indexOf(value) + 1) % SPEEDS.length] ?? 1);
+  const impactRows = useMemo(
+    () =>
+      detail.players
+        .map((player) => ({
+          player,
+          economy: data.economy.find((entry) => entry.subject === player.subject),
+          stat: data.stats?.find((entry) => entry.subject === player.subject),
+        }))
+        .filter((row) => row.economy || row.stat),
+    [detail.players, data],
+  );
   const recentKillVectors = useMemo(
     () =>
       data.events
@@ -543,16 +554,16 @@ export function RoundPanel({
               : 'Riot provided the result without round events.'}
           </Text>
         )}
-        {!!data.economy.length && (
+        {!!impactRows.length && (
           <>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Toggle round economy"
+              accessibilityLabel="Toggle round impact"
               accessibilityState={{ expanded: economyOpen }}
               onPress={() => setEconomyOpen((v) => !v)}
               style={[S.between, { paddingVertical: 14 }]}
             >
-              <Text style={S.h3}>Round economy</Text>
+              <Text style={S.h3}>Round impact</Text>
               <Feather
                 name={economyOpen ? 'chevron-up' : 'chevron-down'}
                 size={18}
@@ -561,26 +572,57 @@ export function RoundPanel({
             </Pressable>
             {economyOpen && (
               <View style={{ backgroundColor: C.surface, borderRadius: 16, padding: 12, gap: 12 }}>
-                {data.economy.map((e) => {
-                  const p = byId.get(e.subject);
-                  return (
-                    <View key={e.subject} style={S.row}>
-                      <AgentPortrait player={p} size={26} />
-                      <View style={{ flex: 1 }}>
-                        <Text style={S.h3}>{p ? playerLabel(p, ownId) : 'Player'}</Text>
-                        <Text style={S.small}>{e.weaponName ?? 'Weapon unavailable'}</Text>
-                      </View>
-                      <View style={{ alignItems: 'flex-end' }}>
-                        <Text style={S.h3}>
-                          {e.loadoutValue !== undefined ? e.loadoutValue.toLocaleString() : '-'}
-                        </Text>
-                        <Text style={S.small}>
-                          {e.remaining !== undefined ? `${e.remaining.toLocaleString()} left` : ''}
-                        </Text>
-                      </View>
+                {impactRows.map(({ player: p, economy: e, stat }) => (
+                  <View key={p.subject} style={S.row}>
+                    <AgentPortrait player={p} size={26} />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={S.h3} numberOfLines={1}>
+                        {playerLabel(p, ownId)}
+                      </Text>
+                      <Text style={S.small} numberOfLines={1}>
+                        {e?.weaponName ?? 'Weapon unavailable'}
+                      </Text>
                     </View>
-                  );
-                })}
+                    <View style={{ alignItems: 'flex-end', flexShrink: 0, maxWidth: 132 }}>
+                      {stat?.damage !== undefined ? (
+                        <Text style={[S.h3, { color: C.accent }]}>
+                          {stat.damage.toLocaleString()} DMG
+                        </Text>
+                      ) : (
+                        <Text style={S.h3}>
+                          {e?.loadoutValue !== undefined ? e.loadoutValue.toLocaleString() : '-'}
+                        </Text>
+                      )}
+                      <Text style={S.small} numberOfLines={1}>
+                        {[
+                          stat?.kills !== undefined ? `${stat.kills}K` : undefined,
+                          stat?.headshots || stat?.bodyshots || stat?.legshots
+                            ? `${stat?.headshots ?? 0}H/${stat?.bodyshots ?? 0}B/${stat?.legshots ?? 0}L`
+                            : undefined,
+                          stat?.score !== undefined
+                            ? `${stat.score.toLocaleString()} score`
+                            : undefined,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </Text>
+                      {(e?.loadoutValue !== undefined || e?.remaining !== undefined) && (
+                        <Text style={S.small} numberOfLines={1}>
+                          {[
+                            e?.loadoutValue !== undefined
+                              ? `${e.loadoutValue.toLocaleString()} loadout`
+                              : undefined,
+                            e?.remaining !== undefined
+                              ? `${e.remaining.toLocaleString()} left`
+                              : undefined,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </Text>
+                      )}
+                    </View>
+                  </View>
+                ))}
               </View>
             )}
           </>

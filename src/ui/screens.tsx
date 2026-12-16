@@ -38,7 +38,9 @@ import { groupRankedRewind, rewindEntryLabel } from '../core/rankedRewind';
 import { performanceSummary } from '../core/performance';
 import { battlePassPlan } from '../core/battlePassPlan';
 import { rankUpPlan } from '../core/rankUp';
+import { sessionRecap } from '../core/session';
 import { PerformanceCard } from './PerformanceCard';
+import { SessionCard } from './SessionCard';
 import { LeaderboardCard } from './LeaderboardCard';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -57,6 +59,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -275,10 +278,12 @@ function MiniStat({
   label,
   value,
   color,
+  compact = false,
 }: {
   label: string;
   value: string | number | null;
   color?: string;
+  compact?: boolean;
 }) {
   const { C, S, isDark } = useTheme();
   const navInset = useNavInset();
@@ -287,8 +292,8 @@ function MiniStat({
 
   return (
     <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
-      <Text style={[styles.miniValue, { color }]}>{value ?? '-'}</Text>
-      <Text style={styles.miniLabel}>{label}</Text>
+      <Text style={[styles.miniValue, { color }, compact && { fontSize: 12 }]}>{value ?? '-'}</Text>
+      <Text style={[styles.miniLabel, compact && { fontSize: 9 }]}>{label}</Text>
     </View>
   );
 }
@@ -1567,7 +1572,8 @@ function PlayerRow({
   const you = player.subject === ownId,
     label = playerLabel(player, ownId);
   const kd = player.kills !== null && player.deaths ? player.kills / player.deaths : null,
-    stripe = you ? C.gold : ally ? C.mint : C.accent;
+    stripe = you ? C.gold : ally ? C.mint : C.accent,
+    compact = useWindowDimensions().width < 380;
   return (
     <Pressable
       onPress={onOpen}
@@ -1598,21 +1604,34 @@ function PlayerRow({
           />
         ) : null}
       </View>
-      <View style={S.row}>
+      <View style={[S.row, compact && { gap: 4 }]}>
         <MiniStat
+          compact={compact}
           label="K/D"
           value={kd === null ? null : kd.toFixed(2)}
           color={kd === null ? C.ink : kd >= 1 ? C.mint : C.accent}
         />
         <MiniStat
+          compact={compact}
           label="K/D/A"
           value={`${player.kills ?? '-'}/${player.deaths ?? '-'}/${player.assists ?? '-'}`}
         />
         <MiniStat
+          compact={compact}
           label="HS%"
           value={player.headshotPct === null ? null : `${Math.round(player.headshotPct)}%`}
         />
-        <MiniStat label="ACS" value={player.acs} color={C.blue} />
+        <MiniStat compact={compact} label="ACS" value={player.acs} color={C.blue} />
+        <MiniStat
+          compact={compact}
+          label="DPR"
+          value={
+            player.damagePerRound === null || player.damagePerRound === undefined
+              ? null
+              : Math.round(player.damagePerRound)
+          }
+          color={C.violet}
+        />
       </View>
       <View style={[styles.playerStripe, { backgroundColor: stripe }]} />
     </Pressable>
@@ -1908,6 +1927,11 @@ export function MatchesScreen({ model, onNavigate }: Props) {
       ),
     [shown, details, model.active?.puuid],
   );
+  const session = useMemo(
+    () =>
+      sessionRecap((matches ?? []).map((summary) => ({ summary, detail: details[summary.id] }))),
+    [matches, details],
+  );
   const liveTitle =
     game?.state === 'in_game'
       ? `In game${game.map ? ` · ${game.map}` : ''}`
@@ -1941,6 +1965,7 @@ export function MatchesScreen({ model, onNavigate }: Props) {
           <Heading eyebrow="YOUR CAREER" title="Profile" />
           <ProfileBanner model={model} onNavigate={onNavigate} />
           <RankOverview model={model} onOpen={() => rank && onNavigate({ type: 'career', rank })} />
+          <SessionCard recap={session} />
           <PerformanceCard
             performance={performance}
             title={

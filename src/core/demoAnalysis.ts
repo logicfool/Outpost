@@ -93,6 +93,25 @@ export function demoAnalysis(
       playerStats: players.map((p) => ({
         subject: p.subject,
         kills: kills.filter((k) => k.killer === p.subject),
+        score:
+          kills.filter((k) => k.killer === p.subject).length * 210 +
+          (p.teamId === round.winningTeam ? 85 : 35) +
+          ((index + players.indexOf(p) * 13) % 70),
+        damage: players
+          .filter((receiver) => receiver.teamId !== p.teamId)
+          .map((receiver) => {
+            const elimination = kills.some(
+              (k) => k.killer === p.subject && k.victim === receiver.subject,
+            );
+            return {
+              receiver: receiver.subject,
+              damage: elimination ? 150 : (players.indexOf(p) + index) % 3 === 0 ? 40 : 0,
+              headshots: elimination && players.indexOf(p) % 3 === 0 ? 1 : 0,
+              bodyshots: elimination ? 2 : 1,
+              legshots: 0,
+            };
+          })
+          .filter((entry) => entry.damage > 0),
         economy: {
           weapon: weapon?.id ?? '',
           loadoutValue: index === 0 ? 650 : 3900,
@@ -119,11 +138,14 @@ export function demoDuelStats(
   analysis: ReturnType<typeof demoAnalysis>,
   self: string,
 ) {
-  const kills = analysis.events.filter((e) => isEnemyKill(e, players));
+  const kills = analysis.events.filter((e) => isEnemyKill(e, players)),
+    roundsLength = Math.max(1, analysis.rounds.length);
   for (const p of players) {
     p.kills = kills.filter((e) => e.actor === p.subject).length;
     p.deaths = kills.filter((e) => e.victim === p.subject).length;
     p.assists = kills.filter((e) => e.assistants.includes(p.subject)).length;
+    p.damage = (p.kills ?? 0) * 150 + (p.assists ?? 0) * 35 + (players.indexOf(p) % 4) * 18;
+    p.damagePerRound = Math.round(((p.damage ?? 0) / Math.max(1, roundsLength)) * 10) / 10;
   }
   const own = players.find((p) => p.subject === self)!;
   return players

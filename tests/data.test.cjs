@@ -202,8 +202,8 @@ const match = () => ({
   roundResults: [
     {
       playerStats: [
-        { subject: ID, damage: [{ headshots: 3, bodyshots: 6, legshots: 1 }] },
-        { subject: OTHER, damage: [{ headshots: 900 }] },
+        { subject: ID, damage: [{ damage: 800, headshots: 3, bodyshots: 6, legshots: 1 }] },
+        { subject: OTHER, damage: [{ damage: 1200, headshots: 900 }] },
       ],
     },
   ],
@@ -213,6 +213,8 @@ test('match report calculates self ACS and self hit-based headshot rate', () => 
   assert.equal(data.acs, 290);
   assert.equal(data.headshotPct, 30);
   assert.equal(data.kills, 24);
+  assert.equal(data.players.find((p) => p.self).damage, 800);
+  assert.equal(data.players.find((p) => p.self).damagePerRound, 40);
   assert.equal(data.result, 'WIN');
 });
 test('match without own account is rejected', () =>

@@ -118,6 +118,25 @@ test('plant and defuse preserve time, site and sampled player locations', () => 
   assert.equal(a.events[0].site, 'A');
   assert.equal(a.events[0].positions[0].subject, ID);
 });
+test('round player impact aggregates score, eliminations, damage, and hit placement', () => {
+  const r = raw();
+  Object.assign(r.roundResults[0].playerStats[0], {
+    score: 365,
+    damage: [
+      { receiver: OTHER, damage: 148, headshots: 1, bodyshots: 1, legshots: 0 },
+      { receiver: THIRD, damage: 20, headshots: 0, bodyshots: 1, legshots: 0 },
+      { receiver: ID, damage: 999, headshots: 9, bodyshots: 9, legshots: 9 },
+    ],
+  });
+  const stat = normalizeAnalysis(r, cat(), roster()).rounds[0].stats.find(
+    (entry) => entry.subject === ID,
+  );
+  assert.equal(stat.score, 365);
+  assert.equal(stat.kills, 1);
+  assert.equal(stat.damage, 168);
+  assert.equal(stat.headshots, 1);
+  assert.equal(stat.bodyshots, 2);
+});
 test('weapon kill icons and round economy use public weapon metadata', () => {
   const a = normalizeAnalysis(raw(), cat(), roster());
   assert.equal(a.events[0].weaponName, 'Vandal');

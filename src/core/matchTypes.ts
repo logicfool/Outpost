@@ -57,10 +57,20 @@ export interface RoundEconomy {
   remaining?: number;
   spent?: number;
 }
+export interface RoundPlayerStat {
+  subject: string;
+  score?: number;
+  damage?: number;
+  kills?: number;
+  headshots?: number;
+  bodyshots?: number;
+  legshots?: number;
+}
 export interface RoundDetail {
   number: number;
   events: MatchEvent[];
   economy: RoundEconomy[];
+  stats?: RoundPlayerStat[];
   ceremony?: string;
   telemetry: boolean;
   truncated?: boolean;

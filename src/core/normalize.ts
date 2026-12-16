@@ -359,6 +359,7 @@ export function normalizeMatchDetail(
     other = teams.length === 2 && rivals.length === 1 ? rivals[0] : undefined;
   const roundResults = array(r.roundResults).map(object);
   const hits = new Map<string, { head: number; body: number; legs: number }>(),
+    damageTotals = new Map<string, number>(),
     duels = new Map<string, { kills: number; deaths: number }>();
   for (const round of roundResults)
     for (const stats of array(round.playerStats).map(object)) {
@@ -369,6 +370,8 @@ export function normalizeMatchDetail(
         h.body += number(damage.bodyshots);
         h.legs += number(damage.legshots);
         hits.set(subject, h);
+        const amount = number(damage.damage);
+        if (amount > 0) damageTotals.set(subject, (damageTotals.get(subject) ?? 0) + amount);
       }
       for (const kill of array(stats.kills).map(object)) {
         const killer = text(kill.killer).toLowerCase(),
@@ -424,6 +427,11 @@ export function normalizeMatchDetail(
         score,
         acs: score !== null && rounds && rounds > 0 ? Math.round(score / rounds) : null,
         headshotPct: headshotPct(subject),
+        damage: damageTotals.get(subject) ?? null,
+        damagePerRound:
+          damageTotals.has(subject) && rounds && rounds > 0
+            ? Math.round((damageTotals.get(subject)! / rounds) * 10) / 10
+            : null,
       };
     })
     .sort((a, b) => (b.score ?? -1) - (a.score ?? -1));

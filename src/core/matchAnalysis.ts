@@ -8,6 +8,7 @@ import type {
   ReplayPosition,
   RoundDetail,
   RoundEconomy,
+  RoundPlayerStat,
   WorldPoint,
 } from './matchTypes';
 import { array, object, text } from './validation';
@@ -153,7 +154,8 @@ export function normalizeAnalysis(
       rn = r.roundNum;
     const number =
       finite(rn) && Number.isInteger(rn) && rn >= 0 && rn < MAX_ROUNDS ? rn + 1 : index + 1;
-    const economy = new Map<string, RoundEconomy>();
+    const economy = new Map<string, RoundEconomy>(),
+      roundStats = new Map<string, RoundPlayerStat>();
     const addEconomy = (value: unknown, subject: string) => {
       if (!roster.has(subject)) return;
       const e = object(value),
@@ -170,10 +172,48 @@ export function normalizeAnalysis(
       });
     };
     for (const stats of array(r.playerStats).slice(0, MAX_PLAYERS).map(object)) {
-      const list = array(stats.kills);
+      const subject = id(stats.subject),
+        list = array(stats.kills);
+      if (roster.has(subject)) {
+        let damage = 0,
+          headshots = 0,
+          bodyshots = 0,
+          legshots = 0,
+          countedDamage = false;
+        for (const entry of array(stats.damage).slice(0, MAX_PLAYERS).map(object)) {
+          const receiver = id(entry.receiver),
+            amount =
+              finite(entry.damage) && entry.damage >= 0 && entry.damage <= 100000
+                ? entry.damage
+                : 0;
+          if (!roster.has(receiver) || receiver === subject || !amount) continue;
+          damage += amount;
+          headshots +=
+            finite(entry.headshots) && entry.headshots > 0 ? Math.floor(entry.headshots) : 0;
+          bodyshots +=
+            finite(entry.bodyshots) && entry.bodyshots > 0 ? Math.floor(entry.bodyshots) : 0;
+          legshots += finite(entry.legshots) && entry.legshots > 0 ? Math.floor(entry.legshots) : 0;
+          countedDamage = true;
+        }
+        const validKills = list.filter((value) => {
+          const victim = id(object(value).victim);
+          return roster.has(victim) && victim !== subject;
+        }).length;
+        roundStats.set(subject, {
+          subject,
+          ...(finite(stats.score) && stats.score >= 0 && stats.score <= 100000
+            ? { score: Math.round(stats.score) }
+            : {}),
+          ...(validKills ? { kills: validKills } : {}),
+          ...(countedDamage ? { damage: Math.round(damage) } : {}),
+          ...(headshots ? { headshots } : {}),
+          ...(bodyshots ? { bodyshots } : {}),
+          ...(legshots ? { legshots } : {}),
+        });
+      }
       if (list.length > 512) truncated = true;
       for (const value of list.slice(0, 512)) kill(value, number);
-      if (stats.economy) addEconomy(stats.economy, id(stats.subject));
+      if (stats.economy) addEconomy(stats.economy, subject);
     }
     for (const e of array(r.playerEconomies).slice(0, MAX_PLAYERS))
       addEconomy(e, id(object(e).subject));
@@ -198,6 +238,7 @@ export function normalizeAnalysis(
       number,
       events: [],
       economy: [...economy.values()],
+      stats: [...roundStats.values()],
       ceremony: text(r.roundCeremony).replace(/^Ceremony/, '') || undefined,
       telemetry: Array.isArray(r.playerStats),
     });
