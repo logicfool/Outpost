@@ -1,9 +1,19 @@
-import React, { createContext, createElement, useContext, useMemo, type ReactNode } from 'react';
+import React, {
+  createContext,
+  createElement,
+  useContext,
+  useEffect,
+  useMemo,
+  type ReactNode,
+} from 'react';
 import { sharedViewStyles } from '../core/viewCache';
-import { StyleSheet, useColorScheme } from 'react-native';
+import { Platform, StyleSheet, useColorScheme } from 'react-native';
 import {
+  ACCENT_COLORS,
   PALETTES,
+  accentColor,
   resolveTheme,
+  type AccentPreference,
   type Palette,
   type ThemePreference,
   type ThemeMode,
@@ -98,17 +108,28 @@ const themes = Object.fromEntries(
 const ThemeContext = createContext(themes.navy);
 export function ThemeProvider({
   preference,
+  accent,
   children,
 }: {
   preference?: ThemePreference;
+  accent?: AccentPreference;
   children: ReactNode;
 }) {
   const system = useColorScheme();
-  return createElement(
-    ThemeContext.Provider,
-    { value: themes[resolveTheme(preference, system)] },
-    children,
-  );
+  const mode = resolveTheme(preference, system);
+  const base = themes[mode];
+  const theme = useMemo(() => {
+    const accentHex = accentColor(mode, accent);
+    if (!accent || accentHex === base.C.accent) return base;
+    const C = { ...base.C, accent: accentHex };
+    return { ...base, C, S: sharedStyles(C) };
+  }, [base, mode, accent]);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    document.body.style.backgroundColor = theme.C.background;
+    document.documentElement.style.backgroundColor = theme.C.background;
+  }, [theme.C.background]);
+  return createElement(ThemeContext.Provider, { value: theme }, children);
 }
 export function useTheme() {
   return useContext(ThemeContext);

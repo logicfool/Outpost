@@ -170,13 +170,7 @@ export function LiveMatchHero({
           {stale && (
             <Text style={S.small}>This is the last reported score, not a new live sample.</Text>
           )}
-          {progress?.roundEstimated && (
-            <Text style={S.small}>~ marks a round estimated from the reported score.</Text>
-          )}
           {!hasStats && active && <Text style={S.small}>Live K/D/A is unavailable.</Text>}
-          <Text style={S.small}>
-            Only available counters for this match are shown. Missing stats are not treated as zero.
-          </Text>
         </View>
       )}
     </View>

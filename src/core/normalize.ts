@@ -425,7 +425,16 @@ export function normalizeMatchDetail(
         deaths: nullableNumber(stats.deaths),
         assists: nullableNumber(stats.assists),
         score,
-        acs: score !== null && rounds && rounds > 0 ? Math.round(score / rounds) : null,
+        acs:
+          score !== null && rounds && rounds > 0
+            ? // Since patch 13.06 (2026-09-22) the API reports a 0-500 Performance
+              // Score instead of a cumulative combat-score total. Matches from the
+              // performance era whose raw score fits the 0-500 range already carry
+              // the final per-match score; anything larger is a cumulative total.
+              number(info.gameStartMillis) >= Date.UTC(2026, 8, 22) && score <= 500
+              ? Math.round(score)
+              : Math.round(score / rounds)
+            : null,
         headshotPct: headshotPct(subject),
         damage: damageTotals.get(subject) ?? null,
         damagePerRound:

@@ -5,7 +5,7 @@ export type ExplorerRoute =
   | { type: 'item'; item: import('../core/types').CatalogItem }
   | { type: 'player'; player: PlayerRef }
   | { type: 'match'; id: string; subject?: string }
-  | { type: 'career'; rank: Ranked }
+  | { type: 'career'; rank: Ranked; own?: boolean }
   | { type: 'rank-history' }
   | { type: 'ranked-rewind' }
   | { type: 'premier' }

@@ -161,7 +161,9 @@ export function LivePlayerPanel({
                       </View>
                     )}
                   </View>
-                  <View style={{ padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                  <View
+                    style={{ padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center' }}
+                  >
                     {player.agentImage && (
                       <View
                         style={{
@@ -253,7 +255,13 @@ export function LivePlayerPanel({
                     label: 'Career summary',
                     accessibilityLabel: 'View career summary',
                     disabled: !rank,
-                    onPress: () => rank && onNavigate({ type: 'career', rank }),
+                    onPress: () =>
+                      rank &&
+                      onNavigate({
+                        type: 'career',
+                        rank,
+                        own: player.subject === model.active?.puuid,
+                      }),
                   }}
                 />
                 {player.subject !== model.active?.puuid && !player.hidden ? (

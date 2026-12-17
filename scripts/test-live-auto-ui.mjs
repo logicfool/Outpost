@@ -120,12 +120,6 @@ try {
       assert.equal(await page.getByTestId('live-progress-source').count(), 0);
       await click('Live data details');
       await page.getByTestId('live-progress-source').waitFor();
-      await page
-        .getByText(
-          'Only available counters for this match are shown. Missing stats are not treated as zero.',
-          { exact: true },
-        )
-        .waitFor();
       await click('Live data details');
     },
   );

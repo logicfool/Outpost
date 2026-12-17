@@ -392,13 +392,13 @@ export function RoundPanel({
             </View>
           )}
         </View>
-        <Text style={S.small}>
-          {pins.length
-            ? 'Approximate positions at this replay time. Lines mark recent eliminations.'
-            : selected
+        {!pins.length ? (
+          <Text style={S.small}>
+            {selected
               ? 'Player locations are unavailable for this replay frame.'
               : 'No position events are available for this round.'}
-        </Text>
+          </Text>
+        ) : null}
         {selected && (
           <>
             <View

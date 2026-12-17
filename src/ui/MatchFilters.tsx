@@ -172,9 +172,6 @@ export function MatchFilterBar({
               </ScrollView>
             </View>
           ))}
-          <Text style={S.small}>
-            Agent and result filters use the matches whose reports have loaded.
-          </Text>
         </View>
       )}
     </View>

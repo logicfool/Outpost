@@ -391,7 +391,13 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
                   {(rank) => (
                     <RankSummary
                       rank={rank}
-                      onCareer={() => onNavigate({ type: 'career', rank })}
+                      onCareer={() =>
+                        onNavigate({
+                          type: 'career',
+                          rank,
+                          own: player.subject === model.active?.puuid,
+                        })
+                      }
                     />
                   )}
                 </Resource>
@@ -487,6 +493,7 @@ export function ExplorerModal({
     <Modal
       visible={!!route}
       animationType="slide"
+      transparent={Platform.OS === 'web'}
       onRequestClose={Platform.OS === 'ios' ? onClose : onBack}
       {...sheetPresentation()}
     >
@@ -523,6 +530,7 @@ export function ExplorerModal({
           onClose={onBack}
           embedded
           onNavigate={onNavigate}
+          own={route.own}
         />
       )}
       {route?.type === 'rank-history' && <RankHistoryPanel model={model} onBack={onBack} />}

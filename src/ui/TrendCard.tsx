@@ -21,18 +21,16 @@ export function TrendCard({ trend }: { trend: PerformanceTrend }) {
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={S.h2}>Recent form</Text>
           <Text style={S.small} numberOfLines={1}>
-            ACS trend across the latest {trend.points.length} matches
+            Performance score trend across the latest {trend.points.length} matches
           </Text>
         </View>
         <Text style={[S.h2, { color: delta !== null && delta < 0 ? C.accent : C.mint }]}>
-          {delta === null ? `${trend.averageAcs ?? '-'} ACS` : `${delta >= 0 ? '+' : ''}${delta}`}
+          {delta === null ? `${trend.averageAcs ?? '-'} score` : `${delta >= 0 ? '+' : ''}${delta}`}
         </Text>
       </View>
       <View
         style={{
-          height: 92,
           flexDirection: 'row',
-          alignItems: 'flex-end',
           gap: 5,
           borderBottomWidth: 1,
           borderBottomColor: C.border,
@@ -40,7 +38,7 @@ export function TrendCard({ trend }: { trend: PerformanceTrend }) {
         }}
       >
         {trend.points.map((point) => {
-          const height = 12 + (point.acs / max) * 68;
+          const height = 8 + (point.acs / max) * 56;
           return (
             <View key={point.id} style={{ flex: 1, alignItems: 'center', gap: 4, minWidth: 0 }}>
               <Text
@@ -49,16 +47,19 @@ export function TrendCard({ trend }: { trend: PerformanceTrend }) {
               >
                 {Math.round(point.acs)}
               </Text>
-              <View
-                style={{
-                  width: '100%',
-                  maxWidth: 24,
-                  height,
-                  borderRadius: 6,
-                  backgroundColor: color(point.result, C),
-                  opacity: point.result === 'UNKNOWN' ? 0.42 : 0.92,
-                }}
-              />
+              <View style={{ height: 64, width: '100%', justifyContent: 'flex-end' }}>
+                <View
+                  style={{
+                    width: '100%',
+                    maxWidth: 24,
+                    alignSelf: 'center',
+                    height,
+                    borderRadius: 6,
+                    backgroundColor: color(point.result, C),
+                    opacity: point.result === 'UNKNOWN' ? 0.42 : 0.92,
+                  }}
+                />
+              </View>
               <Text style={[S.small, { fontSize: 9, color: color(point.result, C) }]}>
                 {point.result === 'WIN'
                   ? 'W'
@@ -78,7 +79,7 @@ export function TrendCard({ trend }: { trend: PerformanceTrend }) {
           <Text style={S.h3}>{record}</Text>
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={[S.small, { fontSize: 10, letterSpacing: 0.6 }]}>AVG ACS</Text>
+          <Text style={[S.small, { fontSize: 10, letterSpacing: 0.6 }]}>AVG SCORE</Text>
           <Text style={S.h3}>{trend.averageAcs ?? '-'}</Text>
         </View>
         <View style={{ flex: 1 }}>

@@ -56,7 +56,7 @@ export function comparisonMetrics(
     ),
     metric('kd', 'K/D', you.kd, opponent.kd, 2),
     metric('kda', 'KDA', you.kda, opponent.kda, 2),
-    metric('acs', 'Average ACS', you.acs, opponent.acs, 0),
+    metric('acs', 'Average score', you.acs, opponent.acs, 0),
     metric('headshotPct', 'Headshot rate', you.headshotPct, opponent.headshotPct, 1, true),
   ];
 }

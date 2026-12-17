@@ -300,10 +300,6 @@ export function PremierPanel({
                 ))}
               </View>
             ) : null}
-            <Text style={[S.small, { fontSize: 11 }]}>
-              Premier data is read-only and comes from Riot for the signed-in account. Opponent
-              names are not exposed by this endpoint.
-            </Text>
           </View>
         )}
       </ScrollView>

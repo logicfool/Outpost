@@ -615,6 +615,18 @@ export function useApp() {
     },
     [settings],
   );
+  const setAccent = useCallback(
+    async (accent: import('../core/theme').AccentPreference) => {
+      const next = { ...settings, accent };
+      setSettings(next);
+      try {
+        await (await getRuntime()).repository.saveSettings(next);
+      } catch {
+        setMessage('The accent color could not be saved. Please retry.');
+      }
+    },
+    [settings],
+  );
   const ensureCatalog = useCallback(async () => {
     const account = activeRef.current;
     if (account?.demo) return;
@@ -1352,6 +1364,7 @@ export function useApp() {
     ensureCatalog,
     refreshCatalog,
     setTheme,
+    setAccent,
     setAutoChatHistory,
     setBackgroundChatHistory,
     setAutoplayVideos,

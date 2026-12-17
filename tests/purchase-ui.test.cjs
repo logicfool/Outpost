@@ -36,7 +36,10 @@ function fixture(options = {}) {
         : n === 'react-native'
           ? { View: 'View', Text: 'Text', Switch: 'Switch' }
           : n === './components'
-            ? { Button: (p) => React.createElement('Button', p) }
+            ? {
+              Button: (p) => React.createElement('Button', p),
+              Toggle: (p) => React.createElement('Switch', p),
+            }
             : n === './theme'
               ? {
                   useTheme: () => ({

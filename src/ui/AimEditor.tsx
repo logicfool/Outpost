@@ -17,7 +17,7 @@ import {
   valorantSensitivityFromCs2,
 } from '../core/aimTools';
 import { AppError } from '../core/validation';
-import { Button, Tabs } from './components';
+import { Button, Tabs, Toggle as BaseToggle } from './components';
 import { CrosshairPreview } from './CrosshairPreview';
 import { useTheme } from './theme';
 export const sensitivityText = (value?: Sensitivity) => ({
@@ -197,11 +197,11 @@ function Toggle({
   return (
     <View style={[S.between, { minHeight: 42, gap: 10 }]}>
       <Text style={[S.body, { flex: 1 }]}>{label}</Text>
-      <Switch
+      <BaseToggle
         accessibilityLabel={label}
         value={value}
         onValueChange={onChange}
-        trackColor={{ false: C.raised, true: C.mint }}
+        trackColor={{ false: C.raised, true: C.accent }}
       />
     </View>
   );

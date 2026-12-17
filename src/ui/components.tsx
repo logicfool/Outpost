@@ -5,6 +5,7 @@ import { Image } from './CachedImage';
 import { isUnloadedSection } from '../core/refreshPolicy';
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Switch,
   ActivityIndicator,
   Platform,
   Pressable,
@@ -803,6 +804,13 @@ export function InfoRow({ label, value }: { label: string; value: string }) {
       </Text>
     </View>
   );
+}
+
+const WebSwitch = Switch as unknown as React.ComponentType<
+  React.ComponentProps<typeof Switch> & { activeThumbColor?: string }
+>;
+export function Toggle(props: React.ComponentProps<typeof Switch>) {
+  return <WebSwitch thumbColor="#FFFFFF" activeThumbColor="#FFFFFF" {...props} />;
 }
 
 export function sheetPresentation() {

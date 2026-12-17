@@ -131,7 +131,7 @@ export function PerformanceCard({
         />
         <Stat label="K/D" value={ratio(performance.kd)} color={C.blue} />
         <Stat label="KDA" value={ratio(performance.kda)} />
-        <Stat label="AVG ACS" value={whole(performance.acs)} color={C.violet} />
+        <Stat label="AVG SCORE" value={whole(performance.acs)} color={C.violet} />
         <Stat
           label="AVG HS"
           value={performance.headshotPct === null ? '-' : `${Math.round(performance.headshotPct)}%`}
@@ -356,9 +356,6 @@ export function PerformanceCard({
           ) : null}
         </View>
       ) : null}
-      <Text style={[S.small, { fontSize: 10 }]}>
-        Calculated locally from downloaded match reports; unavailable fields are excluded.
-      </Text>
     </View>
   );
 }

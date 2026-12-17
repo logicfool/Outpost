@@ -158,7 +158,6 @@ try {
     assert.ok((await y('party-edit-members')) < (await y('party-queue-unrated')));
     assert.ok((await y('party-queue-unrated')) < (await y('party-access-open')));
     assert.ok((await y('party-access-open')) < (await y('party-code-input')));
-    await page.getByText(/Outpost never readies up, queues or invites on its own/).waitFor();
   });
   await check('only online friends outside a party are offered for invite', async () => {
     const friends = page.locator('[data-testid^="party-invite-friend-"]');

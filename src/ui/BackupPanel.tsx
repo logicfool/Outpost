@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, ScrollView, Switch, Text, View } from 'react-native';
+import { Platform, Modal, ScrollView, Switch, Text, View } from 'react-native';
 import type { AppModel } from '../state/useApp';
 import { backupCounts, decodeBackup, encodeBackup, type BackupFile } from '../core/backup';
 import { backupHash, saveBackupFile, selectBackupFile } from '../platform/backupFile';
 import { AppError, safeError } from '../core/validation';
-import { Button, ModalHeader, ModalPage } from './components';
+import { Button, ModalHeader, ModalPage, Toggle } from './components';
 import { useTheme } from './theme';
 export function BackupPanel({ model }: { model: AppModel }) {
   const { C, S } = useTheme();
@@ -89,6 +89,7 @@ export function BackupPanel({ model }: { model: AppModel }) {
       <Modal
         visible={open}
         animationType="slide"
+        transparent={Platform.OS === 'web'}
         onRequestClose={() => {
           if (!busy) {
             setOpen(false);
@@ -138,7 +139,7 @@ export function BackupPanel({ model }: { model: AppModel }) {
                 )}
                 <View style={S.between}>
                   <Text style={[S.body, { flex: 1 }]}>Restore app preferences</Text>
-                  <Switch
+                  <Toggle
                     accessibilityLabel="Restore app preferences"
                     value={restoreSettings}
                     onValueChange={setRestoreSettings}
@@ -175,7 +176,7 @@ export function BackupPanel({ model }: { model: AppModel }) {
                   </Text>
                   <View style={S.between}>
                     <Text style={[S.body, { flex: 1 }]}>Include full match reports</Text>
-                    <Switch
+                    <Toggle
                       accessibilityLabel="Include full match reports"
                       value={reports}
                       onValueChange={setReports}

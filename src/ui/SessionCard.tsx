@@ -54,7 +54,7 @@ export function SessionCard({ recap }: { recap?: SessionRecap }) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Metric value={record} label="W - L - D" />
         <Metric value={recap.kd === null ? `${recap.kills}.00` : recap.kd.toFixed(2)} label="K/D" />
-        <Metric value={recap.acs === null ? '-' : String(recap.acs)} label="AVG ACS" />
+        <Metric value={recap.acs === null ? '-' : String(recap.acs)} label="AVG SCORE" />
         <Metric value={recap.headshotPct === null ? '-' : `${recap.headshotPct}%`} label="AVG HS" />
         <Metric value={`${recap.kills}/${recap.deaths}/${recap.assists}`} label="K / D / A" />
         <Metric value={String(recap.games)} label="GAMES" />

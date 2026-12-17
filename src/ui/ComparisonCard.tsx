@@ -96,11 +96,9 @@ export function ComparisonCard({
               </View>
             );
           })}
-          <Text style={S.small}>
-            {loading
-              ? 'Downloading your recent reports for comparison…'
-              : 'You are the blue bar; this player is the violet bar. Latest unfiltered reports are compared; missing values are excluded.'}
-          </Text>
+          {loading ? (
+            <Text style={S.small}>Downloading your recent reports for comparison…</Text>
+          ) : null}
         </View>
       )}
     </View>

@@ -13,7 +13,15 @@ import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from './CachedImage';
 import { PlayerAvatar } from './PlayerAvatar';
-import { Button, Empty, ModalHeader, ModalPage, ProgressBar, SectionHeader } from './components';
+import {
+  Button,
+  Empty,
+  ModalHeader,
+  ModalPage,
+  ProgressBar,
+  SectionHeader,
+  Toggle,
+} from './components';
 import { Bone, SkeletonGroup } from './Skeleton';
 import { useTheme } from './theme';
 import { queueName } from '../core/normalize';
@@ -166,13 +174,13 @@ function SettingRow({
         <Text style={[S.h3, { fontSize: 14 }]}>{title}</Text>
         <Text style={[S.small, { fontSize: 11 }]}>{detail}</Text>
       </View>
-      <Switch
+      <Toggle
         testID={testID}
         accessibilityLabel={title}
         value={value}
         disabled={disabled}
         onValueChange={onChange}
-        trackColor={{ false: C.raised, true: C.mint }}
+        trackColor={{ false: C.raised, true: C.accent }}
         thumbColor="#FFFFFF"
         ios_backgroundColor={C.raised}
         {...({ activeThumbColor: '#FFFFFF' } as object)}
@@ -1136,11 +1144,6 @@ export function PartyPanel({
             {joinField}
           </>
         )}
-
-        <Text style={[S.small, { paddingHorizontal: 4, paddingTop: 4 }]}>
-          Party actions are sent to Riot only when you tap them. Outpost never readies up, queues or
-          invites on its own.
-        </Text>
       </ScrollView>
     </ModalPage>
   );

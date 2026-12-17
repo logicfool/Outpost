@@ -82,6 +82,7 @@ import { MAX_ACCOUNTS, XP_PER_LEVEL } from '../core/types';
 import { safeError } from '../core/validation';
 import { catalogItem, hydrateItem } from '../core/catalog';
 import { queueName, walletOverview } from '../core/normalize';
+import { ACCENT_ORDER, ACCENT_COLORS } from '../core/theme';
 import {
   Badge,
   Button,
@@ -103,6 +104,7 @@ import {
   Timer,
   WishButton,
   sheetPresentation,
+  Toggle,
 } from './components';
 import { rarityColor, useTheme, useThemedStyles, type Palette } from './theme';
 
@@ -1160,6 +1162,7 @@ export function CareerModal({
   visible,
   onClose,
   embedded = false,
+  own = false,
 }: {
   model?: AppModel;
   onNavigate?: Navigate;
@@ -1167,6 +1170,7 @@ export function CareerModal({
   visible: boolean;
   onClose(): void;
   embedded?: boolean;
+  own?: boolean;
 }) {
   const { C, S, isDark } = useTheme();
   const navInset = useNavInset();
@@ -1249,7 +1253,7 @@ export function CareerModal({
                 </View>
               </View>
             </View>
-            {model && ranked ? (
+            {model && ranked && own ? (
               <LeaderboardCard
                 model={model}
                 seasonId={latest.seasonId}
@@ -1337,6 +1341,7 @@ export function CareerModal({
     <Modal
       visible={visible}
       animationType="slide"
+      transparent={Platform.OS === 'web'}
       onRequestClose={onClose}
       {...sheetPresentation()}
     >
@@ -1612,7 +1617,7 @@ function PlayerRow({
           label="HS%"
           value={player.headshotPct === null ? null : `${Math.round(player.headshotPct)}%`}
         />
-        <MiniStat compact={compact} label="ACS" value={player.acs} color={C.blue} />
+        <MiniStat compact={compact} label="SCORE" value={player.acs} color={C.blue} />
         <MiniStat
           compact={compact}
           label="DPR"
@@ -1731,7 +1736,7 @@ export function MatchReport({
                   label="K/D/A"
                   value={`${detail.kills ?? '-'}/${detail.deaths ?? '-'}/${detail.assists ?? '-'}`}
                 />
-                <MiniStat label="ACS" value={detail.acs} color={C.blue} />
+                <MiniStat label="SCORE" value={detail.acs} color={C.blue} />
                 <MiniStat
                   label="HS%"
                   value={detail.headshotPct === null ? null : `${detail.headshotPct}%`}
@@ -1826,6 +1831,7 @@ export function MatchReport({
     <Modal
       visible={id !== null}
       animationType="slide"
+      transparent={Platform.OS === 'web'}
       onRequestClose={onClose}
       {...sheetPresentation()}
     >
@@ -1919,10 +1925,8 @@ export function MatchesScreen({ model, onNavigate }: Props) {
     [matches, details],
   );
   const rows = useMemo<ProfileRow[]>(() => {
-    const matchRows: ProfileRow[] = shown;
     const insightsRow: ProfileRow = { rowKind: 'insights' };
-    if (matchRows.length > 3) return [...matchRows.slice(0, 3), insightsRow, ...matchRows.slice(3)];
-    return [...matchRows, insightsRow];
+    return [...shown, insightsRow];
   }, [shown]);
   const insights = (
     <View style={{ gap: 16 }}>
@@ -2026,7 +2030,10 @@ export function MatchesScreen({ model, onNavigate }: Props) {
         <View style={{ gap: 16, paddingBottom: 16 }}>
           <Heading eyebrow="YOUR CAREER" title="Profile" />
           <ProfileBanner model={model} onNavigate={onNavigate} />
-          <RankOverview model={model} onOpen={() => rank && onNavigate({ type: 'career', rank })} />
+          <RankOverview
+            model={model}
+            onOpen={() => rank && onNavigate({ type: 'career', rank, own: true })}
+          />
           {model.snapshot?.profileIssue && (
             <Text style={[S.small, { color: C.gold }]}>{model.snapshot.profileIssue.message}</Text>
           )}
@@ -2116,7 +2123,41 @@ export function AccountScreen({ model, onLink }: Props) {
   const live = active.expiresAt > Date.now(),
     renewable = active.canReauth;
   const theme = model.settings.theme ?? 'navy';
+  const accent = model.settings.accent ?? 'red';
   const themeLabel = { system: 'System', navy: 'Navy', dark: 'Dark', light: 'Light' }[theme];
+  const accentRow = (
+    <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 10 }}>
+      <Text style={S.h3}>Accent</Text>
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        {ACCENT_ORDER.map((choice) => {
+          const colors = ACCENT_COLORS[choice];
+          const hex = isDark ? colors.dark : colors.light;
+          const selected = accent === choice;
+          return (
+            <Pressable
+              key={choice}
+              accessibilityRole="button"
+              accessibilityLabel={`Accent ${choice}${selected ? ' selected' : ''}`}
+              onPress={() => void model.setAccent(choice)}
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 17,
+                backgroundColor: hex,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderWidth: selected ? 3 : 0,
+                borderColor: selected ? C.ink : 'transparent',
+                opacity: selected ? 1 : 0.75,
+              }}
+            >
+              {selected ? <Feather name="check" size={16} color="#FFFFFF" /> : null}
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
   const chooseTheme = () => {
     const choices = [
       { label: 'System', value: 'system' as const },
@@ -2276,6 +2317,7 @@ export function AccountScreen({ model, onLink }: Props) {
               value={themeLabel}
               onPress={chooseTheme}
             />
+            {accentRow}
             <ListRow
               icon="monitor"
               title="Platform"
@@ -2297,6 +2339,7 @@ export function AccountScreen({ model, onLink }: Props) {
                 { id: 'system', label: 'System' },
               ]}
             />
+            {accentRow}
           </View>
         )}
         <SectionHeader title="Video" />
@@ -2493,12 +2536,12 @@ function Setting({
       disabled={disabled}
       last={last}
       trailing={
-        <Switch
+        <Toggle
           accessibilityLabel={title}
           value={value}
           disabled={disabled}
           onValueChange={onChange}
-          trackColor={{ false: C.raised, true: C.mint }}
+          trackColor={{ false: C.raised, true: C.accent }}
           thumbColor="#FFFFFF"
         />
       }
@@ -2672,7 +2715,13 @@ export function ItemModal({
   return embedded ? (
     content
   ) : (
-    <Modal visible={!!item} animationType="slide" onRequestClose={onClose} {...sheetPresentation()}>
+    <Modal
+      visible={!!item}
+      animationType="slide"
+      transparent={Platform.OS === 'web'}
+      onRequestClose={onClose}
+      {...sheetPresentation()}
+    >
       {content}
     </Modal>
   );

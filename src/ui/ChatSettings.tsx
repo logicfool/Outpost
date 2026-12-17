@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Text, View, Switch } from 'react-native';
 import type { AppModel } from '../state/useApp';
 import { safeError } from '../core/validation';
-import { Button } from './components';
+import { Button, Toggle } from './components';
 import { useTheme } from './theme';
 export function ChatSettings({ model, subject }: { model: AppModel; subject?: string }) {
   const { C, S } = useTheme();
@@ -64,11 +64,11 @@ export function ChatSettings({ model, subject }: { model: AppModel; subject?: st
           <Text style={S.h3}>Automatic chat history</Text>
           <Text style={S.small}>Sync the open conversation.</Text>
         </View>
-        <Switch
+        <Toggle
           accessibilityLabel="Automatic chat history"
           value={model.settings.autoChatHistory !== false}
           onValueChange={(v) => void model.setAutoChatHistory(v)}
-          trackColor={{ false: C.raised, true: C.mint }}
+          trackColor={{ false: C.raised, true: C.accent }}
           thumbColor="#FFFFFF"
         />
       </View>

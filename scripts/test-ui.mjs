@@ -174,6 +174,14 @@ try {
     await shot('other-player');
     await click('View career summary');
     await page.getByText('Career summary', { exact: true }).waitFor();
+    assert.equal(await page.getByTestId('leaderboard-card').count(), 0);
+    await shot('career');
+    await click('Close career summary');
+    await click('Back from player profile');
+    await click('Back from live match');
+  });
+  await check('competitive leaderboard pages and searches inside your own career summary', async () => {
+    await click('Open career and act summary');
     await page.getByTestId('leaderboard-card').waitFor();
     await page.getByText('AstraNova #1000', { exact: true }).waitFor();
     await click('Next');
@@ -185,14 +193,11 @@ try {
     await click('View AstraNova profile');
     await page.getByText('AstraNova', { exact: true }).first().waitFor();
     await click('Compare player with you');
-    await page.getByText('Average ACS', { exact: true }).waitFor();
+    await page.getByText('Average score', { exact: true }).waitFor();
     await page.getByText('Headshot rate', { exact: true }).waitFor();
     await click('Back from player profile');
     await page.getByText('Career summary', { exact: true }).waitFor();
-    await shot('career');
     await click('Close career summary');
-    await click('Back from player profile');
-    await click('Back from live match');
   });
   await check('match scoreboard links through to participant history and reports', async () => {
     await revealHistory();

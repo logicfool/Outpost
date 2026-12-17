@@ -56,7 +56,11 @@ export function RankComparisonColumns({
             justifyContent: 'center',
           }}
         >
-          <Feather name={col.fallbackIcon ?? 'award'} size={Math.round(iconSize * 0.46)} color={C.subtle} />
+          <Feather
+            name={col.fallbackIcon ?? 'award'}
+            size={Math.round(iconSize * 0.46)}
+            color={C.subtle}
+          />
         </View>
       )}
       <Text
@@ -85,7 +89,9 @@ export function RankComparisonColumns({
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
       {renderColumn(left)}
-      <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: C.border, marginVertical: 4 }} />
+      <View
+        style={{ width: 1, alignSelf: 'stretch', backgroundColor: C.border, marginVertical: 4 }}
+      />
       {renderColumn(right)}
     </View>
   );
@@ -153,7 +159,12 @@ export function RankComparisonCard({
             opacity: footerAction.disabled ? 0.5 : pressed ? 0.72 : 1,
           })}
         >
-          <Text style={[S.small, { fontWeight: '600', color: footerAction.disabled ? C.subtle : C.ink }]}>
+          <Text
+            style={[
+              S.small,
+              { fontWeight: '600', color: footerAction.disabled ? C.subtle : C.ink },
+            ]}
+          >
             {footerAction.label}
           </Text>
           <Feather name="chevron-right" size={16} color={C.subtle} />

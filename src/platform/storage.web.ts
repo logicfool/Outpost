@@ -1,13 +1,14 @@
 import type { Repository } from './storage.types';
 import type { Settings, Catalog } from '../core/types';
 import { DEFAULT_SETTINGS } from '../core/types';
-import { themePreference } from '../core/theme';
+import { themePreference, accentPreference } from '../core/theme';
 import { AppError } from '../core/validation';
 let settings: Settings = { ...DEFAULT_SETTINGS },
   catalog: Catalog | null = null;
 try {
   if (typeof localStorage !== 'undefined') {
     settings.theme = themePreference(localStorage.getItem('outpost.theme'));
+    settings.accent = accentPreference(localStorage.getItem('outpost.accent'));
     settings.autoChatHistory = localStorage.getItem('outpost.autoChatHistory') !== 'false';
     settings.autoplayVideos = localStorage.getItem('outpost.autoplayVideos') !== 'false';
     settings.videoSound = localStorage.getItem('outpost.videoSound') !== 'false';
@@ -49,10 +50,11 @@ const repository: Repository = {
   toggleWish: unavailable,
   settings: async () => settings,
   saveSettings: async (s) => {
-    settings = { ...s, theme: themePreference(s.theme) };
+    settings = { ...s, theme: themePreference(s.theme), accent: accentPreference(s.accent) };
     try {
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem('outpost.theme', settings.theme!);
+        localStorage.setItem('outpost.accent', settings.accent ?? 'red');
         localStorage.setItem('outpost.autoChatHistory', String(settings.autoChatHistory !== false));
         localStorage.setItem('outpost.autoplayVideos', String(settings.autoplayVideos !== false));
         localStorage.setItem('outpost.videoSound', String(settings.videoSound !== false));

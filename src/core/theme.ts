@@ -67,3 +67,21 @@ export function resolveTheme(preference: unknown, system?: string | null): Theme
   const p = themePreference(preference);
   return p === 'system' ? (system === 'light' ? 'light' : 'dark') : p;
 }
+
+export type AccentPreference = 'red' | 'orange' | 'green' | 'blue' | 'purple' | 'pink';
+export const ACCENT_ORDER: AccentPreference[] = ['red', 'orange', 'green', 'blue', 'purple', 'pink'];
+export const ACCENT_COLORS: Record<AccentPreference, { dark: string; light: string }> = {
+  red: { dark: '#DF3142', light: '#D70015' },
+  orange: { dark: '#FF9F0A', light: '#C93400' },
+  green: { dark: '#32D74B', light: '#248A3D' },
+  blue: { dark: '#64A9FF', light: '#007AFF' },
+  purple: { dark: '#BF5AF2', light: '#8944AB' },
+  pink: { dark: '#FF375F', light: '#D30F45' },
+};
+export function accentPreference(value: unknown): AccentPreference {
+  return ACCENT_ORDER.includes(value as AccentPreference) ? (value as AccentPreference) : 'red';
+}
+export function accentColor(mode: ThemeMode, preference: unknown): string {
+  const colors = ACCENT_COLORS[accentPreference(preference)];
+  return mode === 'light' ? colors.light : colors.dark;
+}

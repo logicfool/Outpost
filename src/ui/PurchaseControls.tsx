@@ -4,7 +4,7 @@ import type { AppModel } from '../state/useApp';
 import type { CatalogItem } from '../core/types';
 import type { PurchaseQuote, PurchaseRecord } from '../core/purchases';
 import { safeError, type AppError } from '../core/validation';
-import { Button } from './components';
+import { Button, Toggle } from './components';
 import { useTheme } from './theme';
 
 const pending = (record: PurchaseRecord) =>
@@ -214,7 +214,7 @@ export function PurchaseControls({
               : 'This quote expired. Review the offer again; nothing is spent by an expired confirmation.'}
           </Text>
           <View style={S.row}>
-            <Switch
+            <Toggle
               accessibilityLabel="I confirm this VP purchase"
               value={accepted}
               onValueChange={setAccepted}

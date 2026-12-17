@@ -28,7 +28,7 @@ import {
   sensitivityText,
   readSensitivity,
 } from './AimEditor';
-import { Badge, Button, Empty, ModalHeader, ModalPage, Tabs } from './components';
+import { Badge, Button, Empty, ModalHeader, ModalPage, Tabs, Toggle } from './components';
 import { Skeleton } from './Skeleton';
 import { useTheme } from './theme';
 export type AimTab = 'crosshairs' | 'sensitivity' | 'presets';
@@ -326,7 +326,7 @@ export function AimPanel({
             {!model.active?.demo && (
               <View style={S.between}>
                 <Text style={[S.body, { flex: 1 }]}>VALORANT is closed</Text>
-                <Switch
+                <Toggle
                   accessibilityLabel="VALORANT is closed"
                   value={closed}
                   onValueChange={setClosed}

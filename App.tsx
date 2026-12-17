@@ -191,7 +191,7 @@ function BoundaryFallback({
 function Main() {
   const model = useApp();
   return (
-    <ThemeProvider preference={model.settings.theme}>
+    <ThemeProvider preference={model.settings.theme} accent={model.settings.accent}>
       <SkeletonProvider>
         <Boundary model={model}>
           <AppContent model={model} />
