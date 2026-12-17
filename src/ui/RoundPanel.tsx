@@ -108,9 +108,10 @@ export function RoundPanel({
 
   useEffect(() => {
     if (!playing || !timedEvents.length) return;
+    const origin = Date.now(),
+      originClock = clockRef.current ?? startMs;
     const timer = setInterval(() => {
-      const base = clockRef.current ?? startMs;
-      const next = base + TICK_MS * speed;
+      const next = originClock + (Date.now() - origin) * speed;
       if (next >= endMs) {
         if (current < numbers.length - 1) {
           clockRef.current = undefined;

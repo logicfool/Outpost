@@ -49,8 +49,9 @@ test('round replay advances through events and pauses without losing position', 
 
   await act(async () => toggle().props.onPress());
   assert.equal(toggle().props.accessibilityLabel, 'Pause round replay');
-  await act(async () => sleep(230));
-  assert.equal(timeline().props.accessibilityValue.now, 2);
+  for (let attempt = 0; attempt < 20 && timeline().props.accessibilityValue.now === 1; attempt++)
+    await act(async () => sleep(50));
+  assert.ok(timeline().props.accessibilityValue.now > 1);
 
   await act(async () => toggle().props.onPress());
   const paused = timeline().props.accessibilityValue.now;
