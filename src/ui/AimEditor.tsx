@@ -5,11 +5,17 @@ import {
   CROSSHAIR_COLORS,
   colorHex,
   exportCrosshairCode,
+  scaleCrosshairResolution,
   type Crosshair,
   type CrosshairLayer,
   type CrosshairLines,
 } from '../core/crosshair';
 import type { Sensitivity } from '../core/aimTypes';
+import {
+  centimetersPer360,
+  sensitivityForCentimeters360,
+  valorantSensitivityFromCs2,
+} from '../core/aimTools';
 import { AppError } from '../core/validation';
 import { Button, Tabs } from './components';
 import { CrosshairPreview } from './CrosshairPreview';
@@ -65,6 +71,119 @@ export function SensitivityFields({
     </View>
   );
 }
+export function SensitivityConverter({
+  hipfire,
+  onUse,
+}: {
+  hipfire: string;
+  onUse(value: string): void;
+}) {
+  const { C, S } = useTheme(),
+    [dpi, setDpi] = useState('800'),
+    [targetCm, setTargetCm] = useState(''),
+    [cs2, setCs2] = useState('');
+  const number = (value: string) =>
+      /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(value) ? Number(value) : undefined,
+    dpiValue = number(dpi),
+    sensValue = number(hipfire),
+    targetValue = number(targetCm),
+    cs2Value = number(cs2),
+    currentCm =
+      dpiValue && sensValue
+        ? (() => {
+            try {
+              return centimetersPer360(sensValue, dpiValue);
+            } catch {
+              return undefined;
+            }
+          })()
+        : undefined,
+    targetSensitivity =
+      dpiValue && targetValue
+        ? (() => {
+            try {
+              return sensitivityForCentimeters360(targetValue, dpiValue);
+            } catch {
+              return undefined;
+            }
+          })()
+        : undefined,
+    cs2Sensitivity =
+      cs2Value !== undefined
+        ? (() => {
+            try {
+              return valorantSensitivityFromCs2(cs2Value);
+            } catch {
+              return undefined;
+            }
+          })()
+        : undefined;
+  return (
+    <View style={{ gap: 10, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 10 }}>
+      <Text style={S.h3}>Sensitivity converter</Text>
+      <View style={S.row}>
+        <Text style={[S.small, { flex: 1 }]}>Mouse DPI</Text>
+        <TextInput
+          accessibilityLabel="Converter mouse DPI"
+          keyboardType="decimal-pad"
+          value={dpi}
+          onChangeText={setDpi}
+          maxLength={6}
+          style={[S.input, { width: 100, minHeight: 42, textAlign: 'right' }]}
+          placeholder="800"
+          placeholderTextColor={C.subtle}
+        />
+      </View>
+      {currentCm !== undefined && (
+        <Text style={S.small} testID="current-cm360">
+          Current hipfire sensitivity is {currentCm} cm/360.
+        </Text>
+      )}
+      <View style={S.row}>
+        <TextInput
+          accessibilityLabel="Target centimeters per 360"
+          keyboardType="decimal-pad"
+          value={targetCm}
+          onChangeText={setTargetCm}
+          maxLength={7}
+          style={[S.input, { flex: 1, minHeight: 42 }]}
+          placeholder="Target cm/360"
+          placeholderTextColor={C.subtle}
+        />
+        <Button
+          title={targetSensitivity === undefined ? 'Convert distance' : `Use ${targetSensitivity}`}
+          label="Use converted sensitivity"
+          secondary
+          disabled={targetSensitivity === undefined}
+          onPress={() => targetSensitivity !== undefined && onUse(String(targetSensitivity))}
+        />
+      </View>
+      <View style={S.row}>
+        <TextInput
+          accessibilityLabel="CS2 sensitivity"
+          keyboardType="decimal-pad"
+          value={cs2}
+          onChangeText={setCs2}
+          maxLength={7}
+          style={[S.input, { flex: 1, minHeight: 42 }]}
+          placeholder="CS2 sensitivity"
+          placeholderTextColor={C.subtle}
+        />
+        <Button
+          title={cs2Sensitivity === undefined ? 'Convert CS2' : `Use ${cs2Sensitivity}`}
+          label="Use converted CS2 sensitivity"
+          secondary
+          disabled={cs2Sensitivity === undefined}
+          onPress={() => cs2Sensitivity !== undefined && onUse(String(cs2Sensitivity))}
+        />
+      </View>
+      <Text style={[S.small, { fontSize: 11 }]}>
+        Uses VALORANT&apos;s 0.07 yaw and CS2&apos;s 0.022 yaw. DPI is never read or changed.
+      </Text>
+    </View>
+  );
+}
+
 function Toggle({
   label,
   value,
@@ -305,7 +424,14 @@ export function CrosshairFields({
   const [mode, setMode] = useState<'primary' | 'ads' | 'sniper'>('primary'),
     [advanced, setAdvanced] = useState(false),
     [code, setCode] = useState(''),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    [convertOpen, setConvertOpen] = useState(false),
+    [sourceWidth, setSourceWidth] = useState('1920'),
+    [sourceHeight, setSourceHeight] = useState('1080'),
+    [targetWidth, setTargetWidth] = useState('2560'),
+    [targetHeight, setTargetHeight] = useState('1440'),
+    [scaledCode, setScaledCode] = useState(''),
+    [scaleSummary, setScaleSummary] = useState('');
   const l = mode === 'ads' ? profile.aDS : profile.primary;
   const change = (patch: Partial<CrosshairLayer>) =>
     onChange({
@@ -485,6 +611,83 @@ export function CrosshairFields({
               );
             }}
           />
+          <Button
+            title={convertOpen ? 'Hide resolution conversion' : 'Convert for resolution'}
+            label="Toggle crosshair resolution conversion"
+            secondary
+            icon="maximize-2"
+            onPress={() => setConvertOpen((value) => !value)}
+          />
+          {convertOpen && (
+            <View style={{ gap: 8 }}>
+              {(
+                [
+                  ['Source width', sourceWidth, setSourceWidth],
+                  ['Source height', sourceHeight, setSourceHeight],
+                  ['Target width', targetWidth, setTargetWidth],
+                  ['Target height', targetHeight, setTargetHeight],
+                ] as const
+              ).map(([label, value, setValue]) => (
+                <View key={label} style={S.between}>
+                  <Text style={S.small}>{label}</Text>
+                  <TextInput
+                    accessibilityLabel={label}
+                    keyboardType="number-pad"
+                    value={value}
+                    onChangeText={setValue}
+                    maxLength={5}
+                    style={[S.input, { width: 92, minHeight: 40, textAlign: 'right' }]}
+                    placeholderTextColor={C.subtle}
+                  />
+                </View>
+              ))}
+              <Button
+                title="Scale crosshair code"
+                secondary
+                onPress={() => {
+                  try {
+                    const numeric = (value: string) => Number(value),
+                      conversion = scaleCrosshairResolution(
+                        profile,
+                        { width: numeric(sourceWidth), height: numeric(sourceHeight) },
+                        { width: numeric(targetWidth), height: numeric(targetHeight) },
+                      );
+                    setScaledCode(exportCrosshairCode(conversion.profile));
+                    setScaleSummary(
+                      `Scale ×${Number(conversion.factor.toFixed(3))} · ${conversion.changed.length} dimensions changed${
+                        conversion.warning ? ` · ${conversion.warning}` : ''
+                      }`,
+                    );
+                    setError('');
+                  } catch (reason) {
+                    setScaledCode('');
+                    setScaleSummary('');
+                    setError(reason instanceof Error ? reason.message : 'Conversion failed.');
+                  }
+                }}
+              />
+              {scaleSummary && <Text style={S.small}>{scaleSummary}</Text>}
+              {scaledCode && (
+                <>
+                  <Text selectable testID="scaled-crosshair-code" style={S.small}>
+                    {scaledCode}
+                  </Text>
+                  <Button
+                    title="Share scaled code"
+                    secondary
+                    onPress={() => {
+                      void Share.share({ message: scaledCode, title: profile.profileName }).catch(
+                        () => setError('Select the scaled code above to copy it.'),
+                      );
+                    }}
+                  />
+                </>
+              )}
+              <Text style={[S.small, { fontSize: 11 }]}>
+                Height-based geometric conversion. VALORANT pixel rasterization can differ slightly.
+              </Text>
+            </View>
+          )}
         </View>
       )}
     </View>

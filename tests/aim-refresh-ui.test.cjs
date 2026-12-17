@@ -102,6 +102,7 @@ async function harness(t, platform) {
                     : n === './AimEditor'
                       ? {
                           SensitivityFields: (p) => React.createElement('Sensitivity', p),
+                          SensitivityConverter: (p) => React.createElement('Converter', p),
                           CrosshairFields: (p) => React.createElement('Crosshair', p),
                           sensitivityText: text,
                           readSensitivity: (v) =>

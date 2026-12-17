@@ -21,7 +21,13 @@ import {
 import { validateSensitivity } from '../core/aimSettings';
 import { safeError, AppError } from '../core/validation';
 import { CrosshairPreview } from './CrosshairPreview';
-import { CrosshairFields, SensitivityFields, sensitivityText, readSensitivity } from './AimEditor';
+import {
+  CrosshairFields,
+  SensitivityConverter,
+  SensitivityFields,
+  sensitivityText,
+  readSensitivity,
+} from './AimEditor';
 import { Badge, Button, Empty, ModalHeader, ModalPage, Tabs } from './components';
 import { Skeleton } from './Skeleton';
 import { useTheme } from './theme';
@@ -613,6 +619,14 @@ export function AimPanel({
                       editVersion.current++;
                       dirty.current = true;
                       setSensi(value);
+                    }}
+                  />
+                  <SensitivityConverter
+                    hipfire={sensi.hipfire}
+                    onUse={(hipfire) => {
+                      editVersion.current++;
+                      dirty.current = true;
+                      setSensi({ ...sensi, hipfire });
                     }}
                   />
                   {dirty.current && (

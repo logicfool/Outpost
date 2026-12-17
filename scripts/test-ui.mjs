@@ -357,6 +357,39 @@ try {
     await shot('map-intel');
     await click('Back from map intel');
   });
+  await check('crosshair resolution converter scales exported codes', async () => {
+    await tab('Collection');
+    await click('Crosshairs');
+    await page.getByRole('button', { name: 'Edit crosshair Precision', exact: true }).click();
+    await click('Export crosshair code');
+    await click('Toggle crosshair resolution conversion');
+    await click('Scale crosshair code');
+    const scaled = page.getByTestId('scaled-crosshair-code');
+    await scaled.waitFor();
+    assert.match((await scaled.textContent()) ?? '', /0l;5/);
+    await page.getByText(/Scale ×1\.333/).waitFor();
+    await shot('crosshair-resolution');
+    await click('Back from aim editor');
+    await click('Back from aim settings');
+  });
+  await check('sensitivity converter calculates cm360 and CS2 equivalents', async () => {
+    await tab('Collection');
+    await click('Sensitivity');
+    await page.getByTestId('current-cm360').waitFor();
+    assert.match((await page.getByTestId('current-cm360').textContent()) ?? '', /65\.31 cm\/360/);
+    await page.getByRole('textbox', { name: 'Target centimeters per 360', exact: true }).fill('50');
+    await page.getByRole('textbox', { name: 'CS2 sensitivity', exact: true }).fill('1');
+    await page.getByRole('button', { name: 'Use converted sensitivity', exact: true }).click();
+    assert.equal(
+      await page.getByRole('textbox', { name: 'Mouse sensitivity', exact: true }).inputValue(),
+      '0.326571',
+    );
+    await page
+      .getByRole('button', { name: 'Use converted CS2 sensitivity', exact: true })
+      .waitFor();
+    await shot('sensitivity-converter');
+    await click('Back from aim settings');
+  });
   await check('friends support presence filters, conversations and profile links', async () => {
     await tab('Friends');
     await click('Open chats');

@@ -347,6 +347,95 @@ export function exportCrosshairCode(input: Crosshair): string {
   pair('o', p.sniper.centerDotOpacity);
   return out.join(';');
 }
+
+export interface CrosshairResolution {
+  width: number;
+  height: number;
+}
+export interface CrosshairResolutionConversion {
+  profile: Crosshair;
+  factor: number;
+  changed: string[];
+  warning?: string;
+}
+function resolution(input: CrosshairResolution): CrosshairResolution {
+  if (
+    !Number.isFinite(input.width) ||
+    !Number.isFinite(input.height) ||
+    input.width < 320 ||
+    input.height < 320 ||
+    input.width > 16384 ||
+    input.height > 16384
+  )
+    throw new AppError('CROSSHAIR_RESOLUTION', 'Enter realistic source and target resolutions.');
+  return { width: Math.round(input.width), height: Math.round(input.height) };
+}
+/**
+ * Scales dimensional crosshair settings by screen height. This is a geometric
+ * approximation: VALORANT rasterization can still differ by a pixel.
+ */
+export function scaleCrosshairResolution(
+  input: Crosshair,
+  sourceInput: CrosshairResolution,
+  targetInput: CrosshairResolution,
+): CrosshairResolutionConversion {
+  const profile = validateCrosshair(input),
+    source = resolution(sourceInput),
+    target = resolution(targetInput),
+    factor = target.height / source.height,
+    changed: string[] = [];
+  const integer = (value: number, min: number, max: number) =>
+      Math.max(min, Math.min(max, Math.round(value * factor))),
+    decimal = (value: number, min: number, max: number) =>
+      Math.max(min, Math.min(max, Number((value * factor).toFixed(2))));
+  const lines = (value: CrosshairLines, label: string): CrosshairLines => {
+    const next = {
+      ...value,
+      lineThickness: integer(value.lineThickness, 0, 10),
+      lineLength: integer(value.lineLength, 0, 20),
+      lineLengthVertical: integer(value.lineLengthVertical, 0, 20),
+      lineOffset: integer(value.lineOffset, 0, 40),
+    };
+    if (!next.bAllowVertScaling) next.lineLengthVertical = next.lineLength;
+    for (const key of ['lineThickness', 'lineLength', 'lineLengthVertical', 'lineOffset'] as const)
+      if (next[key] !== value[key]) changed.push(`${label} ${key}`);
+    return next;
+  };
+  const layer = (value: CrosshairLayer, label: string): CrosshairLayer => {
+    const next = {
+      ...value,
+      outlineThickness: integer(value.outlineThickness, 0, 6),
+      centerDotSize: integer(value.centerDotSize, 0, 6),
+      innerLines: lines(value.innerLines, `${label} inner`),
+      outerLines: lines(value.outerLines, `${label} outer`),
+    };
+    if (next.outlineThickness !== value.outlineThickness) changed.push(`${label} outline`);
+    if (next.centerDotSize !== value.centerDotSize) changed.push(`${label} centre dot`);
+    return next;
+  };
+  const scaled: Crosshair = validateCrosshair({
+    ...profile,
+    primary: layer(profile.primary, 'primary'),
+    aDS: layer(profile.aDS, 'ADS'),
+    sniper: {
+      ...profile.sniper,
+      centerDotSize: decimal(profile.sniper.centerDotSize, 0, 6),
+    },
+  });
+  if (scaled.sniper.centerDotSize !== profile.sniper.centerDotSize) changed.push('sniper dot');
+  const sourceAspect = source.width / source.height,
+    targetAspect = target.width / target.height;
+  return {
+    profile: scaled,
+    factor: Number(factor.toFixed(6)),
+    changed,
+    warning:
+      Math.abs(sourceAspect - targetAspect) > 0.01
+        ? 'Aspect ratios differ; height scaling cannot preserve both width and height spacing.'
+        : undefined,
+  };
+}
+
 export interface CrosshairRect {
   x: number;
   y: number;
