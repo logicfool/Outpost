@@ -95,6 +95,7 @@ import {
   uuid,
 } from './validation';
 import { normalizeMapRatings } from './mapRatings';
+import { normalizePremierPlayer, normalizePremierRoster, type PremierOverview } from './premier';
 import {
   ITEM_TYPES,
   normalizeCollection,
@@ -376,6 +377,33 @@ export class RiotClient {
     );
     return normalizeMapRatings(result.data, player, season, catalog);
   }
+  async premierOverview(fresh = false): Promise<PremierOverview> {
+    const subject = this.session.account.puuid;
+    let rosterId: string | undefined;
+    try {
+      const player = await this.read(
+        `/premier/v2/players/${subject}`,
+        fresh ? 0 : 5 * 60000,
+        'GET',
+        undefined,
+        subject,
+      );
+      rosterId = normalizePremierPlayer(player.data, subject);
+    } catch (reason) {
+      if (safeError(reason).status !== 404) throw reason;
+    }
+    if (!rosterId) return { members: [], matches: [], tournaments: [] };
+    const roster = await this.read(
+      `/premier/v2/rosters/${rosterId}/publicInfo`,
+      fresh ? 0 : 5 * 60000,
+      'GET',
+      undefined,
+      subject,
+    );
+    const overview = normalizePremierRoster(roster.data);
+    return { ...overview, members: await this.resolveNames(overview.members) };
+  }
+
   private async resolveNames<T extends PlayerRef>(players: T[]): Promise<T[]> {
     const self = this.session.account;
     const ids = [

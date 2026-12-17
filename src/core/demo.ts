@@ -799,3 +799,85 @@ export function demoMatch(id: string, subject = DEMO_ID): MatchDetail {
     duels,
   };
 }
+
+export function demoPremier(subject = DEMO_ID): import('./premier').PremierOverview {
+  const now = Date.now(),
+    member = (
+      id: string,
+      name: string,
+      tag: string,
+      role: 'OWNER' | 'MEMBER',
+      offset: number,
+    ): import('./premier').PremierMember => ({
+      subject: id,
+      name,
+      tag,
+      role,
+      joinedAt: now - offset * 86400000,
+    });
+  return {
+    rosterId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    name: 'Outpost Five',
+    tag: 'OP5',
+    primaryColor: '#FF4655',
+    secondaryColor: '#38E8C6',
+    members: [
+      member(subject, 'Nightshift', 'DEMO', 'OWNER', 150),
+      member('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'Lumen', 'DEMO', 'MEMBER', 145),
+      member('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'VandalSage', 'DEMO', 'MEMBER', 120),
+      member('dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'Rotations', 'DEMO', 'MEMBER', 98),
+      member('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'SiteAnchor', 'DEMO', 'MEMBER', 77),
+    ],
+    season: {
+      id: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
+      enrolled: true,
+      conference: 'AP_SOUTH',
+      division: 7,
+      provisional: false,
+      points: 486,
+      wins: 5,
+      gamesPlayed: 7,
+      roundWins: 78,
+      roundsPlayed: 139,
+      crest: 'COMPETITOR',
+      plating: 'QUALIFIED',
+    },
+    matches: [
+      {
+        id: '11111111-1111-4111-8111-111111111111',
+        startedAt: now - 2 * 86400000,
+        outcome: 'win',
+        pointsBefore: 437,
+        pointsAfter: 486,
+        pointsEarned: 49,
+        opponentRosterId: '22222222-2222-4222-8222-222222222222',
+      },
+      {
+        id: '33333333-3333-4333-8333-333333333333',
+        startedAt: now - 9 * 86400000,
+        outcome: 'loss',
+        pointsBefore: 455,
+        pointsAfter: 437,
+        pointsEarned: -18,
+        opponentRosterId: '44444444-4444-4444-8444-444444444444',
+      },
+      {
+        id: '55555555-5555-4555-8555-555555555555',
+        startedAt: now - 16 * 86400000,
+        outcome: 'win',
+        pointsBefore: 409,
+        pointsAfter: 455,
+        pointsEarned: 46,
+        opponentRosterId: '66666666-6666-4666-8666-666666666666',
+      },
+    ],
+    tournaments: [
+      {
+        id: '77777777-7777-4777-8777-777777777777',
+        startedAt: now - 24 * 86400000,
+        placement: 3,
+        pointsEarned: 120,
+      },
+    ],
+  };
+}

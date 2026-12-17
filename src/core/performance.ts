@@ -50,6 +50,75 @@ export interface PerformanceSummary {
 const numeric = (value: number | null | undefined) =>
   typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 
+export interface PerformanceTrendPoint {
+  id: string;
+  result: 'WIN' | 'LOSS' | 'DRAW' | 'UNKNOWN';
+  map: string;
+  agent?: string;
+  startedAt: number;
+  acs: number;
+  kd?: number;
+  headshotPct?: number;
+}
+export interface PerformanceTrend {
+  points: PerformanceTrendPoint[];
+  averageAcs: number | null;
+  acsDelta: number | null;
+  wins: number;
+  losses: number;
+  draws: number;
+}
+/** Recent-match ACS series in chronological order; matches without detail combat data are excluded. */
+export function performanceTrend(
+  rows: readonly { summary: MatchSummary; detail?: MatchDetail }[],
+  subject: string,
+  limit = 10,
+): PerformanceTrend {
+  const points = [...rows]
+    .sort(
+      (a, b) =>
+        b.summary.startedAt - a.summary.startedAt || a.summary.id.localeCompare(b.summary.id),
+    )
+    .map((row): PerformanceTrendPoint | undefined => {
+      const detail = row.detail;
+      if (!detail || typeof detail.acs !== 'number' || !Number.isFinite(detail.acs)) return;
+      const me = detail.players?.find((player) => player.subject === subject),
+        kills = typeof me?.kills === 'number' ? me.kills : undefined,
+        deaths = typeof me?.deaths === 'number' ? me.deaths : undefined;
+      return {
+        id: row.summary.id,
+        result: detail.result ?? row.summary.preview?.result ?? 'UNKNOWN',
+        map: detail.map || row.summary.map,
+        agent: detail.agent ?? row.summary.preview?.agent,
+        startedAt: row.summary.startedAt,
+        acs: detail.acs,
+        kd: kills !== undefined && deaths !== undefined ? kills / Math.max(1, deaths) : undefined,
+        headshotPct:
+          typeof detail.headshotPct === 'number' && Number.isFinite(detail.headshotPct)
+            ? detail.headshotPct
+            : undefined,
+      };
+    })
+    .filter((point): point is PerformanceTrendPoint => !!point)
+    .slice(0, limit)
+    .reverse();
+  const average = (values: PerformanceTrendPoint[]) =>
+      values.length ? values.reduce((sum, point) => sum + point.acs, 0) / values.length : null,
+    averageAcs = average(points),
+    midpoint = Math.floor(points.length / 2),
+    first = average(points.slice(0, midpoint)),
+    second = average(points.slice(midpoint));
+  return {
+    points,
+    averageAcs: averageAcs === null ? null : Math.round(averageAcs),
+    acsDelta:
+      points.length >= 4 && first !== null && second !== null ? Math.round(second - first) : null,
+    wins: points.filter((point) => point.result === 'WIN').length,
+    losses: points.filter((point) => point.result === 'LOSS').length,
+    draws: points.filter((point) => point.result === 'DRAW').length,
+  };
+}
+
 /** Aggregates only data returned by Riot; unavailable match fields are excluded rather than zero-filled. */
 export function performanceSummary(
   rows: readonly { summary: MatchSummary; detail?: MatchDetail }[],

@@ -16,7 +16,7 @@ import { CollectionBrowser, EquippedPanel } from './CollectionHub';
 import { RoundPanel } from './RoundPanel';
 import { LiveEquipmentPanel } from './LiveEquipmentPanel';
 import { ownLiveProgress, progressLabel } from '../core/liveProgress';
-import { performanceSummary } from '../core/performance';
+import { performanceSummary, performanceTrend } from '../core/performance';
 import { invitablePresence } from '../core/party';
 import { BundlePanel } from './BundlePanel';
 import { ItemModal } from './screens';
@@ -26,9 +26,11 @@ import { ChatSettings } from './ChatSettings';
 import { PlayerAvatar } from './PlayerAvatar';
 import { PresetsPanel } from './PresetsPanel';
 import { PartyPanel } from './PartyPanel';
+import { PremierPanel } from './PremierPanel';
 import { PartyInviteButton, usePartyInviteActions } from './PartyInvite';
 import { ComparisonCard } from './ComparisonCard';
 import { PerformanceCard } from './PerformanceCard';
+import { TrendCard } from './TrendCard';
 import { RankHistoryPanel } from './RankHistoryPanel';
 import { RankedRewindPanel } from './RankedRewindPanel';
 import { AgentsPanel } from './AgentsPanel';
@@ -244,6 +246,14 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
       ),
     [shown, details, player.subject],
   );
+  const trend = useMemo(
+    () =>
+      performanceTrend(
+        shown.map((summary) => ({ summary, detail: details[summary.id] })),
+        player.subject,
+      ),
+    [shown, details, player.subject],
+  );
   const comparisonPerformance = useMemo(
     () =>
       performanceSummary(
@@ -393,6 +403,7 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
                       : undefined
                   }
                 />
+                <TrendCard trend={trend} />
                 {player.subject !== model.active?.puuid && (
                   <ComparisonCard model={model} opponent={comparisonPerformance} />
                 )}
@@ -517,6 +528,9 @@ export function ExplorerModal({
       {route?.type === 'rank-history' && <RankHistoryPanel model={model} onBack={onBack} />}
       {route?.type === 'ranked-rewind' && (
         <RankedRewindPanel model={model} onBack={onBack} onNavigate={onNavigate} />
+      )}
+      {route?.type === 'premier' && (
+        <PremierPanel model={model} onBack={onBack} onNavigate={onNavigate} />
       )}
       {route?.type === 'live' && (
         <LiveMatchPanel key={`${model.active?.puuid}:${currentMatch}`} {...props} view={liveView} />

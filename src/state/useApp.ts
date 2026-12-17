@@ -37,7 +37,14 @@ import type {
   Snapshot,
 } from '../core/types';
 import { DEFAULT_SETTINGS, EMPTY_CATALOG } from '../core/types';
-import { DEMO_ACCOUNT, demoLeaderboard, demoMapRatings, demoMatch, makeDemo } from '../core/demo';
+import {
+  DEMO_ACCOUNT,
+  demoLeaderboard,
+  demoMapRatings,
+  demoMatch,
+  demoPremier,
+  makeDemo,
+} from '../core/demo';
 import { AppError, safeError } from '../core/validation';
 import { getRuntime } from '../platform/runtime';
 import { configureBackground } from '../platform/background';
@@ -1316,6 +1323,16 @@ export function useApp() {
       rank?.currentSeason ? rank.seasonId : undefined,
     );
   }, []);
+  const premier = useCallback(async (fresh = false) => {
+    const account = activeRef.current;
+    if (!account) throw new AppError('NO_ACCOUNT', 'Select an account.');
+    if (account.demo) return demoPremier(account.puuid);
+    const stamp = epoch.current,
+      data = await (await (await getRuntime()).client(account.puuid)).premierOverview(fresh);
+    if (epoch.current !== stamp || activeRef.current?.puuid !== account.puuid)
+      throw new AppError('ACCOUNT_CHANGED', 'The selected account changed.');
+    return data;
+  }, []);
   return {
     ...social,
     ...actions,
@@ -1363,6 +1380,7 @@ export function useApp() {
     playerMatches,
     playerRank,
     mapRatings,
+    premier,
     refreshFriendPortrait,
     liveEquipment,
     selectAgent,

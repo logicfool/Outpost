@@ -35,11 +35,12 @@ import { playerLabel } from '../core/playerNames';
 import { PlayerCover } from './profileViews';
 import { RankComparisonCard } from './RankCard';
 import { groupRankedRewind, rewindEntryLabel } from '../core/rankedRewind';
-import { performanceSummary } from '../core/performance';
+import { performanceSummary, performanceTrend } from '../core/performance';
 import { battlePassPlan } from '../core/battlePassPlan';
 import { rankUpPlan } from '../core/rankUp';
 import { sessionRecap } from '../core/session';
 import { PerformanceCard } from './PerformanceCard';
+import { TrendCard } from './TrendCard';
 import { SessionCard } from './SessionCard';
 import { LeaderboardCard } from './LeaderboardCard';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -1927,6 +1928,14 @@ export function MatchesScreen({ model, onNavigate }: Props) {
       ),
     [shown, details, model.active?.puuid],
   );
+  const trend = useMemo(
+    () =>
+      performanceTrend(
+        shown.map((summary) => ({ summary, detail: details[summary.id] })),
+        model.active?.puuid ?? '',
+      ),
+    [shown, details, model.active?.puuid],
+  );
   const session = useMemo(
     () =>
       sessionRecap((matches ?? []).map((summary) => ({ summary, detail: details[summary.id] }))),
@@ -1974,6 +1983,7 @@ export function MatchesScreen({ model, onNavigate }: Props) {
                 : undefined
             }
           />
+          <TrendCard trend={trend} />
           {model.snapshot?.profileIssue && (
             <Text style={[S.small, { color: C.gold }]}>{model.snapshot.profileIssue.message}</Text>
           )}
@@ -1991,6 +2001,13 @@ export function MatchesScreen({ model, onNavigate }: Props) {
               subtitle={rewindEntryLabel(rewindDays)}
               label="Open ranked rewind"
               onPress={() => onNavigate({ type: 'ranked-rewind' })}
+            />
+            <ListRow
+              icon="shield"
+              title="Premier"
+              subtitle="Team, division, matches and tournaments"
+              label="Open Premier"
+              onPress={() => onNavigate({ type: 'premier' })}
             />
             <ListRow
               icon="users"

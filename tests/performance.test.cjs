@@ -1,7 +1,7 @@
 const test = require('node:test'),
   assert = require('node:assert/strict');
 const { ID, OTHER } = require('./helpers.cjs');
-const { performanceSummary } = require('../.test-build/performance.js');
+const { performanceSummary, performanceTrend } = require('../.test-build/performance.js');
 const { battlePassPlan } = require('../.test-build/battlePassPlan.js');
 const { rankUpPlan } = require('../.test-build/rankUp.js');
 
@@ -75,6 +75,34 @@ test('performance aggregates reported matches without treating unavailable value
   assert.equal(result.weapons.length, 1);
   assert.equal(result.weapons[0].kills, 2);
   assert.equal(result.maps[0].map, 'Ascent');
+});
+
+test('performance trend orders detailed matches oldest to newest and summarizes form', () => {
+  const detail = (id, result, acs, kills, deaths) => ({
+    id,
+    result,
+    map: 'Ascent',
+    agent: 'Jett',
+    acs,
+    headshotPct: 30,
+    players: [{ subject: ID, kills, deaths }],
+  });
+  const rows = [
+    { summary: summary('new', 400, { result: 'WIN' }), detail: detail('new', 'WIN', 280, 18, 10) },
+    { summary: summary('mid', 300, { result: 'LOSS' }), detail: detail('mid', 'LOSS', 180, 8, 12) },
+    { summary: summary('old', 200, { result: 'WIN' }), detail: detail('old', 'WIN', 240, 15, 9) },
+    { summary: summary('partial', 100, { result: 'WIN' }) },
+  ];
+  const trend = performanceTrend(rows, ID);
+  assert.deepEqual(
+    trend.points.map((point) => point.id),
+    ['old', 'mid', 'new'],
+  );
+  assert.equal(trend.averageAcs, 233);
+  assert.equal(trend.acsDelta, null);
+  assert.equal(trend.wins, 2);
+  assert.equal(trend.losses, 1);
+  assert.equal(trend.points[0].kd, 15 / 9);
 });
 
 test('empty performance has no invented rates or combat statistics', () => {

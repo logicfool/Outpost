@@ -69,11 +69,27 @@ const revealHistory = async () => {
       if (!String(error).includes('not attached to the DOM')) throw error;
     }
   };
-  const skeleton = area.locator('[data-testid^="match-skeleton-"]').first();
-  if (await skeleton.count()) await settledScroll(skeleton);
-  else {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const skeleton = area.locator('[data-testid^="match-skeleton-"]').first();
+    if (await skeleton.count()) {
+      await settledScroll(skeleton);
+      return;
+    }
     const artwork = area.locator('[data-testid^="match-artwork-skeleton-"]').first();
-    if (await artwork.count()) await settledScroll(artwork);
+    if (await artwork.count()) {
+      await settledScroll(artwork);
+      return;
+    }
+    if (
+      await area
+        .getByRole('button', { name: /^Open .+ match$/ })
+        .first()
+        .count()
+    )
+      return;
+    await page.mouse.move(195, 500);
+    await page.mouse.wheel(0, 620);
+    await page.waitForTimeout(180);
   }
 };
 const click = async (name) => {
@@ -110,6 +126,10 @@ try {
     await page.getByText('Current session', { exact: true }).waitFor();
     await page.getByText('+6 RR', { exact: true }).waitFor();
     await page.getByTestId('performance-card').waitFor();
+    await page.getByTestId('performance-trend-card').waitFor();
+    await page.getByText('Recent form', { exact: true }).waitFor();
+    await page.getByText('Old → New', { exact: true }).waitFor();
+    await shot('performance-trend');
     await click('Show full performance breakdown');
     await page.getByText('WEAPONS', { exact: true }).waitFor();
     await page.getByText('Full agent, map, and weapon breakdown', { exact: true }).waitFor();
@@ -389,6 +409,20 @@ try {
       .waitFor();
     await shot('sensitivity-converter');
     await click('Back from aim settings');
+  });
+  await check('premier hub exposes roster division matches and tournaments', async () => {
+    await tab('Profile');
+    await page.getByRole('button', { name: 'Open Premier', exact: true }).scrollIntoViewIfNeeded();
+    await click('Open Premier');
+    await page.getByTestId('premier-team-card').waitFor();
+    await page.getByText('Outpost Five', { exact: true }).waitFor();
+    await page.getByText('DIVISION 7', { exact: true }).waitFor();
+    await page.getByText('5W - 2L', { exact: true }).waitFor();
+    await page.getByText('SiteAnchor', { exact: true }).waitFor();
+    await page.getByText('+49', { exact: true }).waitFor();
+    await page.getByText('#3 placement', { exact: true }).scrollIntoViewIfNeeded();
+    await shot('premier');
+    await click('Back from Premier');
   });
   await check('friends support presence filters, conversations and profile links', async () => {
     await tab('Friends');
