@@ -64,7 +64,8 @@ const revealHistory = async () => {
   const area = (await dialog.count()) ? dialog.last() : page;
   const settledScroll = async (locator) => {
     try {
-      await locator.scrollIntoViewIfNeeded();
+      await locator.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+      await page.waitForTimeout(160);
     } catch (error) {
       if (!String(error).includes('not attached to the DOM')) throw error;
     }
@@ -356,6 +357,14 @@ try {
     await page.getByText('HEAD', { exact: true }).waitFor();
     await page.getByText('160', { exact: true }).waitFor();
     await shot('weapon-intel');
+    await click('Compare Vandal');
+    await page.getByRole('textbox', { name: 'Search weapons', exact: true }).fill('phantom');
+    await click('Compare Phantom');
+    await page.getByTestId('weapon-comparison').waitFor();
+    await page.getByText('CLOSE HEAD', { exact: true }).waitFor();
+    await page.getByText('WALL PEN', { exact: true }).first().waitFor();
+    await shot('weapon-comparison');
+    await click('Clear weapon comparison');
     await click('Back from weapon intel');
     await click('Agent intel');
     await page.getByText('Agent intel', { exact: true }).first().waitFor();
