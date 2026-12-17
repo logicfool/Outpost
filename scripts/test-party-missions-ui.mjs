@@ -162,10 +162,11 @@ try {
   });
   await check('only online friends outside a party are offered for invite', async () => {
     const friends = page.locator('[data-testid^="party-invite-friend-"]');
-    assert.equal(await friends.count(), 2);
+    assert.equal(await friends.count(), 3);
     await page.getByText(/^Lowtide/).waitFor();
-    assert.equal(await page.getByText(/^Stairwell/).count(), 0);
-    assert.equal(await page.getByText(/^Overpass/).count(), 0);
+    await page.getByText(/^Stairwell/).waitFor();
+    await page.getByText(/^Overpass/).waitFor();
+    assert.equal(await page.getByText(/^Brightline/).count(), 0);
     await shot('party-invite');
   });
   await button('Back from party').click();

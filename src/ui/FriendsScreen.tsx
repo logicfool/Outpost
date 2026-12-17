@@ -250,7 +250,7 @@ export function FriendsScreen({ model, onNavigate }: { model: AppModel; onNaviga
                   (model.chat.friendRequests ?? []).filter((r) => r.direction === 'incoming')
                     .length,
                 )}
-                label="Open friend requests"
+                label={`Friend requests (${(model.chat.friendRequests ?? []).filter((r) => r.direction === 'incoming').length})`}
                 onPress={() => onNavigate({ type: 'friend-requests' })}
                 last
               />

@@ -112,7 +112,7 @@ try {
       await button('Confirm send request').waitFor();
       await shot('add-friend-confirmation');
       await click('Confirm send request');
-      await page.getByText('Request sent', { exact: true }).waitFor();
+      await page.getByText('REQUEST SENT', { exact: true }).waitFor();
       await click('Back from player profile');
       await click('Back from live match');
     },

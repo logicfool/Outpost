@@ -1466,6 +1466,14 @@ export function MatchCard({
           ) : null}
         </View>
         <View style={styles.matchBody}>
+          {detail?.agentImage ? (
+            <Image
+              source={{ uri: detail.agentImage }}
+              contentFit="cover"
+              style={styles.matchAgent}
+              transition={0}
+            />
+          ) : null}
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text style={S.h2} numberOfLines={1}>
               {map}
@@ -2491,7 +2499,7 @@ function Setting({
           disabled={disabled}
           onValueChange={onChange}
           trackColor={{ false: C.raised, true: C.mint }}
-          thumbColor='#FFFFFF'
+          thumbColor="#FFFFFF"
         />
       }
     />
@@ -2799,6 +2807,12 @@ const makeStyles = (C: Palette) =>
       right: 8,
       flexDirection: 'row',
       alignItems: 'center',
+    },
+    matchAgent: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      backgroundColor: `${C.surface}B3`,
     },
     replayButton: {
       width: 34,

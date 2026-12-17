@@ -70,12 +70,12 @@ export function FriendActions({ model, player }: { model: AppModel; player: Play
               <Button
                 title={
                   active
-                    ? 'Waiting...'
+                    ? 'Waiting for Riot...'
                     : confirm === 'add'
-                      ? 'Send request'
+                      ? 'Confirm send request'
                       : confirm === 'accept'
-                        ? 'Accept'
-                        : 'Decline'
+                        ? 'Confirm accept request'
+                        : 'Confirm decline request'
                 }
                 disabled={active || !connected}
                 onPress={() => void perform()}
@@ -83,7 +83,7 @@ export function FriendActions({ model, player }: { model: AppModel; player: Play
             </View>
             <View style={{ flex: 1 }}>
               <Button
-                title="Cancel"
+                title="Cancel friend action"
                 secondary
                 disabled={active}
                 onPress={() => setConfirm(undefined)}
