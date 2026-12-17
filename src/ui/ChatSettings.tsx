@@ -68,7 +68,7 @@ export function ChatSettings({ model, subject }: { model: AppModel; subject?: st
           accessibilityLabel="Automatic chat history"
           value={model.settings.autoChatHistory !== false}
           onValueChange={(v) => void model.setAutoChatHistory(v)}
-          trackColor={{ false: C.border, true: C.accent }}
+          trackColor={{ false: C.raised, true: C.mint }}
           thumbColor="#FFFFFF"
         />
       </View>

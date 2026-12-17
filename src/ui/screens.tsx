@@ -2153,7 +2153,7 @@ export function AccountScreen({ model, onLink }: Props) {
   return (
     <>
       <Page model={model}>
-        <Heading eyebrow="SETTINGS" title="Account" />
+        <Heading eyebrow="SETTINGS" title="Settings" />
         <View style={S.card}>
           <View style={S.between}>
             <View style={{ flex: 1, gap: 2 }}>
@@ -2490,8 +2490,8 @@ function Setting({
           value={value}
           disabled={disabled}
           onValueChange={onChange}
-          trackColor={{ false: C.raised, true: C.accent }}
-          thumbColor={C.ink}
+          trackColor={{ false: C.raised, true: C.mint }}
+          thumbColor='#FFFFFF'
         />
       }
     />

@@ -17,7 +17,7 @@ export function HistoryBackgroundOption({ model }: { model: AppModel }) {
             disabled={model.syncingSavedHistory || model.historySyncStarting}
             value={model.settings.backgroundChatHistory !== false}
             onValueChange={(v) => void model.setBackgroundChatHistory(v)}
-            trackColor={{ false: C.border, true: C.accent }}
+            trackColor={{ false: C.raised, true: C.mint }}
             thumbColor="#FFFFFF"
           />
         </View>

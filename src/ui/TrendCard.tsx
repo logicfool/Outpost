@@ -20,7 +20,9 @@ export function TrendCard({ trend }: { trend: PerformanceTrend }) {
       <View style={S.between}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={S.h2}>Recent form</Text>
-          <Text style={S.small}>ACS trend across the latest {trend.points.length} matches</Text>
+          <Text style={S.small} numberOfLines={1}>
+            ACS trend across the latest {trend.points.length} matches
+          </Text>
         </View>
         <Text style={[S.h2, { color: delta !== null && delta < 0 ? C.accent : C.mint }]}>
           {delta === null ? `${trend.averageAcs ?? '-'} ACS` : `${delta >= 0 ? '+' : ''}${delta}`}

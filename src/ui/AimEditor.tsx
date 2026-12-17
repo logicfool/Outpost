@@ -201,7 +201,7 @@ function Toggle({
         accessibilityLabel={label}
         value={value}
         onValueChange={onChange}
-        trackColor={{ true: C.accent, false: C.raised }}
+        trackColor={{ false: C.raised, true: C.mint }}
       />
     </View>
   );

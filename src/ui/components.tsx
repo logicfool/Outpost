@@ -249,7 +249,10 @@ export function Tabs<T extends string>({
         onPress={() => onChange(item.id)}
         style={[styles.tab, wrap && styles.wrapTab, selected && styles.tabSelected]}
       >
-        <Text numberOfLines={1} style={[styles.tabText, selected && styles.tabTextSelected]}>
+        <Text
+          numberOfLines={1}
+          style={[styles.tabText, wrap && styles.wrapTabText, selected && styles.tabTextSelected]}
+        >
           {item.label}
         </Text>
       </Pressable>
@@ -901,7 +904,8 @@ const makeStyles = (C: Palette) =>
       backgroundColor: C.surface,
     },
     tabSelected: { backgroundColor: `${C.accent}2E` },
-    tabText: { fontSize: 12, color: C.muted, fontWeight: '600' },
+    tabText: { fontSize: 13, color: C.muted, fontWeight: '600' },
+    wrapTabText: { fontSize: 11 },
     tabTextSelected: { color: C.accent },
     offer: { borderRadius: 18, borderWidth: 1, overflow: 'hidden', backgroundColor: C.surface },
     offerInner: { padding: 12, gap: 8 },
