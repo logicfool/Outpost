@@ -138,145 +138,150 @@ export function PerformanceCard({
         />
         <Stat label="W - L - D" value={record || '-'} color={C.gold} />
       </View>
-      {performance.medals.mvps ||
-      performance.medals.topFrags ||
-      performance.medals.aces ||
-      performance.medals.firstBloods ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
-          {(
-            [
-              ['MVP', performance.medals.mvps, 'award'],
-              ['Top frag', performance.medals.topFrags, 'target'],
-              ['Ace', performance.medals.aces, 'zap'],
-              ['First blood', performance.medals.firstBloods, 'crosshair'],
-            ] as const
-          )
-            .filter(([, count]) => count > 0)
-            .map(([label, count, icon]) => (
-              <View
-                key={label}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 5,
-                  paddingHorizontal: 9,
-                  paddingVertical: 7,
-                  borderRadius: 999,
-                  backgroundColor: `${C.gold}18`,
-                  borderWidth: 1,
-                  borderColor: `${C.gold}38`,
-                }}
-              >
-                <Feather name={icon} size={12} color={C.gold} />
-                <Text style={[digits, { color: C.ink, fontSize: 11, fontWeight: '700' }]}>
-                  {count} {label}
-                  {count === 1 ? '' : 's'}
-                </Text>
+      {expanded ? (
+        <>
+          {performance.medals.mvps ||
+          performance.medals.topFrags ||
+          performance.medals.aces ||
+          performance.medals.firstBloods ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
+              {(
+                [
+                  ['MVP', performance.medals.mvps, 'award'],
+                  ['Top frag', performance.medals.topFrags, 'target'],
+                  ['Ace', performance.medals.aces, 'zap'],
+                  ['First blood', performance.medals.firstBloods, 'crosshair'],
+                ] as const
+              )
+                .filter(([, count]) => count > 0)
+                .map(([label, count, icon]) => (
+                  <View
+                    key={label}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 5,
+                      paddingHorizontal: 9,
+                      paddingVertical: 7,
+                      borderRadius: 999,
+                      backgroundColor: `${C.gold}18`,
+                      borderWidth: 1,
+                      borderColor: `${C.gold}38`,
+                    }}
+                  >
+                    <Feather name={icon} size={12} color={C.gold} />
+                    <Text style={[digits, { color: C.ink, fontSize: 11, fontWeight: '700' }]}>
+                      {count} {label}
+                      {count === 1 ? '' : 's'}
+                    </Text>
+                  </View>
+                ))}
+            </View>
+          ) : null}
+          {performance.maps.length ? (
+            <View style={{ gap: 8 }}>
+              <Text style={[S.small, { fontSize: 10, letterSpacing: 0.7 }]}>TOP MAPS</Text>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {performance.maps.slice(0, 3).map((map) => (
+                  <View
+                    key={map.map}
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      overflow: 'hidden',
+                      borderRadius: 12,
+                      backgroundColor: `${C.raised}66`,
+                    }}
+                  >
+                    {map.image ? (
+                      <Image
+                        source={{ uri: map.image }}
+                        contentFit="cover"
+                        style={{ width: '100%', height: 44 }}
+                        transition={0}
+                      />
+                    ) : (
+                      <View style={{ height: 44 }} />
+                    )}
+                    <View style={{ padding: 7, gap: 2 }}>
+                      <Text numberOfLines={1} style={[S.small, { fontSize: 10, color: C.ink }]}>
+                        {map.map}
+                      </Text>
+                      <Text style={[digits, S.small, { fontSize: 9 }]}>
+                        {map.games}g · {map.games ? Math.round((map.wins * 100) / map.games) : 0}% ·{' '}
+                        {(map.kills / Math.max(1, map.deaths)).toFixed(2)} K/D
+                      </Text>
+                    </View>
+                  </View>
+                ))}
               </View>
-            ))}
-        </View>
-      ) : null}
-      {performance.maps.length ? (
-        <View style={{ gap: 8 }}>
-          <Text style={[S.small, { fontSize: 10, letterSpacing: 0.7 }]}>TOP MAPS</Text>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {performance.maps.slice(0, 3).map((map) => (
-              <View
-                key={map.map}
-                style={{
-                  flex: 1,
-                  minWidth: 0,
-                  overflow: 'hidden',
-                  borderRadius: 12,
-                  backgroundColor: `${C.raised}66`,
-                }}
-              >
-                {map.image ? (
-                  <Image
-                    source={{ uri: map.image }}
-                    contentFit="cover"
-                    style={{ width: '100%', height: 44 }}
-                    transition={0}
-                  />
-                ) : (
-                  <View style={{ height: 44 }} />
-                )}
-                <View style={{ padding: 7, gap: 2 }}>
-                  <Text numberOfLines={1} style={[S.small, { fontSize: 10, color: C.ink }]}>
-                    {map.map}
+            </View>
+          ) : null}
+          {performance.agents.length ? (
+            <View style={{ gap: 8 }}>
+              <Text style={[S.small, { fontSize: 10, letterSpacing: 0.7 }]}>TOP AGENTS</Text>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {performance.agents.slice(0, 4).map((agent) => (
+                  <View
+                    key={agent.agent}
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      alignItems: 'center',
+                      gap: 4,
+                      paddingVertical: 8,
+                      borderRadius: 12,
+                      backgroundColor: `${C.raised}66`,
+                    }}
+                  >
+                    {agent.image ? (
+                      <Image
+                        source={{ uri: agent.image }}
+                        contentFit="contain"
+                        style={{ width: 31, height: 31 }}
+                        transition={0}
+                      />
+                    ) : (
+                      <View style={{ width: 31, height: 31 }} />
+                    )}
+                    <Text numberOfLines={1} style={[S.small, { fontSize: 10, color: C.ink }]}>
+                      {agent.agent}
+                    </Text>
+                    <Text style={[digits, S.small, { fontSize: 9 }]}>
+                      {agent.games}g ·{' '}
+                      {agent.games ? Math.round((agent.wins * 100) / agent.games) : 0}%
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          ) : null}
+          {performance.weapons.length ? (
+            <View style={{ gap: 7 }}>
+              <Text style={[S.small, { fontSize: 10, letterSpacing: 0.7 }]}>KILLING BLOWS</Text>
+              {performance.weapons.slice(0, 3).map((weapon, index) => (
+                <View key={weapon.id} style={[S.row, { gap: 9 }]}>
+                  {weapon.image ? (
+                    <Image
+                      source={{ uri: weapon.image }}
+                      contentFit="contain"
+                      style={{ width: 42, height: 19 }}
+                      transition={0}
+                    />
+                  ) : (
+                    <View style={{ width: 42, height: 19 }} />
+                  )}
+                  <Text numberOfLines={1} style={[S.body, { flex: 1, color: C.ink }]}>
+                    {weapon.name}
                   </Text>
-                  <Text style={[digits, S.small, { fontSize: 9 }]}>
-                    {map.games}g · {map.games ? Math.round((map.wins * 100) / map.games) : 0}% ·{' '}
-                    {(map.kills / Math.max(1, map.deaths)).toFixed(2)} K/D
+                  <Text style={[digits, S.small, { color: index === 0 ? C.accent : C.muted }]}>
+                    {weapon.kills} kills
                   </Text>
                 </View>
-              </View>
-            ))}
-          </View>
-        </View>
-      ) : null}
-      {performance.agents.length ? (
-        <View style={{ gap: 8 }}>
-          <Text style={[S.small, { fontSize: 10, letterSpacing: 0.7 }]}>TOP AGENTS</Text>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {performance.agents.slice(0, 4).map((agent) => (
-              <View
-                key={agent.agent}
-                style={{
-                  flex: 1,
-                  minWidth: 0,
-                  alignItems: 'center',
-                  gap: 4,
-                  paddingVertical: 8,
-                  borderRadius: 12,
-                  backgroundColor: `${C.raised}66`,
-                }}
-              >
-                {agent.image ? (
-                  <Image
-                    source={{ uri: agent.image }}
-                    contentFit="contain"
-                    style={{ width: 31, height: 31 }}
-                    transition={0}
-                  />
-                ) : (
-                  <View style={{ width: 31, height: 31 }} />
-                )}
-                <Text numberOfLines={1} style={[S.small, { fontSize: 10, color: C.ink }]}>
-                  {agent.agent}
-                </Text>
-                <Text style={[digits, S.small, { fontSize: 9 }]}>
-                  {agent.games}g · {agent.games ? Math.round((agent.wins * 100) / agent.games) : 0}%
-                </Text>
-              </View>
-            ))}
-          </View>
-        </View>
-      ) : null}
-      {performance.weapons.length ? (
-        <View style={{ gap: 7 }}>
-          <Text style={[S.small, { fontSize: 10, letterSpacing: 0.7 }]}>KILLING BLOWS</Text>
-          {performance.weapons.slice(0, 3).map((weapon, index) => (
-            <View key={weapon.id} style={[S.row, { gap: 9 }]}>
-              {weapon.image ? (
-                <Image
-                  source={{ uri: weapon.image }}
-                  contentFit="contain"
-                  style={{ width: 42, height: 19 }}
-                  transition={0}
-                />
-              ) : (
-                <View style={{ width: 42, height: 19 }} />
-              )}
-              <Text numberOfLines={1} style={[S.body, { flex: 1, color: C.ink }]}>
-                {weapon.name}
-              </Text>
-              <Text style={[digits, S.small, { color: index === 0 ? C.accent : C.muted }]}>
-                {weapon.kills} kills
-              </Text>
+              ))}
             </View>
-          ))}
-        </View>
+          ) : null}
+        </>
       ) : null}
       <Pressable
         accessibilityRole="button"

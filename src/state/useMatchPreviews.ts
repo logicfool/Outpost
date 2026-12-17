@@ -134,11 +134,21 @@ export function useMatchPreviews(model: AppModel, subject?: string) {
     minimumViewTime: 200,
   }).current;
   const onViewableItemsChanged = useCallback(
-    ({ viewableItems }: { viewableItems: { item: MatchSummary; isViewable: boolean }[] }) => {
+    ({
+      viewableItems,
+    }: {
+      viewableItems: {
+        item: { id?: string; preview?: unknown; previewComplete?: boolean };
+        isViewable: boolean;
+      }[];
+    }) => {
       wanted.current = viewableItems
-        .filter((v) => v.isViewable && (!v.item.preview || v.item.previewComplete === false))
+        .filter(
+          (v) =>
+            v.isViewable && v.item?.id && (!v.item.preview || v.item.previewComplete === false),
+        )
         .slice(0, 6)
-        .map((v) => v.item.id);
+        .map((v) => v.item.id as string);
       void pump.current();
     },
     [],

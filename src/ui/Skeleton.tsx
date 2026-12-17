@@ -148,7 +148,7 @@ export function Bone({
     <View style={[{ width, height, borderRadius: radius, backgroundColor: C.border }, style]} />
   );
 }
-export const MATCH_ROW_MIN_HEIGHT = 94;
+export const MATCH_ROW_MIN_HEIGHT = 136;
 export type SkeletonKind =
   | 'row'
   | 'match'

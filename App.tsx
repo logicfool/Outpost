@@ -339,10 +339,6 @@ function AppContent({ model }: { model: AppModel }) {
           ) : (
             <>
               <View style={styles.header}>
-                <View style={[S.row, { gap: 10 }]}>
-                  <Image source={LOGO} style={styles.headerLogo} />
-                  {!narrow && <Text style={styles.wordmark}>OUTPOST</Text>}
-                </View>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Switch account"
@@ -451,7 +447,7 @@ function AppContent({ model }: { model: AppModel }) {
                           style={[
                             styles.navLabel,
                             narrow && { fontSize: 9 },
-                            selected && { color: C.ink, fontWeight: '700' },
+                            selected && { color: C.accent, fontWeight: '700' },
                           ]}
                         >
                           {nav.id === 'progress' ? 'Pass' : nav.label}
@@ -565,10 +561,11 @@ const makeStyles = (C: Palette) =>
     header: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'space-between',
+      justifyContent: 'flex-end',
       paddingHorizontal: 18,
-      paddingTop: 8,
-      paddingBottom: 10,
+      paddingTop: 4,
+      paddingBottom: 6,
+      minHeight: 42,
     },
     wordmark: { color: C.ink, fontSize: 14, letterSpacing: 3, fontWeight: '800' },
     logo: { width: 40, height: 40, borderRadius: 11 },
@@ -577,11 +574,8 @@ const makeStyles = (C: Palette) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 7,
-      backgroundColor: C.surface,
-      borderWidth: 1,
-      borderColor: C.border,
-      paddingHorizontal: 12,
-      paddingVertical: 7,
+      paddingHorizontal: 4,
+      paddingVertical: 6,
       borderRadius: 999,
     },
     statusDot: { width: 7, height: 7, borderRadius: 4 },
@@ -601,20 +595,20 @@ const makeStyles = (C: Palette) =>
     },
     nav: {
       position: 'absolute',
-      left: 10,
-      right: 10,
+      left: 16,
+      right: 16,
       flexDirection: 'row',
       backgroundColor: `${C.surface}F2`,
       borderWidth: 0,
       borderColor: 'transparent',
       borderRadius: 28,
-      paddingHorizontal: 4,
-      paddingVertical: 7,
+      paddingHorizontal: 5,
+      paddingVertical: 6,
       shadowColor: '#000',
-      shadowOpacity: 0.12,
-      shadowOffset: { width: 0, height: 3 },
-      shadowRadius: 12,
-      elevation: 5,
+      shadowOpacity: 0.22,
+      shadowOffset: { width: 0, height: 6 },
+      shadowRadius: 18,
+      elevation: 6,
       zIndex: 20,
     },
     navItem: { flex: 1, alignItems: 'center', gap: 4, minHeight: 48, justifyContent: 'center' },
@@ -626,7 +620,7 @@ const makeStyles = (C: Palette) =>
       right: 2,
       bottom: 0,
       borderRadius: 20,
-      backgroundColor: `${C.accent}16`,
+      backgroundColor: C.raised,
     },
     navLens: { top: 1, bottom: 1, borderRadius: 22, backgroundColor: `${C.ink}14` },
     welcome: { flexGrow: 1, padding: 22, paddingBottom: 36, gap: 26 },

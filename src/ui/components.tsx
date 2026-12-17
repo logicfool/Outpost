@@ -33,9 +33,9 @@ type IconName = React.ComponentProps<typeof Feather>['name'];
 export function ListGroup({ label, children }: { label?: string; children: React.ReactNode }) {
   const { C, S } = useTheme();
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 7 }}>
       {label ? (
-        <Text style={[S.small, { paddingHorizontal: 4, fontSize: 11, letterSpacing: 0.7 }]}>
+        <Text style={[S.small, { paddingHorizontal: 16, fontSize: 12, letterSpacing: 0.4 }]}>
           {label.toUpperCase()}
         </Text>
       ) : null}
@@ -44,8 +44,6 @@ export function ListGroup({ label, children }: { label?: string; children: React
           overflow: 'hidden',
           borderRadius: 18,
           backgroundColor: C.surface,
-          borderWidth: 1,
-          borderColor: C.border,
         }}
       >
         {children}
@@ -84,15 +82,13 @@ export function ListRow({
       {icon ? (
         <View
           style={{
-            width: 30,
-            height: 30,
-            borderRadius: 8,
+            width: 24,
+            height: 28,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: C.raised,
           }}
         >
-          <Feather name={icon} size={16} color={C.accent} />
+          <Feather name={icon} size={18} color={C.accent} />
         </View>
       ) : null}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
@@ -127,12 +123,12 @@ export function ListRow({
     </>
   );
   const style = {
-    minHeight: 56,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
+    minHeight: 54,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    gap: 11,
+    gap: 12,
     borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth,
     borderBottomColor: C.border,
     opacity: disabled ? 0.5 : 1,
@@ -766,8 +762,6 @@ export function SearchInput({
         alignItems: 'center',
         gap: 8,
         backgroundColor: C.surface,
-        borderWidth: 1,
-        borderColor: C.border,
         borderRadius: 14,
         paddingHorizontal: 12,
       }}
@@ -866,7 +860,7 @@ const makeStyles = (C: Palette) =>
   StyleSheet.create({
     button: {
       minHeight: 50,
-      borderRadius: 14,
+      borderRadius: 15,
       paddingHorizontal: 18,
       paddingVertical: 12,
       alignItems: 'center',
@@ -874,7 +868,7 @@ const makeStyles = (C: Palette) =>
       flexDirection: 'row',
       gap: 8,
     },
-    buttonSecondary: { backgroundColor: C.raised, borderWidth: 1, borderColor: C.border },
+    buttonSecondary: { backgroundColor: C.raised },
     buttonText: { fontSize: 15, fontWeight: '600', flexShrink: 1, textAlign: 'center' },
     iconButton: {
       width: 40,
@@ -896,20 +890,18 @@ const makeStyles = (C: Palette) =>
     dot: { width: 6, height: 6, borderRadius: 3 },
     badgeText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6 },
     tabs: { gap: 8, paddingRight: 4 },
-    tabsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    wrapTab: { flexGrow: 1, flexBasis: '30%', paddingHorizontal: 8, alignItems: 'center' },
+    tabsWrap: { flexDirection: 'row', gap: 8 },
+    wrapTab: { flex: 1, flexBasis: 0, paddingHorizontal: 2, alignItems: 'center' },
     tab: {
-      minHeight: 40,
+      minHeight: 38,
       paddingVertical: 8,
-      paddingHorizontal: 14,
-      borderRadius: 18,
+      paddingHorizontal: 16,
+      borderRadius: 19,
       justifyContent: 'center',
       backgroundColor: C.surface,
-      borderWidth: 1,
-      borderColor: C.border,
     },
-    tabSelected: { backgroundColor: `${C.accent}22`, borderColor: `${C.accent}66` },
-    tabText: { fontSize: 13, color: C.muted, fontWeight: '600' },
+    tabSelected: { backgroundColor: `${C.accent}2E` },
+    tabText: { fontSize: 12, color: C.muted, fontWeight: '600' },
     tabTextSelected: { color: C.accent },
     offer: { borderRadius: 18, borderWidth: 1, overflow: 'hidden', backgroundColor: C.surface },
     offerInner: { padding: 12, gap: 8 },
@@ -928,10 +920,8 @@ const makeStyles = (C: Palette) =>
       paddingHorizontal: 22,
       alignItems: 'center',
       gap: 10,
-      borderRadius: 18,
+      borderRadius: 20,
       backgroundColor: C.surface,
-      borderWidth: 1,
-      borderColor: C.border,
     },
     emptyIcon: {
       width: 48,
@@ -949,7 +939,7 @@ const makeStyles = (C: Palette) =>
       gap: 12,
       paddingHorizontal: 16,
       paddingVertical: 12,
-      borderBottomWidth: 1,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: C.border,
     },
   });

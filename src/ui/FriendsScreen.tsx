@@ -1,15 +1,7 @@
 import { ChatConnectionNotice } from './ChatConnectionNotice';
 import { useFriendPortraits } from '../state/useFriendPortraits';
 import { useNavInset } from './NavInsets';
-import React, {
-  memo,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useDeferredValue,
-} from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useState, useDeferredValue } from 'react';
 import { Animated, Platform, View, Text, Pressable, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import type { AppModel } from '../state/useApp';
@@ -22,7 +14,7 @@ import { invitablePresence } from '../core/party';
 import { playerLabel } from '../core/playerNames';
 import { Image } from './CachedImage';
 import { PlayerAvatar } from './PlayerAvatar';
-import { Button, SearchInput } from './components';
+import { ListGroup, ListRow, SearchInput } from './components';
 import {
   PartyInviteButton,
   usePartyInviteActions,
@@ -40,6 +32,8 @@ const FriendRow = memo(function FriendRow({
   onOpen,
   onChat,
   now,
+  first,
+  last,
 }: {
   now: number;
   friend: Friend;
@@ -49,6 +43,8 @@ const FriendRow = memo(function FriendRow({
   invites: PartyInviteController;
   onOpen(friend: Friend): void;
   onChat(subject: string): void;
+  first: boolean;
+  last: boolean;
 }) {
   const { C, S } = useTheme(),
     styles = useThemedStyles(makeStyles);
@@ -61,7 +57,7 @@ const FriendRow = memo(function FriendRow({
         ? 'away'
         : 'online';
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, styles.cell, first && styles.cellFirst, last && styles.cellLast]}>
       <Pressable
         style={styles.person}
         accessibilityRole="button"
@@ -153,7 +149,7 @@ export function FriendsScreen({ model, onNavigate }: { model: AppModel; onNaviga
     [onNavigate],
   );
   const renderItem = useCallback(
-    ({ item }: { item: Friend }) => (
+    ({ item, index, section }: { item: Friend; index: number; section: { data: Friend[] } }) => (
       <FriendRow
         friend={item}
         catalog={model.catalog}
@@ -161,6 +157,8 @@ export function FriendsScreen({ model, onNavigate }: { model: AppModel; onNaviga
         model={model}
         invites={partyInvites}
         now={now}
+        first={index === 0}
+        last={index === section.data.length - 1}
         onOpen={onOpen}
         onChat={onChat}
       />
@@ -237,16 +235,26 @@ export function FriendsScreen({ model, onNavigate }: { model: AppModel; onNaviga
                 <Feather name="message-square" color={C.ink} size={21} />
               </Pressable>
             </View>
-            <Button
-              title={
-                'Friend requests (' +
-                (model.chat.friendRequests ?? []).filter((r) => r.direction === 'incoming').length +
-                ')'
-              }
-              secondary
-              icon="user-plus"
-              onPress={() => onNavigate({ type: 'friend-requests' })}
-            />
+            <ListGroup>
+              <ListRow
+                icon="users"
+                title="Party"
+                subtitle="Queue, invites and party code"
+                label="Open your party"
+                onPress={() => onNavigate({ type: 'party' })}
+              />
+              <ListRow
+                icon="user-plus"
+                title="Friend requests"
+                value={String(
+                  (model.chat.friendRequests ?? []).filter((r) => r.direction === 'incoming')
+                    .length,
+                )}
+                label="Open friend requests"
+                onPress={() => onNavigate({ type: 'friend-requests' })}
+                last
+              />
+            </ListGroup>
             <View style={[styles.row, { marginBottom: 0 }]}>
               <PlayerAvatar card={ownCard ?? self?.card} catalog={model.catalog} size={40} />
               <View style={styles.identity}>
@@ -269,7 +277,7 @@ export function FriendsScreen({ model, onNavigate }: { model: AppModel; onNaviga
                 />
               )}
             </View>
-            {Platform.OS === 'ios' ? null : searchField}
+            {searchField}
             <ChatConnectionNotice chat={model.chat} />
             {partyInvites.error ? (
               <Text accessibilityRole="alert" style={[S.small, { color: C.gold }]}>
@@ -292,9 +300,6 @@ export function FriendsScreen({ model, onNavigate }: { model: AppModel; onNaviga
           </Text>
         }
       />
-      {Platform.OS === 'ios' ? (
-        <View style={[styles.bottomSearch, { bottom: navInset - 2 }]}>{searchField}</View>
-      ) : null}
     </View>
   );
 }
@@ -306,10 +311,23 @@ const makeStyles = (C: Palette) =>
       alignItems: 'center',
       gap: 12,
       backgroundColor: C.surface,
-      borderRadius: 16,
-      padding: 10,
+      borderRadius: 18,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
       marginBottom: 8,
-      minHeight: 68,
+      minHeight: 64,
+    },
+    cell: {
+      borderRadius: 0,
+      marginBottom: 0,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: C.border,
+    },
+    cellFirst: { borderTopLeftRadius: 18, borderTopRightRadius: 18 },
+    cellLast: {
+      borderBottomLeftRadius: 18,
+      borderBottomRightRadius: 18,
+      borderBottomWidth: 0,
     },
     person: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12 },
     identity: { flex: 1, minWidth: 0, gap: 5 },
@@ -319,20 +337,10 @@ const makeStyles = (C: Palette) =>
       color: C.subtle,
       fontWeight: '600',
       fontSize: 12,
-      letterSpacing: 0.8,
-      paddingTop: 20,
-      paddingBottom: 12,
-    },
-    bottomSearch: {
-      position: 'absolute',
-      left: 16,
-      right: 16,
-      borderRadius: 16,
-      shadowColor: C.border,
-      shadowOpacity: 0.16,
-      shadowOffset: { width: 0, height: 4 },
-      shadowRadius: 12,
-      elevation: 7,
+      letterSpacing: 0.6,
+      paddingTop: 22,
+      paddingBottom: 8,
+      textTransform: 'uppercase',
     },
     headerAction: {
       width: 44,

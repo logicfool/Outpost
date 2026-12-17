@@ -608,9 +608,9 @@ try {
       await tab(mode);
       await page.waitForTimeout(100);
       const expected = {
-        Dark: 'rgb(7, 7, 7)',
-        Light: 'rgb(245, 246, 248)',
-        Navy: 'rgb(11, 16, 24)',
+        Dark: 'rgb(0, 0, 0)',
+        Light: 'rgb(242, 242, 247)',
+        Navy: 'rgb(5, 7, 12)',
       }[mode];
       assert.ok(
         await page

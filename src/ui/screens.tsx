@@ -176,19 +176,10 @@ function Heading({ eyebrow, title }: { eyebrow: string; title: React.ReactNode }
   const navInset = useNavInset();
 
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'baseline',
-        justifyContent: 'space-between',
-        gap: 8,
-        flexWrap: 'wrap',
-      }}
-    >
+    <View style={{ paddingTop: 2 }}>
       <Text accessibilityRole="header" style={S.title} numberOfLines={1}>
         {title}
       </Text>
-      <Text style={[S.eyebrow, { fontSize: 9, letterSpacing: 1 }]}>{eyebrow}</Text>
     </View>
   );
 }
@@ -330,12 +321,12 @@ const DailyOffer = memo(function DailyOffer({
         borderRadius: 20,
         backgroundColor: C.surface,
         overflow: 'hidden',
-        borderWidth: 1,
-        borderColor: `${tint}35`,
+        borderWidth: 0,
+        borderColor: 'transparent',
       })}
     >
       <LinearGradient
-        colors={[`${tint}16`, `${tint}04`]}
+        colors={[`${tint}0D`, `${tint}03`]}
         style={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 14 }}
       >
         <View style={{ position: 'absolute', top: 12, right: 14, zIndex: 1 }}>
@@ -572,18 +563,38 @@ export function StoreScreen({ model, onItem, onNavigate }: Props) {
         <View style={{ gap: 16, paddingBottom: 16 }}>
           <Heading eyebrow="YOUR DAILY DROP" title="Store" />
           <Wallet model={model} />
-          <Tabs
-            value={tab}
-            onChange={setTab}
-            wrap
-            items={[
-              { id: 'daily', label: 'Today' },
-              { id: 'night', label: 'Night Market' },
-              { id: 'bundles', label: 'Bundles' },
-              { id: 'accessories', label: 'Accessories' },
-              { id: 'history', label: 'History' },
-            ]}
-          />
+          <View style={[S.row, { alignItems: 'center' }]}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Tabs
+                value={tab}
+                onChange={setTab}
+                wrap
+                items={[
+                  { id: 'daily', label: 'Today' },
+                  ...(store?.nightMarket ? [{ id: 'night' as const, label: 'Night' }] : []),
+                  { id: 'bundles', label: 'Bundles' },
+                  { id: 'accessories', label: 'Accessories' },
+                ]}
+              />
+            </View>
+            <Pressable
+              accessibilityRole="tab"
+              accessibilityLabel="History"
+              accessibilityState={{ selected: tab === 'history' }}
+              onPress={() => setTab('history')}
+              hitSlop={8}
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: tab === 'history' ? `${C.accent}2E` : C.surface,
+              }}
+            >
+              <Feather name="clock" size={18} color={tab === 'history' ? C.accent : C.muted} />
+            </Pressable>
+          </View>
           {tab === 'history' && (
             <Button
               title="Saved Night Markets & bundles"
@@ -1397,107 +1408,78 @@ export function MatchCard({
       >
         {image ? <Image source={{ uri: image }} style={fill} resizeMode="cover" /> : null}
         <LinearGradient
-          colors={[`${C.surface}F7`, `${C.surface}EE`, `${C.surface}C0`]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
+          colors={[`${C.background}10`, `${C.background}30`, `${C.background}F4`]}
+          start={{ x: 0.5, y: 0 }}
+          end={{ x: 0.5, y: 1 }}
           style={fill}
         />
+        <View style={styles.matchTop}>
+          <View style={{ flex: 1 }} />
+          {onDownload || replayState ? (
+            <Pressable
+              testID={`download-replay-${match.id}`}
+              accessibilityRole="button"
+              accessibilityLabel={
+                replayState === 'saved'
+                  ? `${map} replay saved for offline playback`
+                  : replayState === 'loading'
+                    ? `Downloading ${map} replay`
+                    : replayState === 'error'
+                      ? `Retry downloading ${map} replay`
+                      : `Download ${map} replay`
+              }
+              disabled={!onDownload || replayState === 'saved' || replayState === 'loading'}
+              onPress={(event) => {
+                event.stopPropagation();
+                onDownload?.();
+              }}
+              style={[
+                styles.replayButton,
+                {
+                  backgroundColor:
+                    replayState === 'saved'
+                      ? `${C.mint}30`
+                      : replayState === 'error'
+                        ? `${C.accent}30`
+                        : `${C.background}99`,
+                },
+              ]}
+            >
+              {replayState === 'loading' ? (
+                <ActivityIndicator size={12} color={C.muted} />
+              ) : (
+                <Feather
+                  name={
+                    replayState === 'saved'
+                      ? 'check'
+                      : replayState === 'error'
+                        ? 'alert-circle'
+                        : 'download'
+                  }
+                  size={14}
+                  color={
+                    replayState === 'saved' ? C.mint : replayState === 'error' ? C.accent : C.ink
+                  }
+                />
+              )}
+            </Pressable>
+          ) : null}
+        </View>
         <View style={styles.matchBody}>
-          <AgentFrame image={detail?.agentImage} size={50} />
-          <View style={{ flex: 1, gap: 3 }}>
-            <Text style={S.h3} numberOfLines={1}>
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <Text style={S.h2} numberOfLines={1}>
               {map}
             </Text>
             <Text style={S.small} numberOfLines={1}>
               {queueName(match.queue)} · {ago(match.startedAt)}
             </Text>
             {detail ? (
-              <Text style={[S.small, { color: C.muted }]}>
+              <Text style={[S.small, { color: C.muted }]} numberOfLines={1}>
                 K/D/A {detail.kills ?? '-'}/{detail.deaths ?? '-'}/{detail.assists ?? '-'}
               </Text>
             ) : null}
-            {onDownload || replayState ? (
-              <Pressable
-                testID={`download-replay-${match.id}`}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  replayState === 'saved'
-                    ? `${map} replay saved for offline playback`
-                    : replayState === 'loading'
-                      ? `Downloading ${map} replay`
-                      : replayState === 'error'
-                        ? `Retry downloading ${map} replay`
-                        : `Download ${map} replay`
-                }
-                disabled={!onDownload || replayState === 'saved' || replayState === 'loading'}
-                onPress={(event) => {
-                  event.stopPropagation();
-                  onDownload?.();
-                }}
-                style={{
-                  alignSelf: 'flex-start',
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 5,
-                  borderRadius: 999,
-                  paddingHorizontal: 8,
-                  paddingVertical: 4,
-                  marginTop: 2,
-                  backgroundColor:
-                    replayState === 'saved'
-                      ? `${C.mint}18`
-                      : replayState === 'error'
-                        ? `${C.accent}18`
-                        : `${C.ink}0D`,
-                }}
-              >
-                {replayState === 'loading' ? (
-                  <ActivityIndicator size={10} color={C.muted} />
-                ) : (
-                  <Feather
-                    name={
-                      replayState === 'saved'
-                        ? 'check-circle'
-                        : replayState === 'error'
-                          ? 'alert-circle'
-                          : 'download'
-                    }
-                    size={11}
-                    color={
-                      replayState === 'saved'
-                        ? C.mint
-                        : replayState === 'error'
-                          ? C.accent
-                          : C.muted
-                    }
-                  />
-                )}
-                <Text
-                  style={[
-                    S.small,
-                    {
-                      fontSize: 11,
-                      color:
-                        replayState === 'saved'
-                          ? C.mint
-                          : replayState === 'error'
-                            ? C.accent
-                            : C.muted,
-                    },
-                  ]}
-                >
-                  {replayState === 'saved'
-                    ? '2D replay saved'
-                    : replayState === 'loading'
-                      ? 'Downloading'
-                      : replayState === 'error'
-                        ? 'Retry replay'
-                        : 'Download replay'}
-                </Text>
-              </Pressable>
-            ) : null}
           </View>
-          <View style={{ alignItems: 'flex-end', gap: 3 }}>
+          <View style={{ alignItems: 'flex-end', gap: 1 }}>
             {detail ? (
               <Text style={[styles.resultText, { color: tone }]}>
                 {resultLabel(detail.result).toUpperCase()}
@@ -1526,7 +1508,7 @@ export function MatchCard({
               {match.tierImage ? (
                 <Image
                   source={{ uri: match.tierImage }}
-                  style={{ width: 16, height: 16 }}
+                  style={{ width: 15, height: 15 }}
                   resizeMode="contain"
                 />
               ) : null}
@@ -1871,7 +1853,8 @@ export const HistoryRow = memo(function HistoryRow({
     />
   );
 });
-const matchKey = (match: MatchSummary) => match.id;
+type ProfileRow = MatchSummary | { rowKind: 'insights'; id?: undefined; preview?: undefined };
+const profileRowKey = (row: ProfileRow) => ('rowKind' in row ? 'insights' : row.id);
 const HistoryGap = () => <View style={{ height: 12 }} />;
 export function MatchesScreen({ model, onNavigate }: Props) {
   const polling = useLivePolling(model);
@@ -1896,20 +1879,6 @@ export function MatchesScreen({ model, onNavigate }: Props) {
     [matches, active, details],
   );
   const open = useCallback((id: string) => onNavigate({ type: 'match', id }), [onNavigate]);
-  const render = useCallback(
-    ({ item }: { item: MatchSummary }) => (
-      <HistoryRow
-        catalog={model.catalog}
-        match={item}
-        detail={details[item.id]}
-        issue={previews.issue}
-        replayState={replayDownloads.downloads[item.id]}
-        onDownload={() => void replayDownloads.download(item.id)}
-        onOpen={open}
-      />
-    ),
-    [details, previews.issue, replayDownloads, open, model.catalog],
-  );
   const rank = model.snapshot?.rank.status === 'ready' ? model.snapshot.rank.data : undefined;
   const game =
     model.snapshot?.liveGame.status === 'ready' ? model.snapshot.liveGame.data : undefined;
@@ -1941,6 +1910,82 @@ export function MatchesScreen({ model, onNavigate }: Props) {
       sessionRecap((matches ?? []).map((summary) => ({ summary, detail: details[summary.id] }))),
     [matches, details],
   );
+  const rows = useMemo<ProfileRow[]>(() => {
+    const matchRows: ProfileRow[] = shown;
+    const insightsRow: ProfileRow = { rowKind: 'insights' };
+    if (matchRows.length > 3) return [...matchRows.slice(0, 3), insightsRow, ...matchRows.slice(3)];
+    return [...matchRows, insightsRow];
+  }, [shown]);
+  const insights = (
+    <View style={{ gap: 16 }}>
+      {shown.length === 0 && matches ? (
+        <Empty
+          title="No matches in this view"
+          detail={activeFilterCount(active) ? 'Clear a filter to see more matches.' : undefined}
+          icon="crosshair"
+        />
+      ) : null}
+      <SessionCard recap={session} />
+      <PerformanceCard
+        performance={performance}
+        title={
+          activeFilterCount(active)
+            ? `${performance.games} filtered ${performance.games === 1 ? 'match' : 'matches'}`
+            : undefined
+        }
+      />
+      <TrendCard trend={trend} />
+      <ListGroup>
+        <ListRow
+          icon="award"
+          title="Rank History"
+          subtitle={`${rank?.seasonName ? `${rank.seasonName} · ` : ''}Map ratings & act history`}
+          label="Open rank history"
+          onPress={() => onNavigate({ type: 'rank-history' })}
+        />
+        <ListRow
+          icon="rewind"
+          title="Ranked Rewind"
+          subtitle={rewindEntryLabel(rewindDays)}
+          label="Open ranked rewind"
+          onPress={() => onNavigate({ type: 'ranked-rewind' })}
+        />
+        <ListRow
+          icon="shield"
+          title="Premier"
+          subtitle="Team, division, matches and tournaments"
+          label="Open Premier"
+          onPress={() => onNavigate({ type: 'premier' })}
+        />
+        <ListRow
+          icon="users"
+          title="Party"
+          subtitle="Queue, invites and party code"
+          label="Open your party"
+          testID="open-party"
+          onPress={() => onNavigate({ type: 'party' })}
+          last
+        />
+      </ListGroup>
+    </View>
+  );
+  const render = useCallback(
+    ({ item }: { item: ProfileRow }) =>
+      'rowKind' in item ? (
+        insights
+      ) : (
+        <HistoryRow
+          catalog={model.catalog}
+          match={item}
+          detail={details[item.id]}
+          issue={previews.issue}
+          replayState={replayDownloads.downloads[item.id]}
+          onDownload={() => void replayDownloads.download(item.id)}
+          onOpen={open}
+        />
+      ),
+    [details, previews.issue, replayDownloads, open, model.catalog, insights],
+  );
   const liveTitle =
     game?.state === 'in_game'
       ? `In game${game.map ? ` · ${game.map}` : ''}`
@@ -1950,9 +1995,9 @@ export function MatchesScreen({ model, onNavigate }: Props) {
   return (
     <Animated.FlatList
       {...scrollHeader}
-      data={shown}
+      data={rows}
       renderItem={render}
-      keyExtractor={matchKey}
+      keyExtractor={profileRowKey}
       ItemSeparatorComponent={HistoryGap}
       onViewableItemsChanged={previews.onViewableItemsChanged}
       viewabilityConfig={previews.viewabilityConfig}
@@ -1974,49 +2019,10 @@ export function MatchesScreen({ model, onNavigate }: Props) {
           <Heading eyebrow="YOUR CAREER" title="Profile" />
           <ProfileBanner model={model} onNavigate={onNavigate} />
           <RankOverview model={model} onOpen={() => rank && onNavigate({ type: 'career', rank })} />
-          <SessionCard recap={session} />
-          <PerformanceCard
-            performance={performance}
-            title={
-              activeFilterCount(active)
-                ? `${performance.games} filtered ${performance.games === 1 ? 'match' : 'matches'}`
-                : undefined
-            }
-          />
-          <TrendCard trend={trend} />
           {model.snapshot?.profileIssue && (
             <Text style={[S.small, { color: C.gold }]}>{model.snapshot.profileIssue.message}</Text>
           )}
           <ListGroup>
-            <ListRow
-              icon="award"
-              title="Rank History"
-              subtitle={`${rank?.seasonName ? `${rank.seasonName} · ` : ''}Map ratings & act history`}
-              label="Open rank history"
-              onPress={() => onNavigate({ type: 'rank-history' })}
-            />
-            <ListRow
-              icon="rewind"
-              title="Ranked Rewind"
-              subtitle={rewindEntryLabel(rewindDays)}
-              label="Open ranked rewind"
-              onPress={() => onNavigate({ type: 'ranked-rewind' })}
-            />
-            <ListRow
-              icon="shield"
-              title="Premier"
-              subtitle="Team, division, matches and tournaments"
-              label="Open Premier"
-              onPress={() => onNavigate({ type: 'premier' })}
-            />
-            <ListRow
-              icon="users"
-              title="Party"
-              subtitle="Queue, invites and party code"
-              label="Open your party"
-              testID="open-party"
-              onPress={() => onNavigate({ type: 'party' })}
-            />
             <ListRow
               icon={game?.state === 'in_game' ? 'radio' : 'moon'}
               title={liveTitle}
@@ -2048,15 +2054,6 @@ export function MatchesScreen({ model, onNavigate }: Props) {
             </Resource>
           )}
         </View>
-      }
-      ListEmptyComponent={
-        matches ? (
-          <Empty
-            title="No matches in this view"
-            detail={activeFilterCount(active) ? 'Clear a filter to see more matches.' : undefined}
-            icon="crosshair"
-          />
-        ) : null
       }
       ListFooterComponent={
         !model.active?.demo && !!matches?.length && matches.length < 10000 ? (
@@ -2693,32 +2690,26 @@ const makeStyles = (C: Palette) =>
       flexDirection: 'row',
       gap: 2,
       backgroundColor: C.surface,
-      borderRadius: 16,
-      paddingHorizontal: 6,
-      paddingVertical: 3,
-      borderWidth: 0.5,
-      borderColor: C.border,
+      borderRadius: 18,
+      paddingHorizontal: 8,
+      paddingVertical: 5,
     },
     currency: {
       flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
-      backgroundColor: C.surface,
+      justifyContent: 'center',
+      gap: 7,
       borderRadius: 14,
-      borderWidth: 0,
-      borderColor: C.border,
-      paddingHorizontal: 8,
+      paddingHorizontal: 4,
       paddingVertical: 8,
     },
     balance: { color: C.ink, fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
     bundle: {
       height: 200,
-      borderRadius: 18,
+      borderRadius: 20,
       overflow: 'hidden',
       backgroundColor: C.surface,
-      borderWidth: 1,
-      borderColor: C.border,
       justifyContent: 'flex-end',
     },
     bundleInfo: { padding: 16, gap: 6 },
@@ -2729,9 +2720,7 @@ const makeStyles = (C: Palette) =>
       flexGrow: 1,
       maxWidth: '50%',
       backgroundColor: C.surface,
-      borderRadius: 16,
-      borderWidth: 1,
-      borderColor: C.border,
+      borderRadius: 18,
       overflow: 'hidden',
       paddingBottom: 12,
       gap: 10,
@@ -2739,11 +2728,9 @@ const makeStyles = (C: Palette) =>
     archiveImage: { width: '100%', height: 90, backgroundColor: C.raised },
     tile: {
       backgroundColor: C.surface,
-      borderRadius: 16,
+      borderRadius: 18,
       padding: 12,
       paddingBottom: 14,
-      borderWidth: 1,
-      borderColor: C.border,
       gap: 8,
       overflow: 'hidden',
     },
@@ -2755,17 +2742,13 @@ const makeStyles = (C: Palette) =>
       gap: 10,
       backgroundColor: C.surface,
       borderRadius: 14,
-      borderWidth: 1,
-      borderColor: C.border,
       paddingHorizontal: 14,
     },
     searchInput: { flex: 1, color: C.ink, fontSize: 15, paddingVertical: 12 },
     rewardCard: {
       width: 130,
       backgroundColor: C.surface,
-      borderRadius: 16,
-      borderWidth: 1,
-      borderColor: C.border,
+      borderRadius: 18,
       padding: 12,
       gap: 6,
     },
@@ -2790,9 +2773,7 @@ const makeStyles = (C: Palette) =>
       overflow: 'hidden',
       minHeight: 76,
       backgroundColor: C.surface,
-      borderRadius: 18,
-      borderWidth: 1,
-      borderColor: C.border,
+      borderRadius: 20,
       padding: 14,
       flexDirection: 'row',
       alignItems: 'center',
@@ -2806,19 +2787,35 @@ const makeStyles = (C: Palette) =>
       justifyContent: 'center',
     },
     matchCard: {
-      borderRadius: 16,
+      height: 136,
+      borderRadius: 18,
       overflow: 'hidden',
       backgroundColor: C.surface,
-      borderWidth: 1,
-      borderColor: C.border,
     },
-    matchBody: {
-      minHeight: MATCH_ROW_MIN_HEIGHT - 2,
+    matchTop: {
+      position: 'absolute',
+      top: 8,
+      left: 12,
+      right: 8,
       flexDirection: 'row',
       alignItems: 'center',
+    },
+    replayButton: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    matchBody: {
+      position: 'absolute',
+      left: 14,
+      right: 12,
+      bottom: 10,
+      flexDirection: 'row',
+      alignItems: 'flex-end',
       gap: 12,
-      padding: 12,
-      paddingLeft: 16,
+      paddingLeft: 4,
     },
     matchStripe: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
     agentFrame: {
@@ -2828,7 +2825,7 @@ const makeStyles = (C: Palette) =>
       justifyContent: 'center',
     },
     resultText: { fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
-    matchScore: { color: C.ink, fontSize: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
+    matchScore: { color: C.ink, fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
     rr: { fontWeight: '700', fontSize: 12, fontVariant: ['tabular-nums'] },
     reportHero: {
       borderRadius: 20,
@@ -2848,9 +2845,7 @@ const makeStyles = (C: Palette) =>
     },
     playerCard: {
       backgroundColor: C.surface,
-      borderRadius: 16,
-      borderWidth: 1,
-      borderColor: C.border,
+      borderRadius: 18,
       padding: 12,
       paddingLeft: 16,
       gap: 12,
@@ -2891,16 +2886,12 @@ const makeStyles = (C: Palette) =>
       backgroundColor: '#000',
       borderRadius: 18,
       overflow: 'hidden',
-      borderWidth: 1,
-      borderColor: C.border,
     },
     video: { width: '100%', aspectRatio: 16 / 9 },
     mediaChip: {
       width: 148,
       backgroundColor: C.surface,
-      borderRadius: 14,
-      borderWidth: 1,
-      borderColor: C.border,
+      borderRadius: 16,
       padding: 10,
       gap: 6,
     },
