@@ -1300,7 +1300,7 @@ export function CareerModal({
                       <Text style={S.h3}>{act.name}</Text>
                       <Text style={S.small}>
                         {ranked ? `${act.tierName} · ` : ''}
-                        {act.games} games
+                        {act.games} {act.games === 1 ? 'game' : 'games'}
                       </Text>
                     </View>
                     <Feather
@@ -1403,9 +1403,9 @@ export function MatchCard({
       >
         {image ? <Image source={{ uri: image }} style={fill} resizeMode="cover" /> : null}
         <LinearGradient
-          colors={[`${C.background}10`, `${C.background}30`, `${C.background}F4`]}
-          start={{ x: 0.5, y: 0 }}
-          end={{ x: 0.5, y: 1 }}
+          colors={[`${C.background}CC`, `${C.background}59`, `${C.background}E0`]}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0.5 }}
           style={fill}
         />
         <View style={styles.matchTop}>
@@ -1470,7 +1470,7 @@ export function MatchCard({
             />
           ) : null}
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Text style={S.h2} numberOfLines={1}>
+            <Text style={[S.h3, { fontSize: 17 }]} numberOfLines={1}>
               {map}
             </Text>
             <Text style={S.small} numberOfLines={1}>
@@ -1524,7 +1524,6 @@ export function MatchCard({
             </View>
           </View>
         </View>
-        <View style={[styles.matchStripe, { backgroundColor: tone }]} />
       </Pressable>
     </ArtworkBoundary>
   );
@@ -2125,10 +2124,11 @@ export function AccountScreen({ model, onLink, onOpenAccounts }: Props) {
               accessibilityRole="button"
               accessibilityLabel={`Accent ${choice}${selected ? ' selected' : ''}`}
               onPress={() => void model.setAccent(choice)}
+              hitSlop={6}
               style={{
-                width: 34,
-                height: 34,
-                borderRadius: 17,
+                width: 32,
+                height: 32,
+                borderRadius: 16,
                 backgroundColor: hex,
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -2194,11 +2194,9 @@ export function AccountScreen({ model, onLink, onOpenAccounts }: Props) {
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={S.h2}>
                 {active.gameName}
-                <Text style={{ color: C.subtle }}>#{active.tagLine}</Text>
+                <Text style={{ color: C.subtle }}> #{active.tagLine}</Text>
               </Text>
-              <Text style={S.small}>
-                {active.region.toUpperCase()} · {active.shard.toUpperCase()}
-              </Text>
+              <Text style={S.small}>{active.region.toUpperCase()}</Text>
             </View>
             <Badge
               text={
@@ -2304,7 +2302,7 @@ export function AccountScreen({ model, onLink, onOpenAccounts }: Props) {
             />
           </>
         )}
-        {active.demo && <Button title="Leave demo" secondary onPress={model.leaveDemo} />}
+
         <SectionHeader title="Appearance" />
         {Platform.OS === 'ios' ? (
           <ListGroup>
@@ -2458,7 +2456,26 @@ export function AccountScreen({ model, onLink, onOpenAccounts }: Props) {
           </Text>
           <Text style={S.small}>Outpost 0.9.2</Text>
         </View>
-      </Page>
+              {active.demo && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Leave demo"
+            onPress={model.leaveDemo}
+            style={({ pressed }) => [
+              {
+                backgroundColor: C.surface,
+                borderRadius: 12,
+                minHeight: 48,
+                alignItems: 'center',
+                justifyContent: 'center',
+              },
+              pressed && { opacity: 0.7 },
+            ]}
+          >
+            <Text style={[S.h3, { color: C.danger }]}>Leave demo</Text>
+          </Pressable>
+        )}
+        </Page>
       <Modal
         visible={confirm !== null}
         transparent
@@ -2842,7 +2859,7 @@ const makeStyles = (C: Palette) =>
       justifyContent: 'center',
     },
     matchCard: {
-      height: 136,
+      height: 96,
       borderRadius: 18,
       overflow: 'hidden',
       backgroundColor: C.surface,
@@ -2856,9 +2873,9 @@ const makeStyles = (C: Palette) =>
       alignItems: 'center',
     },
     matchAgent: {
-      width: 34,
-      height: 34,
-      borderRadius: 17,
+      width: 44,
+      height: 44,
+      borderRadius: 22,
       backgroundColor: `${C.surface}B3`,
     },
     replayButton: {
@@ -2886,7 +2903,7 @@ const makeStyles = (C: Palette) =>
       justifyContent: 'center',
     },
     resultText: { fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
-    matchScore: { color: C.ink, fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
+    matchScore: { color: C.ink, fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
     rr: { fontWeight: '700', fontSize: 12, fontVariant: ['tabular-nums'] },
     reportHero: {
       borderRadius: 20,

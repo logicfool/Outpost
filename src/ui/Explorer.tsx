@@ -132,7 +132,7 @@ function RankSummary({ rank, onCareer }: { rank: Ranked; onCareer(): void }) {
         hasStats ? (
           <View style={{ borderTopWidth: 1, borderTopColor: C.border, paddingTop: 10 }}>
             <Text style={[S.small, { color: C.muted, fontVariant: ['tabular-nums'] }]}>
-              {rank.wins ?? '-'} wins · {rank.games ?? '-'} games
+              {rank.wins ?? '-'} {rank.wins === 1 ? 'win' : 'wins'} · {rank.games ?? '-'} {rank.games === 1 ? 'game' : 'games'}
               {rank.wins !== null && rank.games
                 ? ` · ${((100 * rank.wins) / rank.games).toFixed(1)}% win rate`
                 : ''}

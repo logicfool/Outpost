@@ -316,7 +316,7 @@ export function PerformanceCard({
                   image={agent.image}
                   name={agent.agent}
                   value={`${((agent.kills + agent.assists) / Math.max(1, agent.deaths)).toFixed(2)} KDA`}
-                  detail={`${agent.games} games · ${agent.games ? Math.round((agent.wins * 100) / agent.games) : 0}% won · ${agent.kills}/${agent.deaths}/${agent.assists}`}
+                  detail={`${agent.games} ${agent.games === 1 ? 'game' : 'games'} · ${agent.games ? Math.round((agent.wins * 100) / agent.games) : 0}% won · ${agent.kills}/${agent.deaths}/${agent.assists}`}
                 />
               ))}
             </View>
@@ -331,7 +331,7 @@ export function PerformanceCard({
                   wide
                   name={map.map}
                   value={`${(map.kills / Math.max(1, map.deaths)).toFixed(2)} K/D`}
-                  detail={`${map.games} games · ${map.games ? Math.round((map.wins * 100) / map.games) : 0}% won · ${map.kills}/${map.deaths}`}
+                  detail={`${map.games} ${map.games === 1 ? 'game' : 'games'} · ${map.games ? Math.round((map.wins * 100) / map.games) : 0}% won · ${map.kills}/${map.deaths}`}
                 />
               ))}
             </View>
