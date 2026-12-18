@@ -179,8 +179,9 @@ try {
     await click('Open career and act summary');
     await page.getByTestId('leaderboard-card').waitFor();
     await page.getByText('AstraNova #1000', { exact: true }).waitFor();
-    await click('Next');
+    await click('Show more leaderboard players');
     await page.getByText('SmokeLine #1370', { exact: true }).waitFor();
+    await page.getByText('AstraNova #1000', { exact: true }).first().waitFor();
     await page.getByPlaceholder('Search player name').fill('astra');
     await click('Search');
     await page.getByText('AstraNova #1000', { exact: true }).waitFor();
