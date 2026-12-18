@@ -125,6 +125,27 @@ export function CollectionHub({ model, onNavigate }: { model: AppModel; onNaviga
           </Text>
         </View>
       ) : null}
+      <Text style={S.h2}>Browse collection</Text>
+      <ListGroup>
+        {CATEGORIES.map((category, index) => (
+          <ListRow
+            key={category.kind}
+            title={category.title}
+            icon={category.icon}
+            value={count(category.kind as ItemKind)}
+            last={index === CATEGORIES.length - 1}
+            onPress={() => onNavigate({ type: 'collection', kind: category.kind, scope: 'owned' })}
+          />
+        ))}
+      </ListGroup>
+      <ListGroup>
+        <ListRow
+          title="All items"
+          icon="grid"
+          onPress={() => onNavigate({ type: 'collection', kind: 'all', scope: 'catalog' })}
+          last
+        />
+      </ListGroup>
       <ListGroup>
         <ListRow
           icon="dollar-sign"
@@ -161,24 +182,6 @@ export function CollectionHub({ model, onNavigate }: { model: AppModel; onNaviga
           onPress={() => onNavigate({ type: 'equipped' })}
         />
         <ListRow
-          title="Weapon intel"
-          icon="info"
-          value="Costs and damage"
-          onPress={() => onNavigate({ type: 'weapons' })}
-        />
-        <ListRow
-          title="Agent intel"
-          icon="users"
-          value="Roles and abilities"
-          onPress={() => onNavigate({ type: 'agents' })}
-        />
-        <ListRow
-          title="Map intel"
-          icon="map"
-          value="Callouts and minimaps"
-          onPress={() => onNavigate({ type: 'maps' })}
-        />
-        <ListRow
           title="Weapon buddies"
           icon="award"
           onPress={() => onNavigate({ type: 'buddies' })}
@@ -196,28 +199,29 @@ export function CollectionHub({ model, onNavigate }: { model: AppModel; onNaviga
           last
         />
       </ListGroup>
-      <AimCollectionRows model={model} onNavigate={onNavigate} />
-      <Text style={S.h2}>Browse collection</Text>
-      <ListGroup>
-        {CATEGORIES.map((category, index) => (
-          <ListRow
-            key={category.kind}
-            title={category.title}
-            icon={category.icon}
-            value={count(category.kind as ItemKind)}
-            last={index === CATEGORIES.length - 1}
-            onPress={() => onNavigate({ type: 'collection', kind: category.kind, scope: 'owned' })}
-          />
-        ))}
-      </ListGroup>
+      <Text style={S.h2}>Intel & tools</Text>
       <ListGroup>
         <ListRow
-          title="All items"
-          icon="grid"
-          onPress={() => onNavigate({ type: 'collection', kind: 'all', scope: 'catalog' })}
+          title="Weapon intel"
+          icon="info"
+          value="Costs, damage"
+          onPress={() => onNavigate({ type: 'weapons' })}
+        />
+        <ListRow
+          title="Agent intel"
+          icon="users"
+          value="Roles, abilities"
+          onPress={() => onNavigate({ type: 'agents' })}
+        />
+        <ListRow
+          title="Map intel"
+          icon="map"
+          value="Callouts"
+          onPress={() => onNavigate({ type: 'maps' })}
           last
         />
       </ListGroup>
+      <AimCollectionRows model={model} onNavigate={onNavigate} />
     </Animated.ScrollView>
   );
 }
