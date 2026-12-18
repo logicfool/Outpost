@@ -730,6 +730,8 @@ function BattlePassRewards({
   const { C, S, isDark } = useTheme();
   const navInset = useNavInset();
   const styles = useThemedStyles(makeStyles);
+  const carousel = useRef<ScrollView>(null);
+  const scrolled = useRef(false);
 
   if (model.snapshot?.progression.status !== 'ready') return null;
   const active = model.snapshot.progression.data.contracts.find((c) => c.currentBattlepass);
@@ -751,6 +753,16 @@ function BattlePassRewards({
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ gap: 10 }}
+        ref={carousel}
+        onContentSizeChange={() => {
+          if (!scrolled.current && active && active.level > 3) {
+            scrolled.current = true;
+            carousel.current?.scrollTo({
+              x: Math.max(0, (active.level - 1) * 140 - 24),
+              animated: false,
+            });
+          }
+        }}
       >
         {rewards.map((reward) => (
           <Pressable

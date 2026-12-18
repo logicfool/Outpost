@@ -70,7 +70,8 @@ export function PlayerCover({
           </View>
         )}
         <LinearGradient
-          colors={[`${C.surface}00`, `${C.surface}18`, `${C.surface}F2`]}
+          colors={[`${C.surface}00`, `${C.surface}59`, `${C.surface}F2`]}
+          locations={[0, 0.45, 1]}
           style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}
         />
         {onEdit && (
@@ -95,7 +96,18 @@ export function PlayerCover({
           </Pressable>
         )}
         <View style={{ position: 'absolute', left: 16, right: 16, bottom: 10, gap: 1 }}>
-          <Text style={[S.h2, { fontSize: 20 }]} numberOfLines={1}>
+          <Text
+            style={[
+              S.h2,
+              {
+                fontSize: 20,
+                textShadowColor: 'rgba(0,0,0,0.55)',
+                textShadowOffset: { width: 0, height: 1 },
+                textShadowRadius: 4,
+              },
+            ]}
+            numberOfLines={1}
+          >
             {name}
             {!player.hidden && !you && player.tag ? (
               <Text style={{ color: C.muted, fontSize: 15, fontWeight: '500' }}>
