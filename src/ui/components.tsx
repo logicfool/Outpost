@@ -1,3 +1,4 @@
+import { NavSurface } from './NavSurface';
 import { useArtworkRevision } from './ArtworkRevision';
 import { Bone, Skeleton, SkeletonGroup, resourceSkeleton, type SkeletonKind } from './Skeleton';
 import { ARTWORK_WAIT_MS } from '../state/useArtworkReadiness';
@@ -7,7 +8,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Switch,
   ActivityIndicator,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -822,40 +822,12 @@ export function Toggle(props: React.ComponentProps<typeof Switch>) {
   return <WebSwitch thumbColor="#FFFFFF" activeThumbColor="#FFFFFF" {...props} />;
 }
 
-export function useRetained<T>(value: T | null | undefined): T | null | undefined {
-  const ref = useRef<T | null | undefined>(value);
-  if (value != null) ref.current = value;
-  return value ?? ref.current;
-}
-
-export function sheetPresentation() {
-  return Platform.OS === 'ios'
-    ? ({ presentationStyle: 'pageSheet', allowSwipeDismissal: true } as const)
-    : {};
-}
-
-export const ModalDepthContext = React.createContext(0);
-
 export function ModalPage({ children }: { children: React.ReactNode }) {
-  const { C, S, isDark } = useTheme();
-  const depth = React.useContext(ModalDepthContext);
+  const { S } = useTheme();
 
   return (
     <SafeAreaProvider>
       <SafeAreaView style={S.page} edges={['top', 'bottom', 'left', 'right']}>
-        {depth === 0 ? (
-          <View
-            style={{
-              alignSelf: 'center',
-              width: 36,
-              height: 5,
-              borderRadius: 3,
-              marginTop: 2,
-              marginBottom: 6,
-              backgroundColor: isDark ? 'rgba(235,235,245,0.30)' : 'rgba(60,60,67,0.30)',
-            }}
-          />
-        ) : null}
         {children}
       </SafeAreaView>
     </SafeAreaProvider>
@@ -874,84 +846,26 @@ export function ModalHeader({
   closeLabel: string;
   onClose(): void;
 }) {
-  const { C, S, isDark } = useTheme();
+  const { C, S } = useTheme();
   const styles = useThemedStyles(makeStyles);
 
-  const depth = React.useContext(ModalDepthContext);
-  if (depth > 0)
-    return (
-      <View style={[styles.modalHeader, { alignItems: 'center' }]}>
+  return (
+    <View style={styles.modalHeader}>
+      <NavSurface glassRadius={22} style={styles.backSurface}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={closeLabel}
-          hitSlop={10}
           onPress={onClose}
-          style={({ pressed }) => [
-            {
-              width: 44,
-              height: 44,
-              marginLeft: -10,
-              justifyContent: 'center',
-              alignItems: 'center',
-            },
-            pressed && { opacity: 0.6 },
-          ]}
+          style={({ pressed }) => [styles.backButton, pressed && { opacity: 0.6 }]}
         >
-          <Feather name="chevron-left" size={26} color={C.accent} />
+          <Feather name="chevron-left" size={24} color={C.accent} />
         </Pressable>
-        <View style={{ flex: 1, gap: 2 }}>
-          {eyebrow ? (
-            <Text style={S.eyebrow} numberOfLines={1}>
-              {eyebrow}
-            </Text>
-          ) : null}
-          <Text style={S.h2} numberOfLines={1}>
-            {title}
-          </Text>
-          {detail ? (
-            <Text style={S.small} numberOfLines={1}>
-              {detail}
-            </Text>
-          ) : null}
-        </View>
+      </NavSurface>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        {eyebrow ? <Text style={S.eyebrow} numberOfLines={1}>{eyebrow}</Text> : null}
+        <Text accessibilityRole="header" style={S.h2} numberOfLines={1}>{title}</Text>
+        {detail ? <Text style={S.small} numberOfLines={1}>{detail}</Text> : null}
       </View>
-    );
-  return (
-    <View style={styles.modalHeader}>
-      <View style={{ flex: 1, gap: 2 }}>
-        {eyebrow ? (
-          <Text style={S.eyebrow} numberOfLines={1}>
-            {eyebrow}
-          </Text>
-        ) : null}
-        <Text style={S.h2} numberOfLines={1}>
-          {title}
-        </Text>
-        {detail ? (
-          <Text style={S.small} numberOfLines={1}>
-            {detail}
-          </Text>
-        ) : null}
-      </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={closeLabel}
-        hitSlop={10}
-        onPress={onClose}
-        style={({ pressed }) => [
-          {
-            width: 30,
-            height: 30,
-            borderRadius: 15,
-            justifyContent: 'center',
-            alignItems: 'center',
-            backgroundColor: C.raised,
-          },
-          pressed && { opacity: 0.7 },
-        ]}
-      >
-        <Feather name="x" size={15} color={C.subtle} />
-      </Pressable>
     </View>
   );
 }
@@ -1048,12 +962,14 @@ const makeStyles = (C: Palette) =>
     },
     loading: { paddingVertical: 28, alignItems: 'center' },
     progress: { height: 6, borderRadius: 6, backgroundColor: C.raised, overflow: 'hidden' },
+    backSurface: { borderRadius: 22, backgroundColor: C.surface },
+    backButton: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
     modalHeader: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
       paddingHorizontal: 16,
-      paddingVertical: 12,
+      paddingVertical: 6,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: C.border,
     },

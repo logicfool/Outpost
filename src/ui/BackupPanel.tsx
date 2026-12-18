@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Platform, Modal, ScrollView, Switch, Text, View } from 'react-native';
+import { Modal, ScrollView, Switch, Text, View } from 'react-native';
 import type { AppModel } from '../state/useApp';
 import { backupCounts, decodeBackup, encodeBackup, type BackupFile } from '../core/backup';
 import { backupHash, saveBackupFile, selectBackupFile } from '../platform/backupFile';
@@ -89,7 +89,7 @@ export function BackupPanel({ model }: { model: AppModel }) {
       <Modal
         visible={open}
         animationType="slide"
-        transparent={Platform.OS === 'web'}
+        presentationStyle="fullScreen"
         onRequestClose={() => {
           if (!busy) {
             setOpen(false);

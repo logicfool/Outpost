@@ -35,7 +35,7 @@ import { playerLabel } from '../core/playerNames';
 import { PlayerCover } from './profileViews';
 import { RankComparisonCard } from './RankCard';
 import { groupRankedRewind, rewindEntryLabel } from '../core/rankedRewind';
-import { performanceSummary, performanceTrend, matchAccolades } from '../core/performance';
+import { performanceSummary, performanceTrend, matchAccolades, type MatchAccolades } from '../core/performance';
 import { PerformanceCard } from './PerformanceCard';
 import { TrendCard } from './TrendCard';
 import { battlePassPlan } from '../core/battlePassPlan';
@@ -44,8 +44,6 @@ import { LeaderboardCard } from './LeaderboardCard';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  ActionSheetIOS,
-  Alert,
   Animated,
   FlatList,
   Modal,
@@ -58,7 +56,6 @@ import {
   Text,
   TextInput,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -101,9 +98,7 @@ import {
   Tabs,
   Timer,
   WishButton,
-  sheetPresentation,
   Toggle,
-  useRetained,
 } from './components';
 import { rarityColor, useTheme, useThemedStyles, type Palette } from './theme';
 
@@ -114,7 +109,6 @@ type Props = {
   onLink(expectedId?: string): void;
   onNavigate: Navigate;
   onOpenSettings?(): void;
-  onOpenAccounts?(): void;
 };
 export const SHOW_SETTINGS_ACCOUNTS = false;
 const date = (value?: number) =>
@@ -1174,17 +1168,13 @@ export function CareerModal({
   model,
   onNavigate,
   rank,
-  visible,
   onClose,
-  embedded = false,
   own = false,
 }: {
   model?: AppModel;
   onNavigate?: Navigate;
   rank?: Ranked;
-  visible: boolean;
   onClose(): void;
-  embedded?: boolean;
   own?: boolean;
 }) {
   const { C, S, isDark } = useTheme();
@@ -1197,7 +1187,7 @@ export function CareerModal({
   const current = career.find((entry) => entry.queue === queue) ?? career[0];
   const ranked = current?.queue === 'competitive',
     [latest, ...previous] = current?.acts ?? [];
-  const content = (
+  return (
     <ModalPage>
       <ModalHeader title="Career summary" closeLabel="Close career summary" onClose={onClose} />
       <ScrollView contentContainerStyle={[S.content, { paddingBottom: 24 + navInset }]}>
@@ -1351,19 +1341,6 @@ export function CareerModal({
       </ScrollView>
     </ModalPage>
   );
-  return embedded ? (
-    content
-  ) : (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent={Platform.OS === 'web'}
-      onRequestClose={onClose}
-      {...sheetPresentation()}
-    >
-      {content}
-    </Modal>
-  );
 }
 export function MatchCard({
   match,
@@ -1466,20 +1443,18 @@ export function MatchCard({
           </Text>
         )}
       </View>
-      {onDownload || replayState ? (
+      {onDownload && replayState !== 'saved' ? (
         <Pressable
           testID={`download-replay-${match.id}`}
           accessibilityRole="button"
           accessibilityLabel={
-            replayState === 'saved'
-              ? `${map} replay saved for offline playback`
-              : replayState === 'loading'
-                ? `Downloading ${map} replay`
-                : replayState === 'error'
-                  ? `Retry downloading ${map} replay`
-                  : `Download ${map} replay`
+            replayState === 'loading'
+              ? `Downloading ${map} replay`
+              : replayState === 'error'
+                ? `Retry downloading ${map} replay`
+                : `Download ${map} replay`
           }
-          disabled={!onDownload || replayState === 'saved' || replayState === 'loading'}
+          disabled={replayState === 'loading'}
           onPress={(event) => {
             event.stopPropagation();
             onDownload?.();
@@ -1497,17 +1472,9 @@ export function MatchCard({
             <ActivityIndicator size={12} color={C.muted} />
           ) : (
             <Feather
-              name={
-                replayState === 'saved'
-                  ? 'play'
-                  : replayState === 'error'
-                    ? 'alert-circle'
-                    : 'download'
-              }
+              name={replayState === 'error' ? 'alert-circle' : 'download'}
               size={15}
-              color={
-                replayState === 'saved' ? C.accent : replayState === 'error' ? C.danger : C.subtle
-              }
+              color={replayState === 'error' ? C.danger : C.subtle}
             />
           )}
         </Pressable>
@@ -1526,35 +1493,78 @@ const ROUND_ICONS: Record<
   surrender: 'flag-outline',
   other: 'circle-small',
 };
+function MatchMedal({
+  label,
+  icon,
+  featured = false,
+}: {
+  label: string;
+  icon: React.ComponentProps<typeof Feather>['name'];
+  featured?: boolean;
+}) {
+  const { C, isDark } = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  const ink = featured ? (isDark ? '#201500' : '#FFFFFF') : C.ink;
+  return (
+    <View style={[styles.matchMedal, featured && { backgroundColor: C.gold }]}>
+      <Feather name={icon} color={ink} size={11} />
+      <Text style={[styles.matchMedalText, { color: ink }]}>{label}</Text>
+    </View>
+  );
+}
+
 function PlayerRow({
   player,
   ally,
   onOpen,
-  ownId,
+  model,
   grouped = false,
   accolades,
 }: {
   player: MatchPlayer;
   ally: boolean;
   onOpen(): void;
-  ownId?: string;
+  model: AppModel;
   grouped?: boolean;
-  accolades?: { mvp: boolean; topFrag: boolean; aces: number; firstBloods: number };
+  accolades?: MatchAccolades;
 }) {
-  const { C, S, isDark } = useTheme();
+  const { C, S } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const [expanded, setExpanded] = useState(false);
+  const [rank, setRank] = useState<Ranked | null>();
+  const ownId = model.active?.puuid;
+  const you = player.subject === ownId;
+  const ownRank = you && model.snapshot?.rank.status === 'ready' ? model.snapshot.rank.data : undefined;
+  const currentRank = ownRank ?? rank;
+  const rankLoading = !player.hidden && currentRank === undefined;
+  const loadRank = model.playerRank;
+  useEffect(() => {
+    if (!expanded || player.hidden || ownRank || rank !== undefined) return;
+    let active = true;
+    void loadRank(player)
+      .then((value) => { if (active) setRank(value); })
+      .catch(() => { if (active) setRank(null); });
+    return () => { active = false; };
+  }, [expanded, loadRank, ownRank, player, rank]);
 
-  const you = player.subject === ownId,
-    label = playerLabel(player, ownId);
-  const kd = player.kills !== null && player.deaths ? player.kills / player.deaths : null,
-    compact = useWindowDimensions().width < 380;
+  const label = playerLabel(player, ownId);
+  const hasMedals = accolades && (accolades.mvp || accolades.topFrag || accolades.aces > 0 || accolades.firstBloods > 0);
+  const rankTile = (caption: string, name?: string, image?: string, detail?: string) => (
+    <View style={styles.playerRankTile}>
+      <Text style={[S.small, { fontSize: 11 }]}>{caption}</Text>
+      <View style={[S.row, { gap: 6 }]}>
+        {image && <Image source={{ uri: image }} style={styles.playerRankIcon} contentFit="contain" />}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.playerName}>{name ?? (rankLoading ? 'Loading…' : 'Unavailable')}</Text>
+          {detail && <Text style={[S.small, { fontSize: 11 }]}>{detail}</Text>}
+        </View>
+      </View>
+    </View>
+  );
   const statCol = (value: string, caption: string, wide = false) => (
-    <View style={{ alignItems: 'flex-end', minWidth: wide ? (compact ? 48 : 54) : compact ? 30 : 34 }}>
-      <Text style={[S.h3, { fontSize: 13, fontVariant: ['tabular-nums'] }]} numberOfLines={1}>
-        {value}
-      </Text>
-      <Text style={[S.small, { fontSize: 10 }]}>{caption}</Text>
+    <View style={[styles.playerStat, wide && { minWidth: 47 }]}>
+      <Text style={styles.playerStatValue}>{value}</Text>
+      <Text style={styles.playerStatLabel}>{caption}</Text>
     </View>
   );
   return (
@@ -1563,91 +1573,64 @@ function PlayerRow({
         onPress={() => setExpanded((value) => !value)}
         accessibilityRole="button"
         accessibilityLabel={`${expanded ? 'Hide' : 'Show'} ${label} match stats`}
-        style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1, gap: 8 })}
+        accessibilityState={{ expanded }}
+        style={({ pressed }) => [styles.playerSummary, pressed && { opacity: 0.8 }]}
       >
-        <View style={[S.row, { gap: 10 }]}>
-          <AgentFrame image={player.agentImage} size={34} />
-          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <View style={[S.row, { gap: 6 }]}>
-              <Text style={S.h3} numberOfLines={1}>
-                {label}
-                {!you && player.tag ? (
-                  <Text style={{ color: C.subtle, fontWeight: '400' }}> #{player.tag}</Text>
-                ) : null}
-              </Text>
-              {you && <Badge text="YOU" color={C.accent} />}
-            </View>
-            <Text style={S.small} numberOfLines={1}>
-              {[player.agent, player.tierName].filter(Boolean).join(' · ') || player.agent}
-            </Text>
-            {!!(accolades?.mvp || accolades?.aces || accolades?.firstBloods) && (
-              <View style={[S.row, { gap: 6, marginTop: 2 }]}>
-                {accolades.mvp ? <Badge text="MVP" color={C.gold} /> : null}
-                {accolades.aces ? <Badge text={accolades.aces > 1 ? `ACE ×${accolades.aces}` : 'ACE'} color={C.danger} /> : null}
-                {accolades.firstBloods ? (
-                  <Badge
-                    text={accolades.firstBloods > 1 ? `FIRST BLOOD ×${accolades.firstBloods}` : 'FIRST BLOOD'}
-                    color={C.subtle}
-                  />
-                ) : null}
-              </View>
-            )}
-          </View>
-          {!compact && (
-            <View style={[S.row, { gap: 8 }]}>
-              {statCol(player.acs === null ? '-' : String(player.acs), 'ACS')}
-              {statCol(`${player.kills ?? '-'}/${player.deaths ?? '-'}/${player.assists ?? '-'}`, 'K/D/A', true)}
-              {statCol(player.headshotPct === null ? '-' : `${Math.round(player.headshotPct)}%`, 'HS')}
-            </View>
-          )}
-          <Feather
-            name={expanded ? 'chevron-up' : 'chevron-down'}
-            size={16}
-            color={C.subtle}
-          />
+        <View style={[styles.playerStripe, { backgroundColor: ally ? C.mint : C.danger }]} />
+        <AgentFrame image={player.agentImage} size={30} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.playerName} numberOfLines={1}>{label}</Text>
+          <Text style={styles.playerMeta} numberOfLines={1}>
+            {[player.agent, player.tierName].filter(Boolean).join(' · ')}
+          </Text>
+          {accolades?.mvp && <MatchMedal label="MVP" icon="award" featured />}
         </View>
-        {compact && (
-          <View style={[S.row, { gap: 8, justifyContent: 'flex-end' }]}>
-            {statCol(player.acs === null ? '-' : String(player.acs), 'ACS')}
-            {statCol(`${player.kills ?? '-'}/${player.deaths ?? '-'}/${player.assists ?? '-'}`, 'K/D/A', true)}
-            {statCol(player.headshotPct === null ? '-' : `${Math.round(player.headshotPct)}%`, 'HS')}
-          </View>
-        )}
+        {statCol(player.acs === null ? '–' : String(player.acs), 'ACS')}
+        {statCol(`${player.kills ?? '–'}/${player.deaths ?? '–'}/${player.assists ?? '–'}`, 'K/D/A', true)}
+        {statCol(player.headshotPct === null ? '–' : `${Math.round(player.headshotPct)}%`, 'HS')}
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={C.muted} />
       </Pressable>
       {expanded && (
-        <View style={{ gap: 10, marginTop: 4 }}>
-          <View style={[S.row, compact && { gap: 4 }]}>
-            <MiniStat compact={compact} label="K/D" value={kd === null ? null : kd.toFixed(2)} color={C.ink} />
-            <MiniStat
-              compact={compact}
-              label="DPR"
-              value={
-                player.damagePerRound === null || player.damagePerRound === undefined
-                  ? null
-                  : Math.round(player.damagePerRound)
-              }
-            />
-            <MiniStat
-              compact={compact}
-              label="LEVEL"
-              value={player.level === null ? null : player.level}
-            />
+        <View style={styles.playerDetails}>
+          <View style={[S.row, { alignItems: 'flex-start' }]}>
+            {rankTile(
+              currentRank ? 'Current rank' : 'Rank at match',
+              currentRank?.name ?? player.tierName,
+              currentRank ? currentRank.smallArt ?? currentRank.image : player.tierImage,
+              currentRank?.rr != null ? `${currentRank.rr} RR` : undefined,
+            )}
+            {rankTile(
+              'Peak rank',
+              currentRank?.peak?.name,
+              currentRank?.peak?.smallArt ?? currentRank?.peak?.image,
+              currentRank?.peak?.seasonName,
+            )}
           </View>
+          {hasMedals ? (
+            <View style={styles.playerDetailSection}>
+              <Text style={S.eyebrow}>MEDALS IN THIS MATCH</Text>
+              <View style={styles.playerMedals}>
+                {accolades.mvp && <MatchMedal label="MVP" icon="award" featured />}
+                {accolades.topFrag && <MatchMedal label={`Top Frag · ${player.kills}`} icon="bar-chart-2" />}
+                {accolades.aces > 0 && <MatchMedal label={`Ace · ${accolades.aces}`} icon="star" />}
+                {accolades.firstBloods > 0 && <MatchMedal label={`First Blood · ${accolades.firstBloods}`} icon="droplet" />}
+              </View>
+            </View>
+          ) : null}
+          {player.damagePerRound != null && (
+            <View style={styles.playerDetailSection}>
+              <Text style={styles.playerMeta}>Damage per round · {player.damagePerRound.toFixed(1)}</Text>
+            </View>
+          )}
           {!player.hidden && (
             <Pressable
               onPress={onOpen}
               accessibilityRole="button"
               accessibilityLabel={`View ${label} profile`}
-              style={({ pressed }) => ({
-                opacity: pressed ? 0.7 : 1,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 5,
-                paddingVertical: 4,
-              })}
+              style={({ pressed }) => [styles.playerProfileButton, pressed && { opacity: 0.7 }]}
             >
-              <Text style={[S.body, { color: C.accent, fontWeight: '600' }]}>View profile</Text>
-              <Feather name="chevron-right" size={15} color={C.accent} />
+              <Text style={styles.playerProfileLabel}>Open Profile</Text>
+              <Feather name="chevron-right" size={14} color={C.accent} />
             </Pressable>
           )}
         </View>
@@ -1661,17 +1644,14 @@ export function MatchReport({
   onClose,
   onNavigate,
   subject,
-  embedded = false,
 }: {
-  id: string | null;
+  id: string;
   model: AppModel;
   onClose(): void;
   onNavigate: Navigate;
   subject?: string;
-  embedded?: boolean;
 }) {
   const { C, S, isDark } = useTheme();
-  const navInset = useNavInset();
   const styles = useThemedStyles(makeStyles);
 
   const [detail, setDetail] = useState<MatchDetail | null>(null),
@@ -1701,15 +1681,15 @@ export function MatchReport({
     teamGame = !gauntletMode && detail?.teams.length === 2;
   const tone = resultTone(detail?.result, C);
   const accolades = useMemo(() => (detail ? matchAccolades(detail) : undefined), [detail]);
-  const content = (
+  return (
     <ModalPage>
       <ModalHeader
         eyebrow={detail ? queueName(detail.queue).toUpperCase() : undefined}
-        title={detail?.map ?? 'Match report'}
+        title="Match Details"
         closeLabel="Close match report"
         onClose={onClose}
       />
-      <ScrollView contentContainerStyle={[S.content, { paddingBottom: 24 + navInset }]}>
+      <ScrollView contentContainerStyle={[S.content, styles.reportContent]}>
         {error ? (
           <Empty title="Report unavailable" detail={error} icon="alert-circle" />
         ) : !detail ? (
@@ -1788,6 +1768,7 @@ export function MatchReport({
               </View>
             </View>
             <Tabs
+              wrap
               value={tab}
               onChange={setTab}
               items={[
@@ -1810,7 +1791,7 @@ export function MatchReport({
                   renderPlayer={(player, friendly) => (
                     <PlayerRow
                       player={player}
-                      ownId={model.active?.puuid}
+                      model={model}
                       ally={friendly}
                       accolades={accolades?.get(player.subject)}
                       onOpen={() => onNavigate({ type: 'player', player })}
@@ -1841,7 +1822,7 @@ export function MatchReport({
                         >
                           {detail.players
                             .filter((p) => p.teamId === team.id)
-                            .map((player, index, teamPlayers) => (
+                            .map((player, index) => (
                               <View key={player.subject}>
                                 {index > 0 && (
                                   <View
@@ -1855,7 +1836,7 @@ export function MatchReport({
                                 <PlayerRow
                                   grouped
                                   player={player}
-                                  ownId={model.active?.puuid}
+                                  model={model}
                                   ally={team === own}
                                   accolades={accolades?.get(player.subject)}
                                   onOpen={() => onNavigate({ type: 'player', player })}
@@ -1871,8 +1852,9 @@ export function MatchReport({
                   <PlayerRow
                     key={player.subject}
                     player={player}
-                    ownId={model.active?.puuid}
+                    model={model}
                     ally={player.self}
+                    accolades={accolades?.get(player.subject)}
                     onOpen={() => onNavigate({ type: 'player', player })}
                   />
                 ))
@@ -1901,8 +1883,8 @@ export function MatchReport({
                       <PlayerRow
                         grouped
                         player={player}
-                        ownId={model.active?.puuid}
-                        ally={player.self}
+                        model={model}
+                        ally={player.teamId === own?.id || (!own && player.self)}
                         accolades={accolades?.get(player.subject)}
                         onOpen={() => onNavigate({ type: 'player', player })}
                       />
@@ -1955,19 +1937,6 @@ export function MatchReport({
         )}
       </ScrollView>
     </ModalPage>
-  );
-  return embedded ? (
-    content
-  ) : (
-    <Modal
-      visible={id !== null}
-      animationType="slide"
-      transparent={Platform.OS === 'web'}
-      onRequestClose={onClose}
-      {...sheetPresentation()}
-    >
-      {content}
-    </Modal>
   );
 }
 export const HistoryRow = memo(function HistoryRow({
@@ -2220,10 +2189,9 @@ export function MatchesScreen({ model, onNavigate, onOpenSettings }: Props) {
     </View>
   );
 }
-export function AccountScreen({ model, onLink, onOpenAccounts }: Props) {
+export function AccountScreen({ model, onLink }: Props) {
   const { C, S, isDark } = useTheme();
   const navInset = useNavInset();
-  const styles = useThemedStyles(makeStyles);
 
   const [confirm, setConfirm] = useState<'remove' | 'cache' | 'signout' | null>(null),
     [working, setWorking] = useState(false),
@@ -2252,11 +2220,10 @@ export function AccountScreen({ model, onLink, onOpenAccounts }: Props) {
     renewable = active.canReauth;
   const theme = model.settings.theme ?? 'navy';
   const accent = model.settings.accent ?? 'red';
-  const themeLabel = { system: 'System', navy: 'Navy', dark: 'Dark', light: 'Light' }[theme];
   const accentRow = (
     <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 10 }}>
       <Text style={S.h3}>Accent</Text>
-      <View style={{ flexDirection: 'row', gap: 12 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {ACCENT_ORDER.map((choice) => {
           const colors = ACCENT_COLORS[choice];
           const hex = isDark ? colors.dark : colors.light;
@@ -2288,47 +2255,6 @@ export function AccountScreen({ model, onLink, onOpenAccounts }: Props) {
       </View>
     </View>
   );
-  const chooseTheme = () => {
-    const choices = [
-      { label: 'System', value: 'system' as const },
-      { label: 'Navy', value: 'navy' as const },
-      { label: 'Dark', value: 'dark' as const },
-      { label: 'Light', value: 'light' as const },
-    ];
-    if (Platform.OS === 'ios') {
-      ActionSheetIOS.showActionSheetWithOptions(
-        {
-          title: 'Theme',
-          options: [...choices.map((choice) => choice.label), 'Cancel'],
-          cancelButtonIndex: choices.length,
-        },
-        (index) => {
-          const choice = choices[index];
-          if (choice) void model.setTheme(choice.value);
-        },
-      );
-      return;
-    }
-    Alert.alert(
-      'Theme',
-      undefined,
-      choices.map((choice) => ({
-        text: choice.label,
-        onPress: () => void model.setTheme(choice.value),
-      })),
-    );
-  };
-  const showPlatform = () =>
-    Platform.OS === 'ios'
-      ? ActionSheetIOS.showActionSheetWithOptions(
-          {
-            title: 'Outpost supports PC VALORANT accounts.',
-            options: ['PC', 'Cancel'],
-            cancelButtonIndex: 1,
-          },
-          () => {},
-        )
-      : Alert.alert('Platform', 'Outpost supports PC VALORANT accounts.');
   return (
     <>
       <Page model={model}>
@@ -2392,18 +2318,6 @@ export function AccountScreen({ model, onLink, onOpenAccounts }: Props) {
             </>
           )}
         </View>
-        {onOpenAccounts ? (
-          <ListGroup>
-            <ListRow
-              icon="users"
-              title="Switch account"
-              subtitle="Choose a saved account or add a new one"
-              label="Switch account"
-              onPress={onOpenAccounts}
-              last
-            />
-          </ListGroup>
-        ) : null}
         {SHOW_SETTINGS_ACCOUNTS && (
           <>
             <SectionHeader title="Accounts" detail={`${model.accounts.length} / ${MAX_ACCOUNTS}`} />
@@ -2448,40 +2362,21 @@ export function AccountScreen({ model, onLink, onOpenAccounts }: Props) {
         )}
 
         <SectionHeader title="Appearance" />
-        {Platform.OS === 'ios' ? (
-          <ListGroup>
-            <ListRow
-              icon="moon"
-              title="Theme"
-              subtitle="System follows your device appearance"
-              value={themeLabel}
-              onPress={chooseTheme}
-            />
-            {accentRow}
-            <ListRow
-              icon="monitor"
-              title="Platform"
-              subtitle="Riot account platform"
-              value="PC"
-              onPress={showPlatform}
-              last
-            />
-          </ListGroup>
-        ) : (
-          <View style={S.card}>
-            <Tabs
-              value={theme}
-              onChange={(choice) => void model.setTheme(choice)}
-              items={[
-                { id: 'navy', label: 'Navy' },
-                { id: 'dark', label: 'Dark' },
-                { id: 'light', label: 'Light' },
-                { id: 'system', label: 'System' },
-              ]}
-            />
-            {accentRow}
-          </View>
-        )}
+        <View style={S.card}>
+          <Tabs
+            wrap
+            value={theme}
+            onChange={(choice) => void model.setTheme(choice)}
+            items={[
+              { id: 'navy', label: 'Navy' },
+              { id: 'dark', label: 'Dark' },
+              { id: 'light', label: 'Light' },
+              { id: 'system', label: 'System' },
+            ]}
+          />
+          {accentRow}
+          <ListRow icon="monitor" title="Platform" value="PC" last />
+        </View>
         <SectionHeader small title="Video" />
         <ListGroup>
           <Setting
@@ -2622,21 +2517,21 @@ export function AccountScreen({ model, onLink, onOpenAccounts }: Props) {
         </Page>
       <Modal
         visible={confirm !== null}
-        transparent
-        animationType="fade"
+        presentationStyle="fullScreen"
+        animationType="slide"
         onRequestClose={() => {
           if (!working) setConfirm(null);
         }}
       >
-        <View style={styles.scrim}>
-          <View style={[S.card, { width: '100%', maxWidth: 440 }]}>
-            <Text style={S.h2}>
-              {confirm === 'signout'
-                ? 'Sign out of this account?'
-                : confirm === 'remove'
-                  ? 'Remove this account?'
-                  : 'Clear cached data?'}
-            </Text>
+        <ModalPage>
+          <ModalHeader
+            title={confirm === 'signout' ? 'Sign out' : confirm === 'remove' ? 'Remove account' : 'Clear cached data'}
+            closeLabel="Back from confirmation"
+            onClose={() => {
+              if (!working) setConfirm(null);
+            }}
+          />
+          <ScrollView contentContainerStyle={S.content}>
             <Text style={S.body}>
               {confirm === 'signout'
                 ? 'End this Riot web session and delete this account’s local chats, wishlist and presets? Other accounts and devices are not signed out.'
@@ -2666,8 +2561,8 @@ export function AccountScreen({ model, onLink, onOpenAccounts }: Props) {
               onPress={() => void confirmAction()}
             />
             <Button title="Cancel" secondary disabled={working} onPress={() => setConfirm(null)} />
-          </View>
-        </View>
+          </ScrollView>
+        </ModalPage>
       </Modal>
     </>
   );
@@ -2711,19 +2606,16 @@ export function ItemModal({
   item: original,
   model,
   onClose,
-  embedded = false,
 }: {
-  item: CatalogItem | null;
+  item: CatalogItem;
   model: AppModel;
   onClose(): void;
-  embedded?: boolean;
 }) {
   const { C, S, isDark } = useTheme();
   const navInset = useNavInset();
   const styles = useThemedStyles(makeStyles);
 
-  const retainedItem = useRetained(Platform.OS === 'web' ? null : original) ?? (Platform.OS === 'web' ? original : null);
-  const item = retainedItem ? hydrateItem(model.catalog, retainedItem) : null;
+  const item = hydrateItem(model.catalog, original);
   const [preview, setPreview] = useState<CatalogMedia | null>(null);
   useEffect(() => setPreview(null), [item?.id]);
   const selectedPreview = preview
@@ -2735,7 +2627,7 @@ export function ItemModal({
     tint = rarityColor(item?.rarity);
   const wished = item ? model.wishlist.includes(item.canonicalId) : false,
     weaponItem = item?.kind === 'skin' || item?.kind === 'chroma';
-  const content = (
+  return (
     <ModalPage>
       <ModalHeader
         eyebrow={(item?.weapon ?? item?.kind ?? '').toUpperCase()}
@@ -2871,19 +2763,6 @@ export function ItemModal({
         </ScrollView>
       )}
     </ModalPage>
-  );
-  return embedded ? (
-    content
-  ) : (
-    <Modal
-      visible={!!item}
-      animationType="slide"
-      transparent={Platform.OS === 'web'}
-      onRequestClose={onClose}
-      {...sheetPresentation()}
-    >
-      {content}
-    </Modal>
   );
 }
 const makeStyles = (C: Palette) =>
@@ -3034,13 +2913,6 @@ const makeStyles = (C: Palette) =>
       minHeight: 64,
     },
     matchRowAgent: { width: 36, height: 36, borderRadius: 18, overflow: 'hidden' },
-    replayButton: {
-      width: 34,
-      height: 34,
-      borderRadius: 17,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
     matchBody: {
       position: 'absolute',
       left: 14,
@@ -3061,6 +2933,7 @@ const makeStyles = (C: Palette) =>
     resultText: { fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
     matchScore: { color: C.ink, fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
     rr: { fontWeight: '700', fontSize: 12, fontVariant: ['tabular-nums'] },
+    reportContent: { width: '100%', maxWidth: 620, alignSelf: 'center', paddingTop: 12, gap: 12 },
     reportHero: {
       borderRadius: 20,
       overflow: 'hidden',
@@ -3072,7 +2945,7 @@ const makeStyles = (C: Palette) =>
     },
     heroScore: {
       color: C.ink,
-      fontSize: 44,
+      fontSize: 27,
       fontWeight: '800',
       letterSpacing: -1,
       fontVariant: ['tabular-nums'],
@@ -3090,7 +2963,22 @@ const makeStyles = (C: Palette) =>
       paddingVertical: 10,
       gap: 10,
     },
-    playerStripe: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
+    playerSummary: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingLeft: 7 },
+    playerStripe: { position: 'absolute', left: -5, top: 5, bottom: 5, width: 3, borderRadius: 2 },
+    playerName: { color: C.ink, fontSize: 13, lineHeight: 17, fontWeight: '700' },
+    playerMeta: { color: C.muted, fontSize: 11, lineHeight: 15 },
+    playerStat: { alignItems: 'flex-end', minWidth: 28 },
+    playerStatValue: { color: C.ink, fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
+    playerStatLabel: { color: C.muted, fontSize: 9 },
+    playerDetails: { paddingLeft: 7, gap: 10 },
+    playerRankTile: { flex: 1, minWidth: 0, gap: 4 },
+    playerRankIcon: { width: 26, height: 26 },
+    playerDetailSection: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.border, paddingTop: 8, gap: 5 },
+    playerMedals: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+    matchMedal: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, backgroundColor: C.raised, paddingHorizontal: 7, paddingVertical: 2, maxWidth: '100%' },
+    matchMedalText: { flexShrink: 1, fontSize: 10, lineHeight: 13, fontWeight: '700' },
+    playerProfileButton: { minHeight: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, borderColor: C.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
+    playerProfileLabel: { color: C.ink, fontSize: 13, fontWeight: '600' },
     roundLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     roundLabel: { width: 52, fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
     roundNumber: { width: 26, textAlign: 'center', color: C.subtle, fontSize: 10 },
@@ -3105,13 +2993,6 @@ const makeStyles = (C: Palette) =>
     legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
     duelScore: { fontSize: 17, fontWeight: '800', fontVariant: ['tabular-nums'] },
     duelBar: { flexDirection: 'row', height: 6, borderRadius: 3, overflow: 'hidden', gap: 2 },
-    scrim: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: '#000000B3',
-      padding: 24,
-    },
     detailHero: {
       borderRadius: 22,
       padding: 18,

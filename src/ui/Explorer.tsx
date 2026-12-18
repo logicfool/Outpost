@@ -86,8 +86,6 @@ import {
   Resource,
   SectionHeader,
   Tabs,
-  sheetPresentation,
-  ModalDepthContext,
 } from './components';
 import { CareerModal, HistoryRow, MatchCard, MatchReport } from './screens';
 import { playerLabel } from '../core/playerNames';
@@ -494,13 +492,11 @@ export function ExplorerModal({
   routes,
   onNavigate,
   onBack,
-  onClose,
 }: {
   model: AppModel;
   routes: ExplorerRoute[];
   onNavigate: Navigate;
   onBack(): void;
-  onClose(): void;
 }) {
   const retained = useRef<ExplorerRoute[]>([]);
   if (routes.length) retained.current = routes;
@@ -530,7 +526,7 @@ export function ExplorerModal({
   )}
   {route.type === 'bundle' && <BundlePanel {...props} id={route.id} />}
   {route.type === 'item' && (
-    <ItemModal key={route.item.id} model={model} item={route.item} onClose={onBack} embedded />
+    <ItemModal key={route.item.id} model={model} item={route.item} onClose={onBack} />
   )}
   {route.type === 'player' && (
     <PlayerPanel key={`player:${route.player.subject}`} {...props} player={route.player} />
@@ -543,16 +539,13 @@ export function ExplorerModal({
       model={model}
       onNavigate={onNavigate}
       onClose={onBack}
-      embedded
     />
   )}
   {route.type === 'career' && (
     <CareerModal
       model={model}
       rank={route.rank}
-      visible
       onClose={onBack}
-      embedded
       onNavigate={onNavigate}
       own={route.own}
     />
@@ -670,24 +663,22 @@ export function ExplorerModal({
   return (
     <Modal
       visible={!!route}
-      animationType="slide"
-      transparent={Platform.OS === 'web'}
-      onRequestClose={Platform.OS === 'ios' ? onClose : onBack}
-      {...sheetPresentation()}
+      presentationStyle="fullScreen"
+      onRequestClose={onBack}
     >
-      {(Platform.OS === 'web' ? shownRoutes.slice(-1) : shownRoutes).map((stacked, sliceIndex, visible) => {
-        const index = shownRoutes.length - visible.length + sliceIndex;
+      {shownRoutes.map((stacked, index) => {
         const top = index === shownRoutes.length - 1;
         return (
           <View
             key={`${index}`}
-            style={StyleSheet.absoluteFill}
+            style={[StyleSheet.absoluteFill, !top && Platform.OS === 'web' && { display: 'none' }]}
             pointerEvents={top ? 'auto' : 'none'}
             accessibilityElementsHidden={!top}
+            importantForAccessibility={top ? 'auto' : 'no-hide-descendants'}
             {...(Platform.OS === 'web' ? ({ 'aria-hidden': !top } as object) : {})}
           >
-            <SlideInLayer animate={index > 0 && Platform.OS !== 'web'}>
-              <ModalDepthContext.Provider value={index}>{renderRoute(stacked)}</ModalDepthContext.Provider>
+            <SlideInLayer animate={Platform.OS !== 'web'}>
+              {renderRoute(stacked)}
             </SlideInLayer>
           </View>
         );
