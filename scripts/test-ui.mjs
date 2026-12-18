@@ -123,18 +123,6 @@ try {
     await page.getByText('DIAMOND 2', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Open rank history', exact: true }).waitFor();
     await page.getByRole('button', { name: 'Open ranked rewind', exact: true }).waitFor();
-    await page.getByTestId('session-card').waitFor();
-    await page.getByText('Current session', { exact: true }).waitFor();
-    await page.getByText('+6 RR', { exact: true }).waitFor();
-    await page.getByTestId('performance-card').waitFor();
-    await page.getByTestId('performance-trend-card').waitFor();
-    await page.getByText('Recent form', { exact: true }).waitFor();
-    await page.getByText('Old → New', { exact: true }).waitFor();
-    await shot('performance-trend');
-    await click('Show full performance breakdown');
-    await page.getByText('WEAPONS', { exact: true }).waitFor();
-    await page.getByText('Full agent, map, and weapon breakdown', { exact: true }).waitFor();
-    await click('Hide full performance breakdown');
     await click('Filters');
     await page.getByRole('radio', { name: 'Competitive', exact: true }).first().click();
     await page.getByText('3 filtered matches', { exact: true }).waitFor();
@@ -198,6 +186,19 @@ try {
     await click('Back from player profile');
     await page.getByText('Career summary', { exact: true }).waitFor();
     await click('Close career summary');
+  });
+  await check('player profiles expand the full performance breakdown', async () => {
+    await tab('Friends');
+    await page.getByText('Lumen #1137', { exact: true }).waitFor();
+    await page.getByText('Lumen #1137', { exact: true }).click();
+    await page.getByTestId('performance-card').waitFor();
+    await page.getByTestId('performance-trend-card').waitFor();
+    await click('Show full performance breakdown');
+    await page.getByText('WEAPONS', { exact: true }).waitFor();
+    await page.getByText('Full agent, map, and weapon breakdown', { exact: true }).waitFor();
+    await click('Hide full performance breakdown');
+    await click('Back from player profile');
+    await tab('Profile');
   });
   await check('match scoreboard links through to participant history and reports', async () => {
     await revealHistory();

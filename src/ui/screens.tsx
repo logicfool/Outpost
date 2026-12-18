@@ -35,13 +35,8 @@ import { playerLabel } from '../core/playerNames';
 import { PlayerCover } from './profileViews';
 import { RankComparisonCard } from './RankCard';
 import { groupRankedRewind, rewindEntryLabel } from '../core/rankedRewind';
-import { performanceSummary, performanceTrend } from '../core/performance';
 import { battlePassPlan } from '../core/battlePassPlan';
 import { rankUpPlan } from '../core/rankUp';
-import { sessionRecap } from '../core/session';
-import { PerformanceCard } from './PerformanceCard';
-import { TrendCard } from './TrendCard';
-import { SessionCard } from './SessionCard';
 import { LeaderboardCard } from './LeaderboardCard';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -1867,8 +1862,8 @@ export const HistoryRow = memo(function HistoryRow({
     />
   );
 });
-type ProfileRow = MatchSummary | { rowKind: 'insights'; id?: undefined; preview?: undefined };
-const profileRowKey = (row: ProfileRow) => ('rowKind' in row ? 'insights' : row.id);
+type ProfileRow = MatchSummary;
+const profileRowKey = (row: ProfileRow) => row.id;
 const HistoryGap = () => <View style={{ height: 12 }} />;
 export function MatchesScreen({ model, onNavigate }: Props) {
   const polling = useLivePolling(model);
@@ -1903,100 +1898,61 @@ export function MatchesScreen({ model, onNavigate }: Props) {
   useEffect(() => {
     if (matches?.length) previews.preload(matches.slice(0, 8).map((match) => match.id));
   }, [matches, previews.preload]);
-  const performance = useMemo(
-    () =>
-      performanceSummary(
-        shown.map((summary) => ({ summary, detail: details[summary.id] })),
-        model.active?.puuid ?? '',
-      ),
-    [shown, details, model.active?.puuid],
-  );
-  const trend = useMemo(
-    () =>
-      performanceTrend(
-        shown.map((summary) => ({ summary, detail: details[summary.id] })),
-        model.active?.puuid ?? '',
-      ),
-    [shown, details, model.active?.puuid],
-  );
-  const session = useMemo(
-    () =>
-      sessionRecap((matches ?? []).map((summary) => ({ summary, detail: details[summary.id] }))),
-    [matches, details],
-  );
-  const rows = useMemo<ProfileRow[]>(() => {
-    const insightsRow: ProfileRow = { rowKind: 'insights' };
-    return [insightsRow, ...shown];
-  }, [shown]);
-  const insights = (
-    <View style={{ gap: 16 }}>
-      {shown.length === 0 && matches ? (
-        <Empty
-          title="No matches in this view"
-          detail={activeFilterCount(active) ? 'Clear a filter to see more matches.' : undefined}
-          icon="crosshair"
-        />
-      ) : null}
-      <SessionCard recap={session} />
-      <PerformanceCard
-        performance={performance}
-        title={
-          activeFilterCount(active)
-            ? `${performance.games} filtered ${performance.games === 1 ? 'match' : 'matches'}`
-            : undefined
-        }
+  const rows = useMemo<ProfileRow[]>(() => shown as ProfileRow[], [shown]);
+  const menuRows = (
+    <ListGroup>
+      <ListRow
+        icon="award"
+        title="Rank History"
+        subtitle={`${rank?.seasonName ? `${rank.seasonName} · ` : ''}Map ratings & act history`}
+        label="Open rank history"
+        onPress={() => onNavigate({ type: 'rank-history' })}
       />
-      <TrendCard trend={trend} />
-      <ListGroup>
-        <ListRow
-          icon="award"
-          title="Rank History"
-          subtitle={`${rank?.seasonName ? `${rank.seasonName} · ` : ''}Map ratings & act history`}
-          label="Open rank history"
-          onPress={() => onNavigate({ type: 'rank-history' })}
-        />
-        <ListRow
-          icon="rewind"
-          title="Ranked Rewind"
-          subtitle={rewindEntryLabel(rewindDays)}
-          label="Open ranked rewind"
-          onPress={() => onNavigate({ type: 'ranked-rewind' })}
-        />
-        <ListRow
-          icon="shield"
-          title="Premier"
-          subtitle="Team, division, matches and tournaments"
-          label="Open Premier"
-          onPress={() => onNavigate({ type: 'premier' })}
-        />
-        <ListRow
-          icon="users"
-          title="Party"
-          subtitle="Queue, invites and party code"
-          label="Open your party"
-          testID="open-party"
-          onPress={() => onNavigate({ type: 'party' })}
-          last
-        />
-      </ListGroup>
-    </View>
+      <ListRow
+        icon="rewind"
+        title="Ranked Rewind"
+        subtitle={rewindEntryLabel(rewindDays)}
+        label="Open ranked rewind"
+        onPress={() => onNavigate({ type: 'ranked-rewind' })}
+      />
+      <ListRow
+        icon="shield"
+        title="Premier"
+        subtitle="Team, division, matches and tournaments"
+        label="Open Premier"
+        onPress={() => onNavigate({ type: 'premier' })}
+      />
+      <ListRow
+        icon="users"
+        title="Party"
+        subtitle="Queue, invites and party code"
+        label="Open your party"
+        testID="open-party"
+        onPress={() => onNavigate({ type: 'party' })}
+        last
+      />
+    </ListGroup>
   );
+  const insights = shown.length === 0 && matches ? (
+    <Empty
+      title="No matches in this view"
+      detail={activeFilterCount(active) ? 'Clear a filter to see more matches.' : undefined}
+      icon="crosshair"
+    />
+  ) : null;
   const render = useCallback(
-    ({ item }: { item: ProfileRow }) =>
-      'rowKind' in item ? (
-        insights
-      ) : (
-        <HistoryRow
-          catalog={model.catalog}
-          match={item}
-          detail={details[item.id]}
-          issue={previews.issue}
-          replayState={replayDownloads.downloads[item.id]}
-          onDownload={() => void replayDownloads.download(item.id)}
-          onOpen={open}
-        />
-      ),
-    [details, previews.issue, replayDownloads, open, model.catalog, insights],
+    ({ item }: { item: ProfileRow }) => (
+      <HistoryRow
+        catalog={model.catalog}
+        match={item}
+        detail={details[item.id]}
+        issue={previews.issue}
+        replayState={replayDownloads.downloads[item.id]}
+        onDownload={() => void replayDownloads.download(item.id)}
+        onOpen={open}
+      />
+    ),
+    [details, previews.issue, replayDownloads, open, model.catalog],
   );
   const liveTitle =
     game?.state === 'in_game'
@@ -2037,6 +1993,7 @@ export function MatchesScreen({ model, onNavigate }: Props) {
           {model.snapshot?.profileIssue && (
             <Text style={[S.small, { color: C.gold }]}>{model.snapshot.profileIssue.message}</Text>
           )}
+          {menuRows}
           <ListGroup>
             <ListRow
               icon={game?.state === 'in_game' ? 'radio' : 'moon'}
@@ -2063,6 +2020,14 @@ export function MatchesScreen({ model, onNavigate }: Props) {
               onChange={setFilter}
             />
           )}
+          {!!matches?.length && (
+            <Text style={S.small}>
+              {activeFilterCount(active)
+                ? `${shown.length} filtered ${shown.length === 1 ? 'match' : 'matches'}`
+                : `Latest ${shown.length} ${shown.length === 1 ? 'match' : 'matches'}`}
+            </Text>
+          )}
+          {insights}
           {model.snapshot?.matches.status !== 'ready' && (
             <Resource title="Match history" section={model.snapshot?.matches}>
               {() => null}
