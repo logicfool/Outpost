@@ -560,7 +560,7 @@ try {
   );
   await check('Battle Pass has pass progress rather than an unrelated rank panel', async () => {
     await tab('Battle Pass');
-    await page.getByText('CURRENT BATTLE PASS', { exact: true }).waitFor();
+    await page.getByText('XP left', { exact: true }).waitFor();
     await page.getByText('Radianite Points', { exact: true }).first().waitFor();
     assert.equal(await page.getByText('Unresolved item', { exact: false }).count(), 0);
     assert.equal(await page.getByText('CURRENT RANK', { exact: true }).count(), 0);
