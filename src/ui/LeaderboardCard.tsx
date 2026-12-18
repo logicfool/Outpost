@@ -36,11 +36,25 @@ export function LeaderboardCard({
   const load = useCallback(
     (fresh = false) => {
       const stamp = ++generation.current;
-      setState((old) => ({ status: 'loading', data: old.data }));
+      setState((old) => ({ status: 'loading', data: fresh ? undefined : old.data }));
       model
         .leaderboard({ seasonId, startIndex: start, size: PAGE_SIZE, query, fresh })
         .then((data) => {
-          if (generation.current === stamp) setState({ status: 'ready', data });
+          if (generation.current !== stamp) return;
+          setState((old) => {
+            if (!start || !old.data) return { status: 'ready', data };
+            const seen = new Set(old.data.entries.map((e) => e.subject + ':' + e.leaderboardRank));
+            return {
+              status: 'ready',
+              data: {
+                ...data,
+                entries: [
+                  ...old.data.entries,
+                  ...data.entries.filter((e) => !seen.has(e.subject + ':' + e.leaderboardRank)),
+                ],
+              },
+            };
+          });
         })
         .catch((reason) => {
           if (generation.current === stamp)
@@ -56,9 +70,7 @@ export function LeaderboardCard({
   useEffect(() => load(false), [load]);
   const data = state.data,
     entries = data?.entries ?? [],
-    total = data?.totalPlayers ?? 0,
-    canPrevious = start > 0,
-    canNext = entries.length === PAGE_SIZE && start + entries.length < total;
+    total = data?.totalPlayers ?? 0;
   const search = () => {
     setStart(0);
     setQuery(input.trim());
@@ -87,7 +99,7 @@ export function LeaderboardCard({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Refresh leaderboard"
-          onPress={() => load(true)}
+          onPress={() => { setStart(0); load(true); }}
           style={{ padding: 10 }}
         >
           {state.status === 'loading' ? (
@@ -206,21 +218,30 @@ export function LeaderboardCard({
       ) : (
         <Text style={S.small}>No players matched this leaderboard view.</Text>
       )}
-      <View style={S.between}>
-        <Button
-          title="Previous"
-          disabled={!canPrevious || state.status === 'loading'}
-          onPress={() => setStart(Math.max(0, start - PAGE_SIZE))}
-        />
-        <Text style={S.small}>
-          {total ? `${start + 1}-${Math.min(start + entries.length, total)} of ${total}` : ''}
-        </Text>
-        <Button
-          title="Next"
-          disabled={!canNext || state.status === 'loading'}
+      {entries.length < total ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Show more leaderboard players"
+          disabled={state.status === 'loading'}
           onPress={() => setStart(start + PAGE_SIZE)}
-        />
-      </View>
+          style={({ pressed }) => ({
+            minHeight: 44,
+            borderRadius: 12,
+            backgroundColor: `${C.raised}`,
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: pressed || state.status === 'loading' ? 0.6 : 1,
+          })}
+        >
+          {state.status === 'loading' && entries.length ? (
+            <ActivityIndicator size="small" color={C.accent} />
+          ) : (
+            <Text style={[S.body, { color: C.accent, fontWeight: '600' }]}>
+              Show more · {entries.length} of {total.toLocaleString()}
+            </Text>
+          )}
+        </Pressable>
+      ) : null}
     </View>
   );
 }
