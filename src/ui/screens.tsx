@@ -1579,7 +1579,7 @@ function PlayerRow({
   const kd = player.kills !== null && player.deaths ? player.kills / player.deaths : null,
     compact = useWindowDimensions().width < 380;
   const statCol = (value: string, caption: string) => (
-    <View style={{ alignItems: 'flex-end', minWidth: compact ? 40 : 52 }}>
+    <View style={{ alignItems: 'flex-end', minWidth: compact ? 38 : 46 }}>
       <Text style={[S.h3, { fontSize: 15, fontVariant: ['tabular-nums'] }]} numberOfLines={1}>
         {value}
       </Text>
@@ -1595,7 +1595,7 @@ function PlayerRow({
         style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1, gap: 8 })}
       >
         <View style={[S.row, { gap: 10 }]}>
-          <AgentFrame image={player.agentImage} size={38} />
+          <AgentFrame image={player.agentImage} size={34} />
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <View style={[S.row, { gap: 6 }]}>
               <Text style={S.h3} numberOfLines={1}>
@@ -1609,7 +1609,7 @@ function PlayerRow({
             <Text style={S.small} numberOfLines={1}>
               {[player.agent, player.tierName].filter(Boolean).join(' · ') || player.agent}
             </Text>
-            {(accolades?.mvp || accolades?.aces || accolades?.firstBloods) && (
+            {!!(accolades?.mvp || accolades?.aces || accolades?.firstBloods) && (
               <View style={[S.row, { gap: 6, marginTop: 2 }]}>
                 {accolades.mvp ? <Badge text="MVP" color={C.gold} /> : null}
                 {accolades.aces ? <Badge text={accolades.aces > 1 ? `ACE ×${accolades.aces}` : 'ACE'} color={C.danger} /> : null}
@@ -1623,7 +1623,7 @@ function PlayerRow({
             )}
           </View>
           {!compact && (
-            <View style={[S.row, { gap: 12 }]}>
+            <View style={[S.row, { gap: 8 }]}>
               {statCol(player.acs === null ? '-' : String(player.acs), 'ACS')}
               {statCol(`${player.kills ?? '-'}/${player.deaths ?? '-'}/${player.assists ?? '-'}`, 'K/D/A')}
               {statCol(player.headshotPct === null ? '-' : `${Math.round(player.headshotPct)}%`, 'HS')}
@@ -1632,7 +1632,7 @@ function PlayerRow({
           {player.tierImage ? (
             <Image
               source={{ uri: player.tierImage }}
-              style={{ width: 24, height: 24 }}
+              style={{ width: 20, height: 20 }}
               resizeMode="contain"
             />
           ) : null}
@@ -1643,7 +1643,7 @@ function PlayerRow({
           />
         </View>
         {compact && (
-          <View style={[S.row, { gap: 12, justifyContent: 'flex-end' }]}>
+          <View style={[S.row, { gap: 8, justifyContent: 'flex-end' }]}>
             {statCol(player.acs === null ? '-' : String(player.acs), 'ACS')}
             {statCol(`${player.kills ?? '-'}/${player.deaths ?? '-'}/${player.assists ?? '-'}`, 'K/D/A')}
             {statCol(player.headshotPct === null ? '-' : `${Math.round(player.headshotPct)}%`, 'HS')}
