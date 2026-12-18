@@ -35,6 +35,9 @@ import { playerLabel } from '../core/playerNames';
 import { PlayerCover } from './profileViews';
 import { RankComparisonCard } from './RankCard';
 import { groupRankedRewind, rewindEntryLabel } from '../core/rankedRewind';
+import { performanceSummary, performanceTrend } from '../core/performance';
+import { PerformanceCard } from './PerformanceCard';
+import { TrendCard } from './TrendCard';
 import { battlePassPlan } from '../core/battlePassPlan';
 import { rankUpPlan } from '../core/rankUp';
 import { LeaderboardCard } from './LeaderboardCard';
@@ -1120,6 +1123,42 @@ function RankOverview({ model, onOpen }: { model: AppModel; onOpen(): void }) {
     </Resource>
   );
 }
+function OwnCareerPerformance({ model }: { model: AppModel }) {
+  const previews = useMatchPreviews(model);
+  const savedMatches =
+    model.snapshot?.matches.status === 'ready' ? model.snapshot.matches.data : undefined;
+  const matches = useMemo(
+    () => savedMatches?.map((row) => hydrateMatchSummary(model.catalog, row)) ?? [],
+    [savedMatches, model.catalog.maps],
+  );
+  const subject = model.active?.puuid ?? '';
+  const performance = useMemo(
+    () =>
+      performanceSummary(
+        matches.map((summary) => ({ summary, detail: previews.details[summary.id] })),
+        subject,
+      ),
+    [matches, previews.details, subject],
+  );
+  const trend = useMemo(
+    () =>
+      performanceTrend(
+        matches.map((summary) => ({ summary, detail: previews.details[summary.id] })),
+        subject,
+      ),
+    [matches, previews.details, subject],
+  );
+  useEffect(() => {
+    if (matches.length) previews.preload(matches.slice(0, 8).map((match) => match.id));
+  }, [matches, previews.preload]);
+  if (!matches.length) return null;
+  return (
+    <>
+      <PerformanceCard performance={performance} />
+      <TrendCard trend={trend} />
+    </>
+  );
+}
 export function CareerModal({
   model,
   onNavigate,
@@ -1218,6 +1257,7 @@ export function CareerModal({
                 </View>
               </View>
             </View>
+            {model && own ? <OwnCareerPerformance model={model} /> : null}
             {model && ranked && own ? (
               <LeaderboardCard
                 model={model}
