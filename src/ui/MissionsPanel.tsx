@@ -40,9 +40,7 @@ function MissionCard({ mission }: { mission: Mission }) {
           <Text style={S.h3} numberOfLines={2}>
             {mission.title}
           </Text>
-          {mission.unresolved && (
-            <Text style={S.small}>Riot has not published this mission’s details yet.</Text>
-          )}
+
         </View>
         {mission.complete ? (
           <Badge text="DONE" color={C.mint} />
@@ -93,9 +91,7 @@ function MissionCard({ mission }: { mission: Mission }) {
           Expires in {when(mission.expiresAt)} · {day(mission.expiresAt)}
         </Text>
       ) : null}
-      {pct >= 1 && !mission.complete ? (
-        <Text style={[S.small, { color: C.gold }]}>Riot has not marked this complete yet.</Text>
-      ) : null}
+
     </View>
   );
 }

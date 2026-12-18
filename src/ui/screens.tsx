@@ -772,7 +772,7 @@ function BattlePassRewards({
             onPress={() => reward.item && onItem(reward.item)}
           >
             <Text style={[S.small, { fontWeight: '700' }]}>TIER {reward.index + 1}</Text>
-            {reward.item && <ItemArt item={reward.item} size={72} />}
+            {reward.item && <ItemArt item={reward.item} size={64} />}
             <Text style={[S.h3, { fontSize: 13 }]} numberOfLines={2}>
               {reward.item?.name}
               {reward.amount && reward.amount > 1 ? ` ×${reward.amount}` : ''}
