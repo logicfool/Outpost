@@ -16,7 +16,7 @@ import {
 import { HttpClient, SingleFlightCache } from './http';
 export const PUBLIC_ORIGIN = 'https://valorant-api.com';
 
-export const CATALOG_SCHEMA_VERSION = 13;
+export const CATALOG_SCHEMA_VERSION = 14;
 export const CATALOG_VERSION_CHECK_MS = 15 * 60000;
 export const CATALOG_PATHS = [
   'weapons',
@@ -34,6 +34,7 @@ export const CATALOG_PATHS = [
   'themes',
   'missions',
   'objectives',
+  'flex',
 ] as const;
 export type CatalogPath = (typeof CATALOG_PATHS)[number];
 function dataList(value: unknown) {
@@ -212,6 +213,7 @@ function* catalogSteps(
     ['playertitles', 'title'],
     ['agents', 'agent'],
     ['currencies', 'currency'],
+    ['flex', 'flex'],
   ];
   for (const [path, kind] of categories)
     for (const raw of dataList(responses[path])) {

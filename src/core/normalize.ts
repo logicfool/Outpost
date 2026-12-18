@@ -47,6 +47,7 @@ export const ITEM_TYPES = {
   card: '3f296c07-64c3-494c-923b-fe692a4fa1bd',
   title: 'de7caa6b-adf7-4588-bbd1-143831e786c6',
   agent: '01bb38e1-da47-4e6a-9b3d-945fe4655707',
+  flex: '03a572de-4234-31ed-d344-ababa488f981',
 };
 export function queueName(id: string): string {
   return queueDisplayName(id);

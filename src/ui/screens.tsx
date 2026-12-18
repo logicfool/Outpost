@@ -1926,7 +1926,7 @@ export function MatchesScreen({ model, onNavigate }: Props) {
   );
   const rows = useMemo<ProfileRow[]>(() => {
     const insightsRow: ProfileRow = { rowKind: 'insights' };
-    return [...shown, insightsRow];
+    return [insightsRow, ...shown];
   }, [shown]);
   const insights = (
     <View style={{ gap: 16 }}>

@@ -11,6 +11,7 @@ const paths: Partial<Record<CatalogItem['kind'], CatalogPath>> = {
   spray: 'sprays',
   title: 'playertitles',
   agent: 'agents',
+  flex: 'flex',
 };
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 export function missingCatalogPaths(

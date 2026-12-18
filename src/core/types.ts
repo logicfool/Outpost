@@ -2,7 +2,16 @@ export type Shard = 'ap' | 'eu' | 'na' | 'kr' | 'pbe';
 export type Region = 'ap' | 'eu' | 'na' | 'br' | 'latam' | 'kr' | 'pbe';
 export type JsonObject = Record<string, unknown>;
 export type ItemKind =
-  'skin' | 'chroma' | 'buddy' | 'spray' | 'card' | 'title' | 'agent' | 'currency' | 'unknown';
+  | 'skin'
+  | 'chroma'
+  | 'buddy'
+  | 'spray'
+  | 'card'
+  | 'title'
+  | 'agent'
+  | 'currency'
+  | 'flex'
+  | 'unknown';
 export interface Account {
   puuid: string;
   gameName: string;

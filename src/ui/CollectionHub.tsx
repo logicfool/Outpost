@@ -50,6 +50,7 @@ const CATEGORIES: {
   { kind: 'title', title: 'Titles', icon: 'type' },
   { kind: 'chroma', title: 'Colours', icon: 'droplet' },
   { kind: 'agent', title: 'Agents', icon: 'users' },
+  { kind: 'flex', title: 'Flex', icon: 'star' },
 ];
 export function CollectionHub({ model, onNavigate }: { model: AppModel; onNavigate: Navigate }) {
   const { C, S } = useTheme(),
