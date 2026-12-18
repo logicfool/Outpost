@@ -130,7 +130,7 @@ export function CollectionHub({ model, onNavigate }: { model: AppModel; onNaviga
           icon="dollar-sign"
           title="Collection value"
           subtitle={`${value.owned} skins, ${value.priced} with a known price`}
-          value={value.priced ? `~${value.value.toLocaleString()} VP` : 'Estimate unavailable'}
+          value={value.priced ? `≈${value.value.toLocaleString()} VP` : 'Estimate unavailable'}
         />
         <ListRow
           title="Wishlist"
