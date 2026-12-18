@@ -10,6 +10,7 @@ export interface Palette {
   subtle: string;
   accent: string;
   mint: string;
+  danger: string;
   violet: string;
   gold: string;
   blue: string;
@@ -24,6 +25,7 @@ export const PALETTES: Record<ThemeMode, Palette> = {
     muted: '#AEAEB2',
     subtle: '#8E8E93',
     accent: '#DF3142',
+    danger: '#FF453A',
     mint: '#32D74B',
     violet: '#BF5AF2',
     gold: '#FFD60A',
@@ -38,6 +40,7 @@ export const PALETTES: Record<ThemeMode, Palette> = {
     muted: '#AEAEB2',
     subtle: '#8E8E93',
     accent: '#DF3142',
+    danger: '#FF453A',
     mint: '#32D74B',
     violet: '#BF5AF2',
     gold: '#FFD60A',
@@ -52,6 +55,7 @@ export const PALETTES: Record<ThemeMode, Palette> = {
     muted: '#3C3C43',
     subtle: '#6E6E74',
     accent: '#D70015',
+    danger: '#D70015',
     mint: '#248A3D',
     violet: '#8944AB',
     gold: '#8A6D00',

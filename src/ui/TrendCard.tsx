@@ -24,7 +24,7 @@ export function TrendCard({ trend }: { trend: PerformanceTrend }) {
             Performance score trend across the latest {trend.points.length} matches
           </Text>
         </View>
-        <Text style={[S.h2, { color: delta !== null && delta < 0 ? C.accent : C.mint }]}>
+        <Text style={[S.h2, { color: delta !== null && delta < 0 ? C.danger : C.mint }]}>
           {delta === null ? `${trend.averageAcs ?? '-'} score` : `${delta >= 0 ? '+' : ''}${delta}`}
         </Text>
       </View>

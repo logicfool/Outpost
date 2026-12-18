@@ -96,7 +96,7 @@ export function RoundPanel({
   const current = numbers.indexOf(roundNumber),
     eventIndex = selected ? data.events.indexOf(selected) : -1;
   const maximum = Math.max(1, endMs);
-  const color = summary?.winningTeam === detail.teamId ? C.mint : C.accent;
+  const color = summary?.winningTeam === detail.teamId ? C.mint : C.danger;
   const clockRef = useRef(clockMs);
   clockRef.current = clockMs;
 
@@ -324,7 +324,7 @@ export function RoundPanel({
                             width: 12,
                             height: 3,
                             borderRadius: 2,
-                            backgroundColor: p?.teamId === detail.teamId ? C.mint : C.accent,
+                            backgroundColor: p?.teamId === detail.teamId ? C.mint : C.danger,
                           }}
                         />
                       </View>
@@ -332,7 +332,7 @@ export function RoundPanel({
                     <AgentPortrait
                       player={p}
                       size={26}
-                      color={p?.teamId === detail.teamId ? C.mint : C.accent}
+                      color={p?.teamId === detail.teamId ? C.mint : C.danger}
                       dead={pin.lastDeath}
                     />
                   </Pressable>
@@ -352,7 +352,7 @@ export function RoundPanel({
                     opacity: vector.opacity,
                     transform: [{ rotate: `${vector.angle}deg` }],
                     backgroundColor:
-                      byId.get(vector.actor)?.teamId === detail.teamId ? C.mint : C.accent,
+                      byId.get(vector.actor)?.teamId === detail.teamId ? C.mint : C.danger,
                   }}
                 />
               ))}
@@ -445,7 +445,7 @@ export function RoundPanel({
                     height: 8,
                     borderRadius: 4,
                     backgroundColor:
-                      byId.get(e.actor ?? '')?.teamId === detail.teamId ? C.mint : C.accent,
+                      byId.get(e.actor ?? '')?.teamId === detail.teamId ? C.mint : C.danger,
                   }}
                 />
               ))}
@@ -495,7 +495,7 @@ export function RoundPanel({
                       borderRadius: 19,
                       alignItems: 'center',
                       justifyContent: 'center',
-                      backgroundColor: playing ? C.accent : C.mint,
+                      backgroundColor: C.accent,
                     }}
                   >
                     <Feather name={playing ? 'pause' : 'play'} size={17} color={C.background} />

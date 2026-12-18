@@ -114,7 +114,7 @@ export function PerformanceCard({
                 style={{
                   fontSize: 9,
                   fontWeight: '900',
-                  color: result === 'WIN' ? C.mint : result === 'LOSS' ? C.accent : C.subtle,
+                  color: result === 'WIN' ? C.mint : result === 'LOSS' ? C.danger : C.subtle,
                 }}
               >
                 {result === 'WIN' ? 'W' : result === 'LOSS' ? 'L' : result === 'DRAW' ? 'D' : '?'}
@@ -127,16 +127,16 @@ export function PerformanceCard({
         <Stat
           label="WIN RATE"
           value={`${Math.round(performance.winRate)}%`}
-          color={performance.winRate >= 50 ? C.mint : C.accent}
+          color={performance.winRate >= 50 ? C.mint : C.danger}
         />
-        <Stat label="K/D" value={ratio(performance.kd)} color={C.blue} />
+        <Stat label="K/D" value={ratio(performance.kd)} />
         <Stat label="KDA" value={ratio(performance.kda)} />
-        <Stat label="AVG SCORE" value={whole(performance.acs)} color={C.violet} />
+        <Stat label="AVG SCORE" value={whole(performance.acs)} />
         <Stat
           label="AVG HS"
           value={performance.headshotPct === null ? '-' : `${Math.round(performance.headshotPct)}%`}
         />
-        <Stat label="W - L - D" value={record || '-'} color={C.gold} />
+        <Stat label="W - L - D" value={record || '-'} />
       </View>
       {expanded ? (
         <>

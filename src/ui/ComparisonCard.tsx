@@ -66,11 +66,11 @@ export function ComparisonCard({
                 <View style={S.between}>
                   <Text style={S.small}>{row.label}</Text>
                   <Text style={S.small}>
-                    <Text style={{ color: row.better === 'you' ? C.mint : C.ink }}>
+                    <Text style={{ color: C.ink }}>
                       {comparisonValue(row, 'you')}
                     </Text>
                     {'  ·  '}
-                    <Text style={{ color: row.better === 'opponent' ? C.accent : C.ink }}>
+                    <Text style={{ color: C.ink }}>
                       {comparisonValue(row, 'opponent')}
                     </Text>
                   </Text>
@@ -81,7 +81,7 @@ export function ComparisonCard({
                       flexGrow: youShare,
                       flexBasis: 0,
                       borderRadius: 5,
-                      backgroundColor: row.better === 'you' ? C.mint : C.blue,
+                      backgroundColor: C.accent,
                     }}
                   />
                   <View
@@ -89,7 +89,7 @@ export function ComparisonCard({
                       flexGrow: opponentShare,
                       flexBasis: 0,
                       borderRadius: 5,
-                      backgroundColor: row.better === 'opponent' ? C.accent : C.violet,
+                      backgroundColor: C.subtle,
                     }}
                   />
                 </View>

@@ -135,7 +135,7 @@ const duration = (ms?: number) =>
 const winRate = (wins: number, games: number) =>
   games ? `${((wins * 100) / games).toFixed(1)}%` : '-';
 const resultTone = (result: MatchDetail['result'] | undefined, C: Palette) =>
-  result === 'WIN' ? C.mint : result === 'LOSS' ? C.accent : C.gold;
+  result === 'WIN' ? C.mint : result === 'LOSS' ? C.danger : C.subtle;
 const resultLabel = (result?: MatchDetail['result']) =>
   result === 'WIN'
     ? 'Victory'
@@ -1199,7 +1199,7 @@ export function CareerModal({
             <View style={S.card}>
               <View style={S.between}>
                 <Text style={S.h3}>{latest.name}</Text>
-                {latest.current && <Badge text="CURRENT" color={C.violet} />}
+                {latest.current && <Badge text="CURRENT" color={C.accent} />}
               </View>
               <View style={S.divider} />
               <View style={styles.rankRow}>
@@ -1232,7 +1232,7 @@ export function CareerModal({
                     <Text
                       style={[
                         styles.bigStat,
-                        { color: latest.wins * 2 >= latest.games ? C.mint : C.accent },
+                        { color: C.ink },
                       ]}
                     >
                       {winRate(latest.wins, latest.games)}
@@ -1240,7 +1240,7 @@ export function CareerModal({
                     <Text style={S.small}>Win rate</Text>
                   </View>
                   <View style={{ alignItems: 'center' }}>
-                    <Text style={[styles.bigStat, { color: C.blue }]}>
+                    <Text style={styles.bigStat}>
                       {latest.wins} / {latest.games}
                     </Text>
                     <Text style={S.small}>Wins / games</Text>
@@ -1267,12 +1267,12 @@ export function CareerModal({
                 <MiniStat
                   label="Win rate"
                   value={winRate(current.wins, current.games)}
-                  color={current.wins * 2 >= current.games ? C.mint : C.accent}
+                  color={C.ink}
                 />
                 <MiniStat
                   label="Wins / games"
                   value={`${current.wins} / ${current.games}`}
-                  color={C.blue}
+                  color={C.ink}
                 />
               </View>
             </View>
@@ -1458,7 +1458,7 @@ export function MatchCard({
                   }
                   size={14}
                   color={
-                    replayState === 'saved' ? C.mint : replayState === 'error' ? C.accent : C.ink
+                    replayState === 'saved' ? C.mint : replayState === 'error' ? C.danger : C.ink
                   }
                 />
               )}
@@ -1521,7 +1521,7 @@ export function MatchCard({
                 />
               ) : null}
               {match.rrChange !== undefined && (
-                <Text style={[styles.rr, { color: match.rrChange >= 0 ? C.mint : C.accent }]}>
+                <Text style={[styles.rr, { color: match.rrChange >= 0 ? C.mint : C.danger }]}>
                   {match.rrChange > 0 ? '+' : ''}
                   {match.rrChange} RR
                 </Text>
@@ -1563,7 +1563,7 @@ function PlayerRow({
   const you = player.subject === ownId,
     label = playerLabel(player, ownId);
   const kd = player.kills !== null && player.deaths ? player.kills / player.deaths : null,
-    stripe = you ? C.gold : ally ? C.mint : C.accent,
+    stripe = you ? C.accent : ally ? C.mint : C.danger,
     compact = useWindowDimensions().width < 380;
   return (
     <Pressable
@@ -1571,12 +1571,12 @@ function PlayerRow({
       disabled={!!player.hidden}
       accessibilityRole="button"
       accessibilityLabel={`View ${label} profile`}
-      style={[styles.playerCard, you && { borderColor: `${C.gold}59` }]}
+      style={[styles.playerCard, you && { backgroundColor: `${C.accent}14` }]}
     >
       <View style={[S.row, { gap: 12 }]}>
         <AgentFrame image={player.agentImage} size={34} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={[S.h3, you && { color: C.gold }]} numberOfLines={1}>
+          <Text style={S.h3} numberOfLines={1}>
             {label}
             {!you && player.tag ? (
               <Text style={{ color: C.subtle, fontWeight: '400' }}> #{player.tag}</Text>
@@ -1600,7 +1600,7 @@ function PlayerRow({
           compact={compact}
           label="K/D"
           value={kd === null ? null : kd.toFixed(2)}
-          color={kd === null ? C.ink : kd >= 1 ? C.mint : C.accent}
+          color={C.ink}
         />
         <MiniStat
           compact={compact}
@@ -1612,7 +1612,7 @@ function PlayerRow({
           label="HS%"
           value={player.headshotPct === null ? null : `${Math.round(player.headshotPct)}%`}
         />
-        <MiniStat compact={compact} label="SCORE" value={player.acs} color={C.blue} />
+        <MiniStat compact={compact} label="SCORE" value={player.acs} />
         <MiniStat
           compact={compact}
           label="DPR"
@@ -1621,7 +1621,6 @@ function PlayerRow({
               ? null
               : Math.round(player.damagePerRound)
           }
-          color={C.violet}
         />
       </View>
       <View style={[styles.playerStripe, { backgroundColor: stripe }]} />
@@ -2189,7 +2188,7 @@ export function AccountScreen({ model, onLink }: Props) {
                       ? 'AUTO RENEW'
                       : 'SIGN IN AGAIN'
               }
-              color={active.demo ? C.gold : live ? C.mint : C.accent}
+              color={active.demo ? C.gold : live ? C.mint : C.subtle}
             />
           </View>
           {!active.demo && (

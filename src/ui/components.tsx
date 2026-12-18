@@ -825,6 +825,17 @@ export function ModalPage({ children }: { children: React.ReactNode }) {
   return (
     <SafeAreaProvider>
       <SafeAreaView style={S.page} edges={['top', 'bottom', 'left', 'right']}>
+        <View
+          style={{
+            alignSelf: 'center',
+            width: 36,
+            height: 5,
+            borderRadius: 3,
+            marginTop: 2,
+            marginBottom: 6,
+            backgroundColor: isDark ? 'rgba(235,235,245,0.30)' : 'rgba(60,60,67,0.30)',
+          }}
+        />
         {children}
       </SafeAreaView>
     </SafeAreaProvider>
@@ -863,7 +874,25 @@ export function ModalHeader({
           </Text>
         ) : null}
       </View>
-      <IconButton icon="x" label={closeLabel} onPress={onClose} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={closeLabel}
+        hitSlop={10}
+        onPress={onClose}
+        style={({ pressed }) => [
+          {
+            width: 30,
+            height: 30,
+            borderRadius: 15,
+            justifyContent: 'center',
+            alignItems: 'center',
+            backgroundColor: C.raised,
+          },
+          pressed && { opacity: 0.7 },
+        ]}
+      >
+        <Feather name="x" size={15} color={C.subtle} />
+      </Pressable>
     </View>
   );
 }
