@@ -1410,150 +1410,111 @@ export function MatchCard({
     );
   const tone = resultTone(detail.result, C),
     map = detail.map,
-    image = detail.mapImage ?? match.mapImage;
+    gauntlet = isGauntlet({
+      queue: match.queue,
+      mapId: detail.mapId ?? match.mapId,
+      map: detail.map,
+    }),
+    score = gauntlet
+      ? detail.placement
+        ? `#${detail.placement}`
+        : detail.result === 'WIN'
+          ? 'Winning duo'
+          : detail.result === 'LOSS'
+            ? 'Duo eliminated'
+            : '2v2 survival'
+      : detail.score;
   return (
-    <ArtworkBoundary
-      identity={`match-${match.id}`}
-      urls={[image, detail.agentImage, match.tierImage]}
-      placeholder={
-        <Skeleton
-          kind="match"
-          label="Loading match artwork"
-          testID={`match-artwork-skeleton-${match.id}`}
-        />
-      }
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Open ${map} match`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.matchRow, { opacity: pressed ? 0.75 : 1 }]}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Open ${map} match`}
-        onPress={onPress}
-        style={({ pressed }) => [styles.matchCard, { opacity: pressed ? 0.85 : 1 }]}
-      >
-        {image ? <Image source={{ uri: image }} style={fill} resizeMode="cover" /> : null}
-        <LinearGradient
-          colors={[`${C.background}CC`, `${C.background}59`, `${C.background}E0`]}
-          start={{ x: 0, y: 0.5 }}
-          end={{ x: 1, y: 0.5 }}
-          style={fill}
+      {detail?.agentImage ? (
+        <Image
+          source={{ uri: detail.agentImage }}
+          contentFit="cover"
+          style={styles.matchRowAgent}
+          transition={0}
         />
-        <View style={styles.matchTop}>
-          <View style={{ flex: 1 }} />
-          {onDownload || replayState ? (
-            <Pressable
-              testID={`download-replay-${match.id}`}
-              accessibilityRole="button"
-              accessibilityLabel={
+      ) : (
+        <View style={[styles.matchRowAgent, { backgroundColor: C.raised }]} />
+      )}
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Text style={[S.h3, { fontSize: 16 }]} numberOfLines={1}>
+          {map}
+        </Text>
+        <Text style={S.small} numberOfLines={1}>
+          {queueName(match.queue)} · {ago(match.startedAt)}
+        </Text>
+        {detail ? (
+          <Text style={[S.small, { color: C.muted, fontSize: 11 }]} numberOfLines={1}>
+            K/D/A {detail.kills ?? '-'}/{detail.deaths ?? '-'}/{detail.assists ?? '-'}
+          </Text>
+        ) : null}
+      </View>
+      <View style={{ alignItems: 'flex-end', gap: 2 }}>
+        <View style={[S.row, { gap: 6 }]}>
+          <Text style={[styles.resultText, { color: tone }]}>
+            {resultLabel(detail.result).toUpperCase()}
+          </Text>
+          <Text style={styles.matchScore}>{score}</Text>
+        </View>
+        {match.rrChange !== undefined && (
+          <Text style={[styles.rr, { color: match.rrChange >= 0 ? C.mint : C.danger }]}>
+            {match.rrChange > 0 ? '+' : ''}
+            {match.rrChange} RR
+          </Text>
+        )}
+      </View>
+      {onDownload || replayState ? (
+        <Pressable
+          testID={`download-replay-${match.id}`}
+          accessibilityRole="button"
+          accessibilityLabel={
+            replayState === 'saved'
+              ? `${map} replay saved for offline playback`
+              : replayState === 'loading'
+                ? `Downloading ${map} replay`
+                : replayState === 'error'
+                  ? `Retry downloading ${map} replay`
+                  : `Download ${map} replay`
+          }
+          disabled={!onDownload || replayState === 'saved' || replayState === 'loading'}
+          onPress={(event) => {
+            event.stopPropagation();
+            onDownload?.();
+          }}
+          hitSlop={8}
+          style={({ pressed }) => ({
+            width: 32,
+            height: 44,
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: pressed ? 0.6 : 1,
+          })}
+        >
+          {replayState === 'loading' ? (
+            <ActivityIndicator size={12} color={C.muted} />
+          ) : (
+            <Feather
+              name={
                 replayState === 'saved'
-                  ? `${map} replay saved for offline playback`
-                  : replayState === 'loading'
-                    ? `Downloading ${map} replay`
-                    : replayState === 'error'
-                      ? `Retry downloading ${map} replay`
-                      : `Download ${map} replay`
+                  ? 'play'
+                  : replayState === 'error'
+                    ? 'alert-circle'
+                    : 'download'
               }
-              disabled={!onDownload || replayState === 'saved' || replayState === 'loading'}
-              onPress={(event) => {
-                event.stopPropagation();
-                onDownload?.();
-              }}
-              style={[
-                styles.replayButton,
-                {
-                  backgroundColor:
-                    replayState === 'saved'
-                      ? `${C.mint}30`
-                      : replayState === 'error'
-                        ? `${C.accent}30`
-                        : `${C.background}99`,
-                },
-              ]}
-            >
-              {replayState === 'loading' ? (
-                <ActivityIndicator size={12} color={C.muted} />
-              ) : (
-                <Feather
-                  name={
-                    replayState === 'saved'
-                      ? 'play'
-                      : replayState === 'error'
-                        ? 'alert-circle'
-                        : 'download'
-                  }
-                  size={14}
-                  color={
-                    replayState === 'saved' ? C.accent : replayState === 'error' ? C.danger : C.ink
-                  }
-                />
-              )}
-            </Pressable>
-          ) : null}
-        </View>
-        <View style={styles.matchBody}>
-          {detail?.agentImage ? (
-            <Image
-              source={{ uri: detail.agentImage }}
-              contentFit="cover"
-              style={styles.matchAgent}
-              transition={0}
+              size={15}
+              color={
+                replayState === 'saved' ? C.accent : replayState === 'error' ? C.danger : C.subtle
+              }
             />
-          ) : null}
-          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Text style={[S.h3, { fontSize: 17 }]} numberOfLines={1}>
-              {map}
-            </Text>
-            <Text style={S.small} numberOfLines={1}>
-              {queueName(match.queue)} · {ago(match.startedAt)}
-            </Text>
-            {detail ? (
-              <Text style={[S.small, { color: C.muted }]} numberOfLines={1}>
-                K/D/A {detail.kills ?? '-'}/{detail.deaths ?? '-'}/{detail.assists ?? '-'}
-              </Text>
-            ) : null}
-          </View>
-          <View style={{ alignItems: 'flex-end', gap: 1 }}>
-            {detail ? (
-              <Text style={[styles.resultText, { color: tone }]}>
-                {resultLabel(detail.result).toUpperCase()}
-              </Text>
-            ) : (
-              <Feather name="file-text" size={16} color={C.subtle} />
-            )}
-            {detail ? (
-              <Text style={styles.matchScore}>
-                {isGauntlet({
-                  queue: match.queue,
-                  mapId: detail.mapId ?? match.mapId,
-                  map: detail.map,
-                })
-                  ? detail.placement
-                    ? `#${detail.placement}`
-                    : detail.result === 'WIN'
-                      ? 'Winning duo'
-                      : detail.result === 'LOSS'
-                        ? 'Duo eliminated'
-                        : '2v2 survival'
-                  : detail.score}
-              </Text>
-            ) : null}
-            <View style={[S.row, { gap: 4 }]}>
-              {match.tierImage ? (
-                <Image
-                  source={{ uri: match.tierImage }}
-                  style={{ width: 15, height: 15 }}
-                  resizeMode="contain"
-                />
-              ) : null}
-              {match.rrChange !== undefined && (
-                <Text style={[styles.rr, { color: match.rrChange >= 0 ? C.mint : C.danger }]}>
-                  {match.rrChange > 0 ? '+' : ''}
-                  {match.rrChange} RR
-                </Text>
-              )}
-            </View>
-          </View>
-        </View>
-      </Pressable>
-    </ArtworkBoundary>
+          )}
+        </Pressable>
+      ) : null}
+    </Pressable>
   );
 }
 const ROUND_ICONS: Record<
@@ -3064,6 +3025,17 @@ const makeStyles = (C: Palette) =>
       borderRadius: 22,
       backgroundColor: `${C.surface}B3`,
     },
+    matchRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      backgroundColor: C.surface,
+      borderRadius: 14,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      minHeight: 64,
+    },
+    matchRowAgent: { width: 36, height: 36, borderRadius: 18, overflow: 'hidden' },
     replayButton: {
       width: 34,
       height: 34,
