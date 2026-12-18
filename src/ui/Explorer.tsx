@@ -51,6 +51,8 @@ import { Image } from './CachedImage';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
+  Dimensions,
   FlatList,
   KeyboardAvoidingView,
   Modal,
@@ -58,6 +60,7 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   View,
@@ -294,6 +297,7 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
       : (friend.activity ?? friend.presence)
     : undefined;
   const inviteAvailable = !!liveParticipant || (!!friend && invitablePresence(friend.presence));
+
   return (
     <ModalPage>
       <ModalHeader title={headerTitle} closeLabel="Back from player profile" onClose={onBack} />
@@ -456,6 +460,34 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
   );
 }
 
+function SlideInLayer({
+  animate,
+  children,
+}: {
+  animate: boolean;
+  children: React.ReactNode;
+}) {
+  const slide = useRef(new Animated.Value(animate ? 1 : 0)).current;
+  useEffect(() => {
+    if (!animate) return;
+    Animated.timing(slide, { toValue: 0, duration: 240, useNativeDriver: true }).start();
+  }, [animate, slide]);
+  const width = Dimensions.get('window').width;
+  return (
+    <Animated.View
+      style={[
+        StyleSheet.absoluteFill,
+        {
+          transform: [
+            { translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [0, width] }) },
+          ],
+        },
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
 export function ExplorerModal({
   model,
   routes,
@@ -476,19 +508,160 @@ export function ExplorerModal({
   const liveViews = useRef(new LiveMatchMemory()).current;
   const currentMatch =
     model.snapshot?.liveGame.status === 'ready' ? model.snapshot.liveGame.data.matchId : undefined;
-  const liveView = liveViews.forMatch(
-    model.active?.puuid,
-    route?.type === 'live-player' || route?.type === 'live-loadout' ? route.matchId : currentMatch,
-  );
   browseViews.syncAccount(model.active?.puuid);
-  const collectionView =
-    route?.type === 'collection'
-      ? browseViews.collection(model.active?.puuid, route, route.kind, route.scope)
-      : undefined;
-  const marketView =
-    route?.type === 'market-history' ? browseViews.markets(model.active?.puuid, route) : undefined;
-  const chatView =
-    route?.type === 'friends' ? chatViews.forRoute(model.active?.puuid, route) : undefined;
+  const liveViewFor = (r: ExplorerRoute) =>
+    liveViews.forMatch(
+      model.active?.puuid,
+      r.type === 'live-player' || r.type === 'live-loadout' ? r.matchId : currentMatch,
+    );
+  const renderRoute = (route: ExplorerRoute) => (
+    <>
+  {route.type === 'market-history' && (
+    <MarketHistoryPanel
+      key={`${model.active?.puuid}:${browseViews.markets(model.active?.puuid, route).navigationId}`}
+      {...props}
+      view={browseViews.markets(model.active?.puuid, route)}
+    />
+  )}
+  {route.type === 'bundle' && <BundlePanel {...props} id={route.id} />}
+  {route.type === 'item' && (
+    <ItemModal key={route.item.id} model={model} item={route.item} onClose={onBack} embedded />
+  )}
+  {route.type === 'player' && (
+    <PlayerPanel key={`player:${route.player.subject}`} {...props} player={route.player} />
+  )}
+  {route.type === 'match' && (
+    <MatchReport
+      key={`match:${route.subject}:${route.id}`}
+      id={route.id}
+      subject={route.subject}
+      model={model}
+      onNavigate={onNavigate}
+      onClose={onBack}
+      embedded
+    />
+  )}
+  {route.type === 'career' && (
+    <CareerModal
+      model={model}
+      rank={route.rank}
+      visible
+      onClose={onBack}
+      embedded
+      onNavigate={onNavigate}
+      own={route.own}
+    />
+  )}
+  {route.type === 'rank-history' && <RankHistoryPanel model={model} onBack={onBack} />}
+  {route.type === 'ranked-rewind' && (
+    <RankedRewindPanel model={model} onBack={onBack} onNavigate={onNavigate} />
+  )}
+  {route.type === 'premier' && (
+    <PremierPanel model={model} onBack={onBack} onNavigate={onNavigate} />
+  )}
+  {route.type === 'live' && (
+    <LiveMatchPanel key={`${model.active?.puuid}:${currentMatch}`} {...props} view={liveViewFor(route)} />
+  )}
+  {route.type === 'live-player' && (
+    <LivePlayerPanel
+      key={`${model.active?.puuid}:${route.matchId}:${route.subject}`}
+      {...props}
+      matchId={route.matchId}
+      subject={route.subject}
+      view={liveViewFor(route)}
+    />
+  )}
+  {route.type === 'live-loadout' && (
+    <LiveEquipmentPanel
+      key={`${model.active?.puuid}:${route.matchId}:${route.subject}`}
+      model={model}
+      matchId={route.matchId}
+      subject={route.subject}
+      view={liveViewFor(route)}
+      onNavigate={onNavigate}
+      onBack={onBack}
+    />
+  )}
+  {route.type === 'aim' && (
+    <AimPanel key={model.active?.puuid} model={model} initialTab={route.tab} onBack={onBack} />
+  )}
+  {route.type === 'buddies' && (
+    <BuddiesPanel key={model.active?.puuid} model={model} onBack={onBack} />
+  )}
+  {route.type === 'presets' && (
+    <PresetsPanel key={model.active?.puuid} model={model} onBack={onBack} />
+  )}
+  {route.type === 'party' && (
+    <PartyPanel
+      key={`party:${model.active?.puuid}`}
+      model={model}
+      onBack={onBack}
+      onNavigate={onNavigate}
+    />
+  )}
+  {route.type === 'sprays' && (
+    <SpraysPanel key={`sprays:${model.active?.puuid}`} model={model} onBack={onBack} />
+  )}
+  {route.type === 'missions' && (
+    <MissionsPanel key={`missions:${model.active?.puuid}`} model={model} onBack={onBack} />
+  )}
+  {route.type === 'identity' && (
+    <IdentityPanel
+      key={`${model.active?.puuid}:${route.initialTab}`}
+      {...props}
+      initialTab={route.initialTab}
+    />
+  )}
+  {route.type === 'collection' && (
+    <CollectionBrowser
+      key={`${model.active?.puuid}:${browseViews.collection(model.active?.puuid, route, route.kind, route.scope).navigationId}`}
+      {...props}
+      initialKind={route.kind}
+      initialScope={route.scope}
+      view={browseViews.collection(model.active?.puuid, route, route.kind, route.scope)}
+    />
+  )}
+  {route.type === 'equipped' && <EquippedPanel {...props} />}
+  {route.type === 'weapons' && <WeaponsPanel model={model} onBack={onBack} />}
+  {route.type === 'agents' && <AgentsPanel model={model} onBack={onBack} />}
+  {route.type === 'maps' && <MapsPanel model={model} onBack={onBack} />}
+  {route.type === 'round' && (
+    <RoundPanel
+      key={`${route.detail.id}:${route.round}:${route.eventId}`}
+      detail={route.detail}
+      initialRound={route.round}
+      eventId={route.eventId}
+      ownId={model.active?.puuid}
+      onBack={onBack}
+      onNavigate={onNavigate}
+    />
+  )}
+  {route.type === 'friends' && (
+    <ChatsPanel
+      key={`chats:${model.active?.puuid}:${routes.length}`}
+      {...props}
+      view={chatViews.forRoute(model.active?.puuid, route)!}
+    />
+  )}
+  {route.type === 'friend-requests' && <FriendRequestsPanel model={model} onBack={onBack} />}
+  {route.type === 'chat-settings' && (
+    <ModalPage>
+      <ModalHeader
+        title="Chat settings"
+        closeLabel="Back from chat settings"
+        onClose={onBack}
+      />
+      <ScrollView contentContainerStyle={{ padding: 16 }}>
+        <ChatSettings model={model} subject={route.subject} />
+      </ScrollView>
+    </ModalPage>
+  )}
+  {route.type === 'chat' && (
+    <ChatPanel key={`chat:${route.subject}`} {...props} subject={route.subject} />
+  )}
+    </>
+  );
+
   return (
     <Modal
       visible={!!route}
@@ -497,149 +670,21 @@ export function ExplorerModal({
       onRequestClose={Platform.OS === 'ios' ? onClose : onBack}
       {...sheetPresentation()}
     >
-      {route?.type === 'market-history' && (
-        <MarketHistoryPanel
-          key={`${model.active?.puuid}:${marketView?.navigationId}`}
-          {...props}
-          view={marketView}
-        />
-      )}
-      {route?.type === 'bundle' && <BundlePanel {...props} id={route.id} />}
-      {route?.type === 'item' && (
-        <ItemModal key={route.item.id} model={model} item={route.item} onClose={onBack} embedded />
-      )}
-      {route?.type === 'player' && (
-        <PlayerPanel key={`player:${route.player.subject}`} {...props} player={route.player} />
-      )}
-      {route?.type === 'match' && (
-        <MatchReport
-          key={`match:${route.subject}:${route.id}`}
-          id={route.id}
-          subject={route.subject}
-          model={model}
-          onNavigate={onNavigate}
-          onClose={onBack}
-          embedded
-        />
-      )}
-      {route?.type === 'career' && (
-        <CareerModal
-          model={model}
-          rank={route.rank}
-          visible
-          onClose={onBack}
-          embedded
-          onNavigate={onNavigate}
-          own={route.own}
-        />
-      )}
-      {route?.type === 'rank-history' && <RankHistoryPanel model={model} onBack={onBack} />}
-      {route?.type === 'ranked-rewind' && (
-        <RankedRewindPanel model={model} onBack={onBack} onNavigate={onNavigate} />
-      )}
-      {route?.type === 'premier' && (
-        <PremierPanel model={model} onBack={onBack} onNavigate={onNavigate} />
-      )}
-      {route?.type === 'live' && (
-        <LiveMatchPanel key={`${model.active?.puuid}:${currentMatch}`} {...props} view={liveView} />
-      )}
-      {route?.type === 'live-player' && (
-        <LivePlayerPanel
-          key={`${model.active?.puuid}:${route.matchId}:${route.subject}`}
-          {...props}
-          matchId={route.matchId}
-          subject={route.subject}
-          view={liveView}
-        />
-      )}
-      {route?.type === 'live-loadout' && (
-        <LiveEquipmentPanel
-          key={`${model.active?.puuid}:${route.matchId}:${route.subject}`}
-          model={model}
-          matchId={route.matchId}
-          subject={route.subject}
-          view={liveView}
-          onNavigate={onNavigate}
-          onBack={onBack}
-        />
-      )}
-      {route?.type === 'aim' && (
-        <AimPanel key={model.active?.puuid} model={model} initialTab={route.tab} onBack={onBack} />
-      )}
-      {route?.type === 'buddies' && (
-        <BuddiesPanel key={model.active?.puuid} model={model} onBack={onBack} />
-      )}
-      {route?.type === 'presets' && (
-        <PresetsPanel key={model.active?.puuid} model={model} onBack={onBack} />
-      )}
-      {route?.type === 'party' && (
-        <PartyPanel
-          key={`party:${model.active?.puuid}`}
-          model={model}
-          onBack={onBack}
-          onNavigate={onNavigate}
-        />
-      )}
-      {route?.type === 'sprays' && (
-        <SpraysPanel key={`sprays:${model.active?.puuid}`} model={model} onBack={onBack} />
-      )}
-      {route?.type === 'missions' && (
-        <MissionsPanel key={`missions:${model.active?.puuid}`} model={model} onBack={onBack} />
-      )}
-      {route?.type === 'identity' && (
-        <IdentityPanel
-          key={`${model.active?.puuid}:${route.initialTab}`}
-          {...props}
-          initialTab={route.initialTab}
-        />
-      )}
-      {route?.type === 'collection' && (
-        <CollectionBrowser
-          key={`${model.active?.puuid}:${collectionView?.navigationId}`}
-          {...props}
-          initialKind={route.kind}
-          initialScope={route.scope}
-          view={collectionView}
-        />
-      )}
-      {route?.type === 'equipped' && <EquippedPanel {...props} />}
-      {route?.type === 'weapons' && <WeaponsPanel model={model} onBack={onBack} />}
-      {route?.type === 'agents' && <AgentsPanel model={model} onBack={onBack} />}
-      {route?.type === 'maps' && <MapsPanel model={model} onBack={onBack} />}
-      {route?.type === 'round' && (
-        <RoundPanel
-          key={`${route.detail.id}:${route.round}:${route.eventId}`}
-          detail={route.detail}
-          initialRound={route.round}
-          eventId={route.eventId}
-          ownId={model.active?.puuid}
-          onBack={onBack}
-          onNavigate={onNavigate}
-        />
-      )}
-      {route?.type === 'friends' && (
-        <ChatsPanel
-          key={`chats:${model.active?.puuid}:${routes.length}`}
-          {...props}
-          view={chatView!}
-        />
-      )}
-      {route?.type === 'friend-requests' && <FriendRequestsPanel model={model} onBack={onBack} />}
-      {route?.type === 'chat-settings' && (
-        <ModalPage>
-          <ModalHeader
-            title="Chat settings"
-            closeLabel="Back from chat settings"
-            onClose={onBack}
-          />
-          <ScrollView contentContainerStyle={{ padding: 16 }}>
-            <ChatSettings model={model} subject={route.subject} />
-          </ScrollView>
-        </ModalPage>
-      )}
-      {route?.type === 'chat' && (
-        <ChatPanel key={`chat:${route.subject}`} {...props} subject={route.subject} />
-      )}
+      {(Platform.OS === 'web' ? routes.slice(-1) : routes).map((stacked, sliceIndex, visible) => {
+        const index = routes.length - visible.length + sliceIndex;
+        const top = index === routes.length - 1;
+        return (
+          <View
+            key={`${index}`}
+            style={StyleSheet.absoluteFill}
+            pointerEvents={top ? 'auto' : 'none'}
+            accessibilityElementsHidden={!top}
+            {...(Platform.OS === 'web' ? ({ 'aria-hidden': !top } as object) : {})}
+          >
+            <SlideInLayer animate={index > 0}>{renderRoute(stacked)}</SlideInLayer>
+          </View>
+        );
+      })}
     </Modal>
   );
 }
