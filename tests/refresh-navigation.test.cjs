@@ -177,17 +177,19 @@ for (const platform of ['android', 'ios'])
       assert.equal(calls, 1);
       assert.equal(screen().props.refreshing, true);
       assert.equal(latest.busy, true);
-      for (const id of ['collection', 'matches', 'friends', 'account', 'progress', 'store']) {
-        await act(async () =>
-          renderer.root
+      for (const id of ['collection', 'matches', 'friends', 'progress', 'store']) {
+        {
+          await act(async () =>
+            renderer.root
+              .findAllByType('Pressable')
+              .find((v) => v.props.testID === 'tab-' + id)
+              .props.onPress(),
+          );
+          const selected = renderer.root
             .findAllByType('Pressable')
-            .find((v) => v.props.testID === 'tab-' + id)
-            .props.onPress(),
-        );
-        const selected = renderer.root
-          .findAllByType('Pressable')
-          .find((v) => v.props.testID === 'tab-' + id);
-        assert.equal(selected.props.accessibilityState.selected, true);
+            .find((v) => v.props.testID === 'tab-' + id);
+          assert.equal(selected.props.accessibilityState.selected, true);
+        }
         assert.equal(latest.busy, true);
         assert.equal(
           screen().props.refreshing,

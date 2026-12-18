@@ -59,7 +59,6 @@ const NAV: { id: ScreenName; label: string; icon: React.ComponentProps<typeof Fe
     { id: 'collection', label: 'Collection', icon: 'grid' },
     { id: 'friends', label: 'Friends', icon: 'users' },
     { id: 'matches', label: 'Profile', icon: 'user' },
-    { id: 'account', label: 'Settings', icon: 'settings' },
   ];
 const SCREEN_TITLES: Record<ScreenName, string> = {
   store: 'Store',
@@ -258,6 +257,8 @@ function AppContent({ model }: { model: AppModel }) {
     (expectedId?: string) => setAccountRoute({ type: 'login', expectedId }),
     [],
   );
+  const openSettings = useCallback(() => setTab('account'), []);
+  const openAccounts = useCallback(() => setAccountRoute({ type: 'picker' }), []);
   const onItem = useCallback(
     (value: CatalogItem) => {
       if (model.active) setItem({ accountId: model.active.puuid, value });
@@ -338,23 +339,6 @@ function AppContent({ model }: { model: AppModel }) {
             </ScrollView>
           ) : (
             <>
-              <View style={styles.header}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Switch account"
-                  onPress={() => setAccountRoute({ type: 'picker' })}
-                  style={styles.profile}
-                >
-                  <PlayerAvatar card={ownCard} catalog={model.catalog} size={26} />
-                  <Text
-                    style={[S.small, { color: C.ink, fontWeight: '600', maxWidth: 92 }]}
-                    numberOfLines={1}
-                  >
-                    {model.active.gameName}
-                  </Text>
-                  {model.active.demo && <Text style={styles.demo}>DEMO</Text>}
-                </Pressable>
-              </View>
               {expired && (
                 <Pressable
                   accessibilityRole="button"
@@ -383,6 +367,8 @@ function AppContent({ model }: { model: AppModel }) {
                         onItem={onItem}
                         onLink={onLink}
                         onNavigate={onNavigate}
+                        onOpenSettings={openSettings}
+                        onOpenAccounts={openAccounts}
                       />
                     )}
                   />
@@ -401,6 +387,8 @@ function AppContent({ model }: { model: AppModel }) {
                           onItem={onItem}
                           onLink={onLink}
                           onNavigate={onNavigate}
+                          onOpenSettings={openSettings}
+                          onOpenAccounts={openAccounts}
                         />
                       )}
                     />
@@ -412,8 +400,8 @@ function AppContent({ model }: { model: AppModel }) {
                   testID="floating-bottom-nav"
                   style={[
                     styles.nav,
-                    { bottom: Math.max(4, insets.bottom) },
-                    !navGlass && { backgroundColor: C.surface },
+                    { bottom: 0, paddingBottom: insets.bottom },
+                    !navGlass && { backgroundColor: `${C.surface}F2` },
                   ]}
                 >
                   {NAV.map((nav) => {
@@ -432,9 +420,6 @@ function AppContent({ model }: { model: AppModel }) {
                           setTab(nav.id);
                         }}
                       >
-                        {selected && (
-                          <View style={[styles.navIndicator, navGlass && styles.navLens]} />
-                        )}
                         <Feather
                           name={nav.icon}
                           size={20}
@@ -501,6 +486,8 @@ const ScreenSlot = memo(
     onItem,
     onLink,
     onNavigate,
+    onOpenSettings,
+    onOpenAccounts,
   }: {
     tab: ScreenName;
     visible: boolean;
@@ -508,6 +495,8 @@ const ScreenSlot = memo(
     onItem(item: CatalogItem): void;
     onLink(expectedId?: string): void;
     onNavigate: (route: ExplorerRoute) => void;
+    onOpenSettings?(): void;
+    onOpenAccounts?(): void;
   }) {
     const screens = {
       store: StoreScreen,
@@ -520,7 +509,14 @@ const ScreenSlot = memo(
     const Screen = screens[tab];
     return (
       <ScrollHeader title={SCREEN_TITLES[tab]}>
-        <Screen model={model} onItem={onItem} onLink={onLink} onNavigate={onNavigate} />
+        <Screen
+          model={model}
+          onItem={onItem}
+          onLink={onLink}
+          onNavigate={onNavigate}
+          onOpenSettings={onOpenSettings}
+          onOpenAccounts={onOpenAccounts}
+        />
       </ScrollHeader>
     );
   },
@@ -529,7 +525,9 @@ const ScreenSlot = memo(
       a.tab !== b.tab ||
       a.onItem !== b.onItem ||
       a.onLink !== b.onLink ||
-      a.onNavigate !== b.onNavigate
+      a.onNavigate !== b.onNavigate ||
+      a.onOpenSettings !== b.onOpenSettings ||
+      a.onOpenAccounts !== b.onOpenAccounts
     )
       return false;
     if (!a.visible && !b.visible) return true;
@@ -595,19 +593,15 @@ const makeStyles = (C: Palette) =>
     },
     nav: {
       position: 'absolute',
-      left: 16,
-      right: 16,
+      left: 0,
+      right: 0,
       flexDirection: 'row',
       backgroundColor: `${C.surface}F2`,
-      borderWidth: 0,
-      borderColor: 'transparent',
-      borderRadius: 28,
-      paddingHorizontal: 5,
-      paddingVertical: 6,
-      shadowColor: '#000',
-      shadowOpacity: 0.22,
-      shadowOffset: { width: 0, height: 6 },
-      shadowRadius: 18,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: C.border,
+      borderRadius: 0,
+      paddingHorizontal: 0,
+      paddingTop: 6,
       elevation: 6,
       zIndex: 20,
     },

@@ -109,6 +109,8 @@ type Props = {
   onItem(item: CatalogItem): void;
   onLink(expectedId?: string): void;
   onNavigate: Navigate;
+  onOpenSettings?(): void;
+  onOpenAccounts?(): void;
 };
 export const SHOW_SETTINGS_ACCOUNTS = false;
 const date = (value?: number) =>
@@ -628,15 +630,9 @@ export function StoreScreen({ model, onItem, onNavigate }: Props) {
             />
           )}
           {expiry !== undefined && (
-            <View style={[S.between, { paddingHorizontal: 4, paddingVertical: 2 }]}>
-              <View style={{ gap: 3 }}>
-                <Text style={S.small}>{tab === 'night' ? 'Ends in' : 'Resets in'}</Text>
-                <Text style={[S.small, { fontSize: 11 }]}>Pull down to refresh</Text>
-              </View>
-              <View style={S.row}>
-                <Feather name="clock" color={C.subtle} size={16} />
-                <Timer small expiresAt={expiry} offset={store?.clockOffsetMs} />
-              </View>
+            <View style={[S.row, { justifyContent: 'flex-end', paddingHorizontal: 4, paddingVertical: 2, gap: 6 }]}>
+              <Feather name="clock" color={C.subtle} size={14} />
+              <Timer small expiresAt={expiry} offset={store?.clockOffsetMs} />
             </View>
           )}
           {model.snapshot?.refreshIssue && (
@@ -661,7 +657,6 @@ export function StoreScreen({ model, onItem, onNavigate }: Props) {
                   ? 'No saved rotations yet'
                   : 'No offers available'
             }
-            detail="Pull down to refresh."
             icon={tab === 'night' ? 'moon' : 'shopping-bag'}
           />
         ) : null
@@ -1864,7 +1859,7 @@ export const HistoryRow = memo(function HistoryRow({
 type ProfileRow = MatchSummary;
 const profileRowKey = (row: ProfileRow) => row.id;
 const HistoryGap = () => <View style={{ height: 12 }} />;
-export function MatchesScreen({ model, onNavigate }: Props) {
+export function MatchesScreen({ model, onNavigate, onOpenSettings }: Props) {
   const polling = useLivePolling(model);
   const { C, S } = useTheme(),
     navInset = useNavInset();
@@ -1960,7 +1955,33 @@ export function MatchesScreen({ model, onNavigate }: Props) {
         ? 'Agent select'
         : 'Not in a game';
   return (
-    <Animated.FlatList
+    <View style={{ flex: 1 }}>
+      {onOpenSettings ? (
+        <Pressable
+          testID="open-settings"
+          accessibilityRole="button"
+          accessibilityLabel="Settings"
+          hitSlop={12}
+          onPress={onOpenSettings}
+          style={({ pressed }) => [
+            {
+              position: 'absolute',
+              top: 4,
+              right: 16,
+              zIndex: 40,
+              width: 36,
+              height: 36,
+              borderRadius: 18,
+              alignItems: 'center',
+              justifyContent: 'center',
+            },
+            pressed && { opacity: 0.6 },
+          ]}
+        >
+          <Feather name="settings" size={22} color={C.accent} />
+        </Pressable>
+      ) : null}
+      <Animated.FlatList
       {...scrollHeader}
       data={rows}
       renderItem={render}
@@ -2053,10 +2074,11 @@ export function MatchesScreen({ model, onNavigate }: Props) {
           </View>
         ) : null
       }
-    />
+      />
+    </View>
   );
 }
-export function AccountScreen({ model, onLink }: Props) {
+export function AccountScreen({ model, onLink, onOpenAccounts }: Props) {
   const { C, S, isDark } = useTheme();
   const navInset = useNavInset();
   const styles = useThemedStyles(makeStyles);
@@ -2228,6 +2250,18 @@ export function AccountScreen({ model, onLink }: Props) {
             </>
           )}
         </View>
+        {onOpenAccounts ? (
+          <ListGroup>
+            <ListRow
+              icon="users"
+              title="Switch account"
+              subtitle="Choose a saved account or add a new one"
+              label="Switch account"
+              onPress={onOpenAccounts}
+              last
+            />
+          </ListGroup>
+        ) : null}
         {SHOW_SETTINGS_ACCOUNTS && (
           <>
             <SectionHeader title="Accounts" detail={`${model.accounts.length} / ${MAX_ACCOUNTS}`} />

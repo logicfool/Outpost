@@ -51,7 +51,14 @@ page.on('request', (r) => {
 });
 const button = (name) => page.getByRole('button', { name, exact: true }),
   click = async (name) => button(name).click();
-const tab = async (name) => page.getByRole('tab', { name, exact: true }).click();
+const tab = async (name) => {
+  if (name === 'Settings') {
+    await page.getByRole('tab', { name: 'Profile', exact: true }).click();
+    await page.getByTestId('open-settings').click();
+    return;
+  }
+  await page.getByRole('tab', { name, exact: true }).click();
+};
 const mainTab = async (id) => page.getByTestId('tab-' + id).click();
 const shot = async (name) => {
   await page.waitForTimeout(250);
@@ -178,7 +185,6 @@ try {
   await check('all features stay reachable after repeated retained-tab switches', async () => {
     for (const id of [
       'progress',
-      'account',
       'store',
       'matches',
       'friends',
@@ -189,7 +195,11 @@ try {
       await mainTab(id);
       assert.equal(await page.getByTestId('tab-' + id).getAttribute('aria-selected'), 'true');
     }
+    await mainTab('matches');
+    await page.getByTestId('open-settings').click();
+    await page.getByText('Appearance', { exact: true }).waitFor();
     assert.equal(await page.locator('[data-testid^="tab-scene-"]').count(), 6);
+    await mainTab('collection');
     await button('Change banner').waitFor();
     await button('Weapon loadout').waitFor();
     await button('Saved loadouts').waitFor();
@@ -197,7 +207,8 @@ try {
   });
   await check('compact layout stays within 320px and 430px in dark and light themes', async () => {
     for (const theme of ['Dark', 'Light']) {
-      await mainTab('account');
+      await mainTab('matches');
+      await page.getByTestId('open-settings').click();
       await tab(theme);
       for (const width of [320, 430]) {
         await page.setViewportSize({ width, height: 844 });

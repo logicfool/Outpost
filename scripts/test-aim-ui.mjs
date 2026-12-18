@@ -55,6 +55,11 @@ const click = async (name) => {
   await button(name).click();
 };
 const tab = async (name) => {
+  if (name === 'Settings') {
+    await page.getByRole('tab', { name: 'Profile', exact: true }).click();
+    await page.getByTestId('open-settings').click();
+    return;
+  }
   await page.getByRole('tab', { name, exact: true }).click();
 };
 const shot = async (name) => {

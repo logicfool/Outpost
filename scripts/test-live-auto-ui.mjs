@@ -51,7 +51,14 @@ page.on('request', (r) => {
 });
 const button = (name) => page.getByRole('button', { name, exact: true }),
   click = async (name) => button(name).click(),
-  tab = async (name) => page.getByRole('tab', { name, exact: true }).click();
+  tab = async (name) => {
+    if (name === 'Settings') {
+      await page.getByRole('tab', { name: 'Profile', exact: true }).click();
+      await page.getByTestId('open-settings').click();
+      return;
+    }
+    await page.getByRole('tab', { name, exact: true }).click();
+  };
 const shot = async (name) => {
   await page.waitForTimeout(450);
   await page.screenshot({ path: path.join(out, name + '.png'), fullPage: true });

@@ -48,7 +48,9 @@ try {
   const page = await context.newPage();
   page.on('pageerror', (error) => errors.push(error.message));
   const button = (name) => page.getByRole('button', { name, exact: true });
-  const tab = (name) => page.getByRole('tab', { name, exact: true });
+  const tab = (name) =>
+    name === 'Settings' ? page.getByTestId('open-settings') : page.getByRole('tab', { name, exact: true });
+  const goProfile = async () => page.getByRole('tab', { name: 'Profile', exact: true }).click();
   const shot = async (name) => {
     await page.waitForTimeout(200);
     await page.screenshot({ path: `${out}/${name}.png`, fullPage: true });
@@ -249,6 +251,7 @@ try {
   });
   await check('the new screens render in the light theme', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
+    await goProfile();
     await tab('Settings').click();
     await tab('Light').click();
     await tab('Battle Pass').click();

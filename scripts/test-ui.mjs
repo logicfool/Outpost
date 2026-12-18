@@ -97,7 +97,14 @@ const click = async (name) => {
   if (/^Open .+ match$/.test(name)) await revealHistory();
   await page.getByRole('button', { name, exact: true }).click();
 };
-const tab = (name) => page.getByRole('tab', { name, exact: true }).click();
+const tab = async (name) => {
+  if (name === 'Settings') {
+    await page.getByRole('tab', { name: 'Profile', exact: true }).click();
+    await page.getByTestId('open-settings').click();
+    return;
+  }
+  await page.getByRole('tab', { name, exact: true }).click();
+};
 const shot = async (name) => {
   await page.waitForTimeout(250);
   await page.screenshot({ path: `${out}/${name}.png`, fullPage: true });
@@ -773,7 +780,6 @@ try {
       await shot('refresh-policy');
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await tab('Store');
-      await page.getByText('Pull down to refresh', { exact: true }).waitFor();
       await shot('store-light');
     },
   );
@@ -782,6 +788,7 @@ try {
     async () => {
       await tab('Store');
       assert.equal(await page.getByRole('button', { name: 'Open chats', exact: true }).count(), 0);
+      await tab('Settings');
       await click('Switch account');
       await page.getByText('1 saved', { exact: true }).waitFor();
       const choice = page.getByRole('button', { name: 'Switch to Nightshift #DEMO', exact: true });
@@ -893,16 +900,18 @@ try {
       const box = await nav.boundingBox();
       assert.ok(box && box.y + box.height >= 839 && box.y + box.height <= 844);
       assert.equal(await nav.evaluate((n) => getComputedStyle(n).position), 'absolute');
-      assert.equal(await nav.evaluate((n) => getComputedStyle(n).borderTopWidth), '0px');
+      assert.equal(box.x, 0);
+      assert.ok(await nav.evaluate((n) => n.getBoundingClientRect().width >= innerWidth - 1));
       await shot('floating-store');
     },
   );
   await check(
     'account sheet survives repeated native-style open and close transitions',
     async () => {
+      await tab('Settings');
       for (let i = 0; i < 6; i++) {
         await click('Switch account');
-        await page.getByText('Switch account', { exact: true }).waitFor();
+        await page.getByText('1 saved', { exact: true }).waitFor();
         await click('Close account switcher');
         await page.getByRole('button', { name: 'Switch account', exact: true }).waitFor();
       }

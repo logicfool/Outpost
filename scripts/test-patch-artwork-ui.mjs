@@ -50,7 +50,14 @@ page.on('request', (r) => {
   if (/auth\.riotgames|pd\..*pvp\.net|glz-/.test(r.url())) requests.push(r.url());
 });
 const click = async (name) => page.getByRole('button', { name, exact: true }).click();
-const tab = async (id) => page.getByTestId('tab-' + id).click();
+const tab = async (id) => {
+  if (id === 'account') {
+    await page.getByTestId('tab-matches').click();
+    await page.getByTestId('open-settings').click();
+    return;
+  }
+  await page.getByTestId('tab-' + id).click();
+};
 const check = async (name, work) => {
   await work();
   checks.push(name);
