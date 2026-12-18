@@ -54,11 +54,11 @@ import { ThemeProvider, useTheme, useThemedStyles, type Palette } from './src/ui
 const LOGO = require('./assets/logo.png');
 const NAV: { id: ScreenName; label: string; icon: React.ComponentProps<typeof Feather>['name'] }[] =
   [
+    { id: 'matches', label: 'Profile', icon: 'user' },
     { id: 'store', label: 'Store', icon: 'shopping-bag' },
     { id: 'progress', label: 'Battle Pass', icon: 'award' },
     { id: 'collection', label: 'Collection', icon: 'grid' },
     { id: 'friends', label: 'Friends', icon: 'users' },
-    { id: 'matches', label: 'Profile', icon: 'user' },
   ];
 const SCREEN_TITLES: Record<ScreenName, string> = {
   store: 'Store',

@@ -1120,22 +1120,12 @@ function RankOverview({ model, onOpen }: { model: AppModel; onOpen(): void }) {
                   testID="rank-up-plan"
                   style={{ borderTopWidth: 1, borderTopColor: C.border, paddingTop: 10, gap: 3 }}
                 >
-                  <Text style={[S.small, { fontSize: 10, letterSpacing: 0.7 }]}>RANK-UP PACE</Text>
                   <Text style={S.body}>
                     {plan.rrRemaining} RR to {plan.nextName}
                     {plan.estimatedMatches
-                      ? ` · about ${plan.estimatedMatches} games at current pace`
-                      : plan.sampleSize
-                        ? ' · current pace is flat or negative'
-                        : ' · play ranked games for a pace estimate'}
+                      ? ` · about ${plan.estimatedMatches} ${plan.estimatedMatches === 1 ? 'game' : 'games'} at current pace`
+                      : ''}
                   </Text>
-                  {plan.bestCaseMatches ? (
-                    <Text style={S.small}>
-                      Best recent win pace: {plan.bestCaseMatches}{' '}
-                      {plan.bestCaseMatches === 1 ? 'game' : 'games'} · based on your latest{' '}
-                      {plan.sampleSize} competitive {plan.sampleSize === 1 ? 'match' : 'matches'}
-                    </Text>
-                  ) : null}
                 </View>
               ) : null
             }
