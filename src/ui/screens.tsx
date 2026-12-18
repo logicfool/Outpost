@@ -757,7 +757,7 @@ function BattlePassRewards({
             key={`${active?.id}:${reward.index}`}
             style={[
               styles.rewardCard,
-              active && reward.index < active.level && { borderColor: `${C.mint}66` },
+              active && reward.index === active.level && { borderColor: `${C.accent}99`, borderWidth: 1.5 },
             ]}
             onPress={() => reward.item && onItem(reward.item)}
           >
@@ -977,9 +977,7 @@ function AgentContractCard({
                 gap: 4,
                 padding: 7,
                 borderRadius: 12,
-                borderWidth: 1,
-                borderColor: reward.index < contract.level ? `${C.mint}66` : C.border,
-                backgroundColor: `${C.raised}55`,
+                backgroundColor: reward.index < contract.level ? `${C.accent}14` : `${C.raised}55`,
               }}
             >
               <Text style={[S.small, { fontSize: 9 }]}>T{reward.index + 1}</Text>
@@ -2741,7 +2739,7 @@ const makeStyles = (C: Palette) =>
     countdown: {
       borderRadius: 18,
       padding: 16,
-      borderWidth: 1,
+      borderWidth: 0,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
@@ -2938,8 +2936,6 @@ const makeStyles = (C: Palette) =>
       height: 26,
       borderRadius: 6,
       backgroundColor: C.raised,
-      borderWidth: 1,
-      borderColor: C.raised,
       alignItems: 'center',
       justifyContent: 'center',
     },

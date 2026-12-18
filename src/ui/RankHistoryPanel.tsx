@@ -174,7 +174,7 @@ export function RankHistoryPanel({ model, onBack }: { model: AppModel; onBack():
             return (
               <View
                 key={act.seasonId}
-                style={[S.card, act.current && { borderColor: C.violet, borderWidth: 1.5 }]}
+                style={[S.card, act.current && { borderColor: `${C.accent}99`, borderWidth: 1.5 }]}
               >
                 <View style={S.between}>
                   <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
