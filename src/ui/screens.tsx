@@ -1534,11 +1534,13 @@ function PlayerRow({
   ally,
   onOpen,
   ownId,
+  grouped = false,
 }: {
   player: MatchPlayer;
   ally: boolean;
   onOpen(): void;
   ownId?: string;
+  grouped?: boolean;
 }) {
   const { C, S, isDark } = useTheme();
   const navInset = useNavInset();
@@ -1547,7 +1549,6 @@ function PlayerRow({
   const you = player.subject === ownId,
     label = playerLabel(player, ownId);
   const kd = player.kills !== null && player.deaths ? player.kills / player.deaths : null,
-    stripe = you ? C.accent : ally ? C.mint : C.danger,
     compact = useWindowDimensions().width < 380;
   return (
     <Pressable
@@ -1555,7 +1556,10 @@ function PlayerRow({
       disabled={!!player.hidden}
       accessibilityRole="button"
       accessibilityLabel={`View ${label} profile`}
-      style={[styles.playerCard, you && { backgroundColor: `${C.accent}14` }]}
+      style={[
+        grouped ? styles.playerRowGrouped : styles.playerCard,
+        you && { backgroundColor: `${C.accent}14` },
+      ]}
     >
       <View style={[S.row, { gap: 12 }]}>
         <AgentFrame image={player.agentImage} size={34} />
@@ -1607,7 +1611,6 @@ function PlayerRow({
           }
         />
       </View>
-      <View style={[styles.playerStripe, { backgroundColor: stripe }]} />
     </Pressable>
   );
 }
@@ -1689,7 +1692,7 @@ export function MatchReport({
                 <Text style={styles.heroScore}>
                   <Text style={{ color: C.mint }}>{own.roundsWon}</Text>
                   <Text style={{ color: C.subtle }}> - </Text>
-                  <Text style={{ color: C.accent }}>{other.roundsWon}</Text>
+                  <Text style={{ color: C.danger }}>{other.roundsWon}</Text>
                 </Text>
               ) : (
                 <Text style={styles.heroScore}>{detail.score}</Text>
@@ -1699,14 +1702,6 @@ export function MatchReport({
                   .filter(Boolean)
                   .join(' · ')}
               </Text>
-              <View style={[S.row, { gap: 6, justifyContent: 'flex-start', marginTop: 2 }]}>
-                <Feather name="check-circle" size={12} color={C.mint} />
-                <Text style={[S.small, { color: C.mint }]}>
-                  {detail.analysis?.rounds.some((round) => round.events.length)
-                    ? '2D replay saved offline · open Rounds to watch'
-                    : 'Report saved for offline viewing'}
-                </Text>
-              </View>
             </View>
             <View style={[S.card, { padding: 12 }]}>
               <View style={S.row}>
@@ -1714,7 +1709,7 @@ export function MatchReport({
                   label="K/D/A"
                   value={`${detail.kills ?? '-'}/${detail.deaths ?? '-'}/${detail.assists ?? '-'}`}
                 />
-                <MiniStat label="SCORE" value={detail.acs} color={C.blue} />
+                <MiniStat label="SCORE" value={detail.acs} />
                 <MiniStat
                   label="HS%"
                   value={detail.headshotPct === null ? null : `${detail.headshotPct}%`}
@@ -1769,17 +1764,36 @@ export function MatchReport({
                           }
                           detail={team.roundsWon !== null ? `${team.roundsWon} rounds` : undefined}
                         />
-                        {detail.players
-                          .filter((p) => p.teamId === team.id)
-                          .map((player) => (
-                            <PlayerRow
-                              key={player.subject}
-                              player={player}
-                              ownId={model.active?.puuid}
-                              ally={team === own}
-                              onOpen={() => onNavigate({ type: 'player', player })}
-                            />
-                          ))}
+                        <View
+                          style={{
+                            backgroundColor: C.surface,
+                            borderRadius: 12,
+                            overflow: 'hidden',
+                          }}
+                        >
+                          {detail.players
+                            .filter((p) => p.teamId === team.id)
+                            .map((player, index, teamPlayers) => (
+                              <View key={player.subject}>
+                                {index > 0 && (
+                                  <View
+                                    style={{
+                                      height: StyleSheet.hairlineWidth,
+                                      backgroundColor: C.border,
+                                      marginLeft: 14,
+                                    }}
+                                  />
+                                )}
+                                <PlayerRow
+                                  grouped
+                                  player={player}
+                                  ownId={model.active?.puuid}
+                                  ally={team === own}
+                                  onOpen={() => onNavigate({ type: 'player', player })}
+                                />
+                              </View>
+                            ))}
+                        </View>
                       </View>
                     ),
                 )
@@ -2918,6 +2932,11 @@ const makeStyles = (C: Palette) =>
       paddingLeft: 16,
       gap: 12,
       overflow: 'hidden',
+    },
+    playerRowGrouped: {
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      gap: 10,
     },
     playerStripe: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
     roundLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },

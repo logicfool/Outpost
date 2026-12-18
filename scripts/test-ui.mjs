@@ -214,9 +214,6 @@ try {
       .first()
       .waitFor();
     await click('Open Ascent match');
-    await page
-      .getByText('2D replay saved offline · open Rounds to watch', { exact: true })
-      .waitFor();
     await page.getByRole('button', { name: 'View Lumen profile', exact: true }).waitFor();
     await shot('scoreboard');
     await click('View Lumen profile');
