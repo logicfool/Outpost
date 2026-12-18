@@ -43,7 +43,6 @@ import { PrivacyGuard } from './src/ui/PrivacyGuard';
 import {
   AccountScreen,
   CollectionScreen,
-  ItemModal,
   MatchesScreen,
   ProgressScreen,
   StoreScreen,
@@ -219,8 +218,7 @@ function AppContent({ model }: { model: AppModel }) {
   const narrow = useWindowDimensions().width < 360;
   const navGlass = useNavGlass();
   const nativeTabs = nativeTabsAvailable();
-  const [tab, setTab] = useState<ScreenName>('store'),
-    [item, setItem] = useState<{ accountId: string; value: CatalogItem } | null>(null);
+  const [tab, setTab] = useState<ScreenName>('store');
   const [explorer, setExplorer] = useState<{ accountId: string; routes: ExplorerRoute[] } | null>(
     null,
   );
@@ -242,14 +240,12 @@ function AppContent({ model }: { model: AppModel }) {
       ),
     [],
   );
-  const onCloseExplorer = useCallback(() => setExplorer(null), []);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(timer);
   }, []);
   useEffect(() => {
-    setItem(null);
     setExplorer(null);
     setTab('store');
   }, [model.active?.puuid]);
@@ -261,9 +257,9 @@ function AppContent({ model }: { model: AppModel }) {
   const openAccounts = useCallback(() => setAccountRoute({ type: 'picker' }), []);
   const onItem = useCallback(
     (value: CatalogItem) => {
-      if (model.active) setItem({ accountId: model.active.puuid, value });
+      onNavigate({ type: 'item', item: value });
     },
-    [model.active?.puuid],
+    [onNavigate],
   );
   useEffect(() => listenNotificationTaps(setNotice), []);
   useEffect(() => {
@@ -293,10 +289,10 @@ function AppContent({ model }: { model: AppModel }) {
         <StatusBar style={isDark ? 'light' : 'dark'} />
         <View
           style={styles.shell}
-          aria-hidden={!!explorer || !!item || !!accountRoute}
-          accessibilityElementsHidden={!!explorer || !!item || !!accountRoute}
+          aria-hidden={!!explorer || !!accountRoute}
+          accessibilityElementsHidden={!!explorer || !!accountRoute}
           importantForAccessibility={
-            explorer || item || accountRoute ? 'no-hide-descendants' : 'auto'
+            explorer || accountRoute ? 'no-hide-descendants' : 'auto'
           }
         >
           {model.booting ? (
@@ -339,6 +335,23 @@ function AppContent({ model }: { model: AppModel }) {
             </ScrollView>
           ) : (
             <>
+              <View style={styles.header}>
+                <NavSurface glassRadius={22} style={styles.profileSurface}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Switch account"
+                    onPress={openAccounts}
+                    style={({ pressed }) => [styles.profile, pressed && { opacity: 0.65 }]}
+                  >
+                    <PlayerAvatar card={ownCard} catalog={model.catalog} size={26} />
+                    <Text style={[S.small, styles.profileName]} numberOfLines={1}>
+                      {model.active.gameName}
+                    </Text>
+                    {model.active.demo && <Text style={styles.demo}>DEMO</Text>}
+                    <Feather name="chevron-down" size={14} color={C.subtle} />
+                  </Pressable>
+                </NavSurface>
+              </View>
               {expired && (
                 <Pressable
                   accessibilityRole="button"
@@ -357,7 +370,7 @@ function AppContent({ model }: { model: AppModel }) {
                   <>
                   <NativeTabs
                     active={tab === 'account' ? 'matches' : tab}
-                    interactive={!explorer && !item && !accountRoute}
+                    interactive={!explorer && !accountRoute}
                     onChange={setTab}
                     render={(scene, visible) => (
                       <ScreenSlot
@@ -369,7 +382,6 @@ function AppContent({ model }: { model: AppModel }) {
                         onLink={onLink}
                         onNavigate={onNavigate}
                         onOpenSettings={openSettings}
-                        onOpenAccounts={openAccounts}
                       />
                     )}
                   />
@@ -385,7 +397,6 @@ function AppContent({ model }: { model: AppModel }) {
                         onItem={onItem}
                         onLink={onLink}
                         onNavigate={onNavigate}
-                        onOpenAccounts={openAccounts}
                       />
                       <Pressable
                         accessibilityRole="button"
@@ -415,7 +426,7 @@ function AppContent({ model }: { model: AppModel }) {
                     <RetainedTabs
                       key={model.active.puuid}
                       active={tab}
-                      interactive={!explorer && !item && !accountRoute}
+                      interactive={!explorer && !accountRoute}
                       render={(scene, visible) => (
                         <ScreenSlot
                           key={scene}
@@ -426,7 +437,6 @@ function AppContent({ model }: { model: AppModel }) {
                           onLink={onLink}
                           onNavigate={onNavigate}
                           onOpenSettings={openSettings}
-                          onOpenAccounts={openAccounts}
                         />
                       )}
                     />
@@ -496,19 +506,11 @@ function AppContent({ model }: { model: AppModel }) {
           onRoute={setAccountRoute}
           onClose={() => setAccountRoute(null)}
         />
-        {model.active && (
-          <ItemModal
-            item={item?.accountId === model.active.puuid ? item.value : null}
-            model={model}
-            onClose={() => setItem(null)}
-          />
-        )}
         <ExplorerModal
           model={model}
           routes={explorer?.accountId === model.active?.puuid ? (explorer?.routes ?? []) : []}
           onNavigate={onNavigate}
           onBack={onBack}
-          onClose={onCloseExplorer}
         />
         <PrivacyGuard />
       </SafeAreaView>
@@ -525,7 +527,6 @@ const ScreenSlot = memo(
     onLink,
     onNavigate,
     onOpenSettings,
-    onOpenAccounts,
   }: {
     tab: ScreenName;
     visible: boolean;
@@ -534,7 +535,6 @@ const ScreenSlot = memo(
     onLink(expectedId?: string): void;
     onNavigate: (route: ExplorerRoute) => void;
     onOpenSettings?(): void;
-    onOpenAccounts?(): void;
   }) {
     const screens = {
       store: StoreScreen,
@@ -553,7 +553,6 @@ const ScreenSlot = memo(
           onLink={onLink}
           onNavigate={onNavigate}
           onOpenSettings={onOpenSettings}
-          onOpenAccounts={onOpenAccounts}
         />
       </ScrollHeader>
     );
@@ -564,8 +563,7 @@ const ScreenSlot = memo(
       a.onItem !== b.onItem ||
       a.onLink !== b.onLink ||
       a.onNavigate !== b.onNavigate ||
-      a.onOpenSettings !== b.onOpenSettings ||
-      a.onOpenAccounts !== b.onOpenAccounts
+      a.onOpenSettings !== b.onOpenSettings
     )
       return false;
     if (!a.visible && !b.visible) return true;
@@ -606,13 +604,14 @@ const makeStyles = (C: Palette) =>
     wordmark: { color: C.ink, fontSize: 14, letterSpacing: 3, fontWeight: '800' },
     logo: { width: 40, height: 40, borderRadius: 11 },
     headerLogo: { width: 30, height: 30, borderRadius: 8 },
+    profileSurface: { borderRadius: 22, backgroundColor: C.surface, maxWidth: '100%' },
+    profileName: { color: C.ink, fontWeight: '600', flexShrink: 1, maxWidth: 128 },
     profile: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 7,
-      paddingHorizontal: 4,
-      paddingVertical: 6,
-      borderRadius: 999,
+      minHeight: 44,
+      paddingHorizontal: 9,
     },
     statusDot: { width: 7, height: 7, borderRadius: 4 },
     demo: { color: C.gold, fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },

@@ -8,7 +8,9 @@ import Login from './Login';
 import { Button } from './components';
 import { useTheme } from './theme';
 
-export type AccountRoute = { type: 'picker' } | { type: 'login'; expectedId?: string };
+export type AccountRoute =
+  | { type: 'picker' }
+  | { type: 'login'; expectedId?: string; backToPicker?: boolean };
 class LoginBoundary extends React.Component<
   { children: React.ReactNode; onRetry(): void; onClose(): void },
   { failed: boolean }
@@ -91,13 +93,19 @@ export function AccountsModal({
     return () => cancelAnimationFrame(frame);
   }, [closing, dismissed]);
   const close = useCallback(() => {
-    if (!working.current) finish();
-  }, [finish]);
+    if (working.current || pending.current) return;
+    const current = latest.current.route;
+    if (current?.type === 'login' && current.backToPicker) {
+      Keyboard.dismiss();
+      onRoute({ type: 'picker' });
+    } else {
+      finish();
+    }
+  }, [finish, onRoute]);
   return (
     <Modal
       visible={!!route && !closing}
-      transparent
-      presentationStyle="overFullScreen"
+      presentationStyle="fullScreen"
       animationType={Platform.OS === 'ios' ? 'slide' : 'none'}
       onShow={() => {
         if (latest.current.route && !pending.current) {
@@ -114,7 +122,7 @@ export function AccountsModal({
           model={model}
           onClose={close}
           onAdd={() => {
-            if (!closing) onRoute({ type: 'login' });
+            if (!closing) onRoute({ type: 'login', backToPicker: true });
           }}
           onSelect={finish}
         />

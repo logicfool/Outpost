@@ -137,7 +137,7 @@ try {
     await page.getByText('Latest 5 matches', { exact: true }).waitFor();
     await shot('profile');
   });
-  await check('rank history and ranked rewind open as detailed profile sheets', async () => {
+  await check('rank history and ranked rewind open as full-screen profile routes', async () => {
     await click('Open rank history');
     const rankHistory = page.getByRole('dialog');
     await rankHistory.getByText('MAP RATINGS', { exact: true }).waitFor();
@@ -168,8 +168,8 @@ try {
     await page.getByRole('button', { name: 'View career summary', exact: true }).waitFor();
     await shot('other-player');
     await click('View career summary');
-    await page.getByText('Career summary', { exact: true }).waitFor();
-    assert.equal(await page.getByTestId('leaderboard-card').count(), 0);
+    await page.getByRole('heading', { name: 'Career summary', exact: true }).waitFor();
+    assert.equal(await page.getByRole('dialog').getByTestId('leaderboard-card').count(), 0);
     await shot('career');
     await click('Close career summary');
     await click('Back from player profile');
@@ -192,7 +192,7 @@ try {
     await page.getByText('Average score', { exact: true }).waitFor();
     await page.getByText('Headshot rate', { exact: true }).waitFor();
     await click('Back from player profile');
-    await page.getByText('Career summary', { exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Career summary', exact: true }).waitFor();
     await click('Close career summary');
   });
   await check('player profiles expand the full performance breakdown', async () => {
@@ -209,12 +209,26 @@ try {
     await tab('Profile');
   });
   await check('match scoreboard links through to participant history and reports', async () => {
+    await page.setViewportSize({ width: 375, height: 844 });
     await revealHistory();
-    await page
-      .getByRole('button', { name: 'Ascent replay saved for offline playback', exact: true })
-      .first()
-      .waitFor();
+    assert.equal(await page.getByRole('button', { name: /replay saved for offline playback/ }).count(), 0);
     await click('Open Ascent match');
+    await tab('Scoreboard');
+    const report = page.getByRole('dialog');
+    const reportBounds = await report.boundingBox();
+    assert.ok(reportBounds && reportBounds.y === 0 && reportBounds.height >= 843);
+    await page.getByRole('button', { name: 'Show Lumen match stats', exact: true }).waitFor();
+    assert.equal(await report.getByText('Peak rank', { exact: true }).count(), 0);
+    await shot('scoreboard-collapsed');
+    await click('Show You match stats');
+    await report.getByText('Current rank', { exact: true }).waitFor();
+    await report.getByText('Peak rank', { exact: true }).waitFor();
+    await report.getByText('MEDALS IN THIS MATCH', { exact: true }).waitFor();
+    const mvp = report.getByText('MVP', { exact: true }).last();
+    const medalBounds = await mvp.boundingBox();
+    assert.ok(medalBounds && medalBounds.height < 20 && medalBounds.x + medalBounds.width < 375);
+    await shot('scoreboard-expanded');
+    await click('Hide You match stats');
     await click('Show Lumen match stats');
     await page.getByRole('button', { name: 'View Lumen profile', exact: true }).waitFor();
     await shot('scoreboard');
@@ -224,7 +238,7 @@ try {
     await click('Open Ascent match');
     await page.getByText('Player’s team', { exact: true }).waitFor();
     await click('Show You match stats');
-    await page.getByText('DPR', { exact: true }).first().waitFor();
+    await page.getByText('Peak rank', { exact: true }).filter({ visible: true }).waitFor();
     assert.equal(
       await page.getByRole('button', { name: 'View You profile', exact: true }).count(),
       1,
@@ -235,7 +249,9 @@ try {
     await shot('duels');
     await click('Close match report');
     await click('Back from player profile');
+    await page.getByRole('button', { name: 'Hide Lumen match stats', exact: true }).waitFor();
     await click('Close match report');
+    await page.setViewportSize({ width: 390, height: 844 });
   });
   await check('round timeline opens an event minimap without another match request', async () => {
     await click('Open Ascent match');
@@ -731,6 +747,9 @@ try {
         exact: true,
       });
       await invite.waitFor();
+      await page.setViewportSize({ width: 375, height: 844 });
+      await shot('friends-invite');
+      await page.setViewportSize({ width: 390, height: 844 });
       await invite.click();
       await page.getByRole('button', { name: 'Invite sent to Lumen #1137', exact: true }).waitFor();
       await shot('friends-tab');
@@ -788,7 +807,9 @@ try {
     async () => {
       await tab('Store');
       assert.equal(await page.getByRole('button', { name: 'Open chats', exact: true }).count(), 0);
-      await tab('Settings');
+      await page.setViewportSize({ width: 375, height: 844 });
+      await page.getByRole('button', { name: 'Switch account', exact: true }).waitFor();
+      await shot('profile-switcher-top');
       await click('Switch account');
       await page.getByText('1 saved', { exact: true }).waitFor();
       const choice = page.getByRole('button', { name: 'Switch to Nightshift #DEMO', exact: true });
@@ -797,6 +818,7 @@ try {
       await shot('account-switcher');
       await choice.click();
       await page.getByRole('tab', { name: 'Store', exact: true }).waitFor();
+      await page.setViewportSize({ width: 390, height: 844 });
     },
   );
   await check('named loadout presets can be saved edited applied and deleted in demo', async () => {
@@ -906,7 +928,7 @@ try {
     },
   );
   await check(
-    'account sheet survives repeated native-style open and close transitions',
+    'account screen survives repeated open and back transitions',
     async () => {
       await tab('Settings');
       for (let i = 0; i < 6; i++) {

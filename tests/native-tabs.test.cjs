@@ -18,9 +18,9 @@ test('iOS 26 uses the native bottom tab view while other platforms retain the cu
   assert.match(config, /'react-native-bottom-tabs'/);
 });
 
-test('iOS Settings use native action sheets for Theme and Platform', () => {
-  const source = fs.readFileSync('src/ui/screens.tsx', 'utf8');
-  assert.match(source, /ActionSheetIOS\.showActionSheetWithOptions/);
-  assert.match(source, /title: 'Theme'/);
-  assert.match(source, /title: 'Outpost supports PC VALORANT accounts\.'/);
+test('Settings shows appearance and platform inline instead of opening action sheets', () => {
+  const source = fs.readFileSync('src/ui/screens.tsx', 'utf8').split('export function AccountScreen')[1];
+  assert.doesNotMatch(source, /ActionSheetIOS|Alert\.alert/);
+  assert.match(source, /<Tabs\s+wrap\s+value=\{theme\}/);
+  assert.match(source, /<ListRow icon="monitor" title="Platform" value="PC" last/);
 });
