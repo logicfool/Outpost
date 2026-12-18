@@ -670,11 +670,6 @@ export function StoreScreen({ model, onItem, onNavigate }: Props) {
               onPress={() => setBundleLimit((n) => n + 12)}
             />
           )}
-          {store && (
-            <Text style={[S.small, { textAlign: 'center' }]}>
-              Updated {date(store.fetchedAt)} · auto at daily reset
-            </Text>
-          )}
         </View>
       }
     />

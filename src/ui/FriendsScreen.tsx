@@ -255,28 +255,6 @@ export function FriendsScreen({ model, onNavigate }: { model: AppModel; onNaviga
                 last
               />
             </ListGroup>
-            <View style={[styles.row, { marginBottom: 0 }]}>
-              <PlayerAvatar card={ownCard ?? self?.card} catalog={model.catalog} size={40} />
-              <View style={styles.identity}>
-                <Text style={S.h3} numberOfLines={1}>
-                  {model.active?.gameName}
-                  <Text style={{ fontWeight: '400', color: C.subtle }}>
-                    {' '}
-                    #{model.active?.tagLine}
-                  </Text>
-                </Text>
-                <Text style={S.small}>{ownStatus}</Text>
-              </View>
-              <Text style={[S.small, { color: C.accent, fontWeight: '700' }]}>YOU</Text>
-              {rank?.image && (
-                <Image
-                  source={{ uri: rank.image }}
-                  contentFit="contain"
-                  style={styles.rank}
-                  transition={0}
-                />
-              )}
-            </View>
             {searchField}
             <ChatConnectionNotice chat={model.chat} />
             {partyInvites.error ? (
