@@ -401,7 +401,7 @@ function AppContent({ model }: { model: AppModel }) {
                   style={[
                     styles.nav,
                     { bottom: 0, paddingBottom: insets.bottom },
-                    !navGlass && { backgroundColor: `${C.surface}F2` },
+                    !navGlass && { backgroundColor: C.surface },
                   ]}
                 >
                   {NAV.map((nav) => {
@@ -596,7 +596,7 @@ const makeStyles = (C: Palette) =>
       left: 0,
       right: 0,
       flexDirection: 'row',
-      backgroundColor: `${C.surface}F2`,
+      backgroundColor: C.surface,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: C.border,
       borderRadius: 0,
