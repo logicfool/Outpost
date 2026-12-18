@@ -524,7 +524,6 @@ export function OfferCard({
   const { C, S, isDark } = useTheme();
   const styles = useThemedStyles(makeStyles);
 
-  const tint = rarityColor(offer.item.rarity);
   return (
     <Pressable
       onPress={onOpen}
@@ -532,14 +531,10 @@ export function OfferCard({
       accessibilityLabel={`View ${offer.item.name}`}
       style={({ pressed }) => [
         styles.offer,
-        { borderColor: `${tint}40`, opacity: pressed ? 0.85 : 1 },
+        { opacity: pressed ? 0.85 : 1 },
       ]}
     >
-      <LinearGradient
-        colors={[`${tint}30`, `${tint}08`, C.surface]}
-        locations={[0, 0.55, 1]}
-        style={styles.offerInner}
-      >
+      <View style={styles.offerInner}>
         <View style={S.between}>
           {offer.discountPercent !== undefined ? (
             <View style={styles.discount}>
@@ -556,7 +551,7 @@ export function OfferCard({
         </Text>
         {offer.originalPrices?.length ? <MoneyText prices={offer.originalPrices} strike /> : null}
         <MoneyText prices={offer.prices} />
-      </LinearGradient>
+      </View>
     </Pressable>
   );
 }
@@ -964,7 +959,7 @@ const makeStyles = (C: Palette) =>
     tabText: { fontSize: 13, color: C.muted, fontWeight: '600' },
     wrapTabText: { fontSize: 11 },
     tabTextSelected: { color: C.ink },
-    offer: { borderRadius: 18, borderWidth: 1, overflow: 'hidden', backgroundColor: C.surface },
+    offer: { borderRadius: 18, overflow: 'hidden', backgroundColor: C.surface },
     offerInner: { padding: 12, gap: 8 },
     offerName: { color: C.ink, fontSize: 14, fontWeight: '600', lineHeight: 18, minHeight: 36 },
     discount: {
