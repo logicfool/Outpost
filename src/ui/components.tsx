@@ -259,13 +259,18 @@ export function Tabs<T extends string>({
       </Pressable>
     );
   });
-  if (wrap) return <View style={styles.tabsWrap}>{buttons}</View>;
+  if (wrap)
+    return (
+      <View style={[styles.tabsWrap, styles.segmentedTrack, { alignItems: 'center' }]}>
+        {buttons}
+      </View>
+    );
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
       style={{ flexGrow: 0, flexShrink: 0 }}
-      contentContainerStyle={styles.tabs}
+      contentContainerStyle={[styles.tabs, styles.segmentedTrack]}
     >
       {buttons}
     </ScrollView>
@@ -896,6 +901,9 @@ export function ModalHeader({
     </View>
   );
 }
+function isDarkSegmentThumb(C: Palette): string {
+  return C.surface === '#FFFFFF' ? '#FFFFFF' : C.surface === '#1C1C1E' ? '#3A3A3C' : '#2A3450';
+}
 const makeStyles = (C: Palette) =>
   StyleSheet.create({
     button: {
@@ -933,17 +941,29 @@ const makeStyles = (C: Palette) =>
     tabsWrap: { flexDirection: 'row', gap: 8 },
     wrapTab: { flex: 1, flexBasis: 0, paddingHorizontal: 2, alignItems: 'center' },
     tab: {
-      minHeight: 38,
-      paddingVertical: 8,
-      paddingHorizontal: 16,
-      borderRadius: 19,
+      minHeight: 30,
+      paddingVertical: 5,
+      paddingHorizontal: 14,
+      borderRadius: 8,
       justifyContent: 'center',
-      backgroundColor: C.surface,
     },
-    tabSelected: { backgroundColor: `${C.accent}2E` },
+    segmentedTrack: {
+      backgroundColor: C.raised,
+      borderRadius: 10,
+      padding: 2,
+      gap: 2,
+    },
+    tabSelected: {
+      backgroundColor: isDarkSegmentThumb(C),
+      shadowColor: '#000',
+      shadowOpacity: 0.12,
+      shadowOffset: { width: 0, height: 1 },
+      shadowRadius: 2,
+      elevation: 1,
+    },
     tabText: { fontSize: 13, color: C.muted, fontWeight: '600' },
     wrapTabText: { fontSize: 11 },
-    tabTextSelected: { color: C.accent },
+    tabTextSelected: { color: C.ink },
     offer: { borderRadius: 18, borderWidth: 1, overflow: 'hidden', backgroundColor: C.surface },
     offerInner: { padding: 12, gap: 8 },
     offerName: { color: C.ink, fontSize: 14, fontWeight: '600', lineHeight: 18, minHeight: 36 },
