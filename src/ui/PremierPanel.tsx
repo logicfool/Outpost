@@ -40,8 +40,8 @@ function Metric({ label, value, color }: { label: string; value: string; color?:
 }
 function outcomeColor(outcome: string | undefined, C: ReturnType<typeof useTheme>['C']) {
   if (outcome === 'win') return C.mint;
-  if (outcome === 'loss') return C.accent;
-  return C.gold;
+  if (outcome === 'loss') return C.danger;
+  return C.subtle;
 }
 export function PremierPanel({
   model,
@@ -119,7 +119,7 @@ export function PremierPanel({
                     borderRadius: 18,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    backgroundColor: data.primaryColor ?? C.accent,
+                    backgroundColor: C.accent,
                   }}
                 >
                   <Text style={[S.h2, { color: '#FFFFFF' }]}>
@@ -135,11 +135,11 @@ export function PremierPanel({
                     {season?.conference?.replaceAll('_', ' ') ?? 'Conference unavailable'}
                   </Text>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                    {season?.enrolled ? <Badge text="ENROLLED" color={C.mint} /> : null}
+                    {season?.enrolled ? <Badge text="ENROLLED" color={C.accent} /> : null}
                     {season?.division ? (
-                      <Badge text={`DIVISION ${season.division}`} color={C.violet} />
+                      <Badge text={`DIVISION ${season.division}`} color={C.subtle} />
                     ) : null}
-                    {season?.provisional ? <Badge text="PROVISIONAL" color={C.gold} /> : null}
+                    {season?.provisional ? <Badge text="PROVISIONAL" color={C.subtle} /> : null}
                   </View>
                 </View>
               </View>
@@ -149,7 +149,6 @@ export function PremierPanel({
                 <Metric
                   label="WIN RATE"
                   value={winRate === undefined ? '-' : `${winRate}%`}
-                  color={C.mint}
                 />
                 <Metric
                   label="ROUNDS"
@@ -193,13 +192,13 @@ export function PremierPanel({
                           borderRadius: 12,
                           alignItems: 'center',
                           justifyContent: 'center',
-                          backgroundColor: member.role === 'OWNER' ? `${C.gold}22` : C.raised,
+                          backgroundColor: member.role === 'OWNER' ? `${C.accent}14` : C.raised,
                         }}
                       >
                         <Feather
                           name={member.role === 'OWNER' ? 'award' : 'user'}
                           size={16}
-                          color={member.role === 'OWNER' ? C.gold : C.subtle}
+                          color={member.role === 'OWNER' ? C.accent : C.subtle}
                         />
                       </View>
                       <View style={{ flex: 1, minWidth: 0 }}>
@@ -208,7 +207,7 @@ export function PremierPanel({
                         </Text>
                         {member.tag ? <Text style={S.small}>#{member.tag}</Text> : null}
                       </View>
-                      {member.role === 'OWNER' ? <Badge text="OWNER" color={C.gold} /> : null}
+                      {member.role === 'OWNER' ? <Badge text="OWNER" color={C.accent} /> : null}
                       {named ? <Feather name="chevron-right" size={17} color={C.subtle} /> : null}
                     </Pressable>
                   );
@@ -257,7 +256,7 @@ export function PremierPanel({
                         style={[
                           S.h3,
                           {
-                            color: match.pointsEarned >= 0 ? C.mint : C.danger,
+                            color: C.ink,
                             fontVariant: ['tabular-nums'],
                           },
                         ]}
@@ -282,7 +281,7 @@ export function PremierPanel({
                 <Text style={S.h2}>Tournaments</Text>
                 {data.tournaments.map((tournament) => (
                   <View key={tournament.id} style={[S.card, S.row, { paddingVertical: 12 }]}>
-                    <Feather name="target" size={20} color={C.violet} />
+                    <Feather name="target" size={20} color={C.accent} />
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={S.h3}>
                         {tournament.placement ? `#${tournament.placement} placement` : 'Tournament'}
@@ -294,7 +293,7 @@ export function PremierPanel({
                       </Text>
                     </View>
                     {tournament.pointsEarned !== undefined ? (
-                      <Text style={[S.h3, { color: C.mint }]}>+{tournament.pointsEarned}</Text>
+                      <Text style={S.h3}>+{tournament.pointsEarned}</Text>
                     ) : null}
                   </View>
                 ))}

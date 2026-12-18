@@ -17,7 +17,7 @@ import {
   valorantSensitivityFromCs2,
 } from '../core/aimTools';
 import { AppError } from '../core/validation';
-import { Button, Tabs, Toggle as BaseToggle } from './components';
+import { Button, Toggle as BaseToggle } from './components';
 import { CrosshairPreview } from './CrosshairPreview';
 import { useTheme } from './theme';
 export const sensitivityText = (value?: Sensitivity) => ({
@@ -146,7 +146,7 @@ export function SensitivityConverter({
           value={targetCm}
           onChangeText={setTargetCm}
           maxLength={7}
-          style={[S.input, { flex: 1, minHeight: 42 }]}
+          style={[S.input, { flex: 1, minWidth: 0, minHeight: 42 }]}
           placeholder="Target cm/360"
           placeholderTextColor={C.subtle}
         />
@@ -165,7 +165,7 @@ export function SensitivityConverter({
           value={cs2}
           onChangeText={setCs2}
           maxLength={7}
-          style={[S.input, { flex: 1, minHeight: 42 }]}
+          style={[S.input, { flex: 1, minWidth: 0, minHeight: 42 }]}
           placeholder="CS2 sensitivity"
           placeholderTextColor={C.subtle}
         />
@@ -257,26 +257,29 @@ function ColorControl({ value, onChange }: { value: string; onChange(value: stri
     [error, setError] = useState('');
   return (
     <View style={{ gap: 8 }}>
-      <View style={[S.row, { flexWrap: 'wrap', gap: 9 }]}>
+      <View style={[S.row, { flexWrap: 'wrap', gap: 4 }]}>
         {CROSSHAIR_COLORS.map((hex, i) => (
           <Pressable
             key={hex}
             accessibilityRole="button"
             accessibilityLabel={`Crosshair colour ${i}`}
+            accessibilityState={{ selected: value === hex }}
             onPress={() => {
               onChange(hex);
               setText(hex.slice(0, 6));
               setError('');
             }}
-            style={{
-              width: 29,
-              height: 29,
-              borderRadius: 9,
+            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <View style={{
+              width: 28,
+              height: 28,
+              borderRadius: 14,
               backgroundColor: '#' + hex,
               borderWidth: value === hex ? 3 : 1,
               borderColor: value === hex ? C.accent : C.border,
-            }}
-          />
+            }} />
+          </Pressable>
         ))}
       </View>
       <View style={S.row}>

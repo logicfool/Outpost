@@ -13,6 +13,7 @@ export function SkinVideo({
   sound = true,
   onSoundChange,
   refresh,
+  inlineControls = true,
 }: {
   uri: string;
   autoplay?: boolean;
@@ -20,6 +21,7 @@ export function SkinVideo({
   sound?: boolean;
   onSoundChange?(sound: boolean): void;
   refresh?(): Promise<void>;
+  inlineControls?: boolean;
 }) {
   const [retry, setRetry] = useState(0),
     [refreshing, setRefreshing] = useState(false);
@@ -51,6 +53,7 @@ export function SkinVideo({
       onSoundChange={onSoundChange}
       retry={() => void reload()}
       refreshing={refreshing}
+      inlineControls={inlineControls}
     />
   );
 }
@@ -62,6 +65,7 @@ function VideoSession({
   onSoundChange,
   retry,
   refreshing,
+  inlineControls,
 }: {
   uri: string;
   autoplay: boolean;
@@ -70,6 +74,7 @@ function VideoSession({
   onSoundChange?(sound: boolean): void;
   retry(): void;
   refreshing: boolean;
+  inlineControls: boolean;
 }) {
   const { C, S } = useTheme();
   const source = useMemo(
@@ -250,7 +255,7 @@ function VideoSession({
           />
         </View>
       ) : null}
-      {!failed && (
+      {inlineControls && !failed && (
         <View style={S.row}>
           <View style={{ flex: 1 }}>
             <Button

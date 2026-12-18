@@ -81,7 +81,7 @@ export function LiveMatchHero({
             <Text style={[S.small, { fontSize: 10, letterSpacing: 0.7 }]}>YOUR TEAM</Text>
             <Text
               testID="live-score-ally"
-              style={[digits, { fontSize: 38, lineHeight: 45, fontWeight: '800', color: C.mint }]}
+              style={[digits, { fontSize: 38, lineHeight: 45, fontWeight: '800', color: C.ink }]}
             >
               {score ? progress!.allyScore : '-'}
             </Text>
@@ -103,7 +103,7 @@ export function LiveMatchHero({
                   width: 5,
                   height: 5,
                   borderRadius: 3,
-                  backgroundColor: active && fresh ? C.accent : C.gold,
+                  backgroundColor: active && fresh ? C.accent : C.subtle,
                 }}
               />
               <Text
@@ -128,38 +128,34 @@ export function LiveMatchHero({
                   ? 'Waiting for score'
                   : 'Choose your agent'}
             </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Live data details"
+              accessibilityState={{ expanded: detail }}
+              onPress={() => setDetail((v) => !v)}
+              hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+            >
+              <Text
+                testID={!hasStats && active ? 'live-stats-unavailable' : undefined}
+                style={[S.small, { fontSize: 12, textAlign: 'center' }]}
+              >
+                {score
+                  ? `${fresh ? 'Score updated' : 'Last score'} ${new Date(progress!.observedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                  : 'Data details'}
+              </Text>
+            </Pressable>
           </View>
           <View style={{ flex: 1, alignItems: 'flex-end' }}>
             <Text style={[S.small, { fontSize: 10, letterSpacing: 0.7 }]}>OPPONENTS</Text>
             <Text
               testID="live-score-enemy"
-              style={[digits, { fontSize: 38, lineHeight: 45, fontWeight: '800', color: C.accent }]}
+              style={[digits, { fontSize: 38, lineHeight: 45, fontWeight: '800', color: C.ink }]}
             >
               {score ? progress!.enemyScore : '-'}
             </Text>
           </View>
         </View>
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Live data details"
-        accessibilityState={{ expanded: detail }}
-        onPress={() => setDetail((v) => !v)}
-        style={{ minHeight: 28, flexDirection: 'row', gap: 6, alignItems: 'center' }}
-      >
-        <Feather name="activity" size={12} color={C.subtle} />
-        <Text
-          testID={!hasStats && active ? 'live-stats-unavailable' : undefined}
-          style={[S.small, { fontSize: 11, flex: 1 }]}
-        >
-          {score
-            ? `${fresh ? 'Score updated' : 'Last score'} ${new Date(progress!.observedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-            : active
-              ? 'Score syncs from your game presence'
-              : 'Roster updates automatically'}
-        </Text>
-        <Feather name={detail ? 'chevron-up' : 'chevron-down'} size={13} color={C.subtle} />
-      </Pressable>
       {detail && (
         <View style={{ padding: 12, borderRadius: 12, backgroundColor: C.surface, gap: 5 }}>
           <Text testID="live-progress-source" style={S.small}>
@@ -197,8 +193,7 @@ export function LiveRoster({
     teams = liveTeams(game, ownId),
     [selected, setSelected] = useState(teamId ?? teams[0]?.id);
   const group = teams.find((t) => t.id === (teamId ?? selected)) ?? teams[0],
-    members = group?.players ?? [],
-    accent = group?.friendly ? C.mint : C.accent;
+    members = group?.players ?? [];
   const statsEnabled = game.state === 'in_game' && members.some((p) => !!freshLiveStats(p.stats));
   return (
     <View testID="live-roster" style={{ gap: 8 }}>
@@ -302,7 +297,7 @@ export function LiveRoster({
                 gap: 10,
                 borderTopWidth: index ? 0.5 : 0,
                 borderTopColor: C.border,
-                backgroundColor: you ? `${accent}0A` : C.surface,
+                backgroundColor: you ? `${C.accent}14` : C.surface,
               })}
             >
               <View
@@ -330,9 +325,9 @@ export function LiveRoster({
               <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
                 <Text
                   numberOfLines={1}
-                  style={[S.h3, { fontSize: 14, color: you ? accent : C.ink }]}
+                  style={[S.h3, { fontSize: 14 }]}
                 >
-                  {playerLabel(p, ownId)}
+                  {you ? p.name : playerLabel(p, ownId)}
                   {!you && p.tag && !p.hidden ? (
                     <Text style={{ fontWeight: '400', color: C.subtle }}> #{p.tag}</Text>
                   ) : null}
@@ -345,6 +340,7 @@ export function LiveRoster({
                     : ''}
                 </Text>
               </View>
+              {you && <Text style={[S.eyebrow, { opacity: 0.85 }]}>YOU</Text>}
               {statsEnabled ? (
                 <View
                   testID={stats ? 'live-kda-value' : undefined}

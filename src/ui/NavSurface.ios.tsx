@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { AccessibilityInfo, View, StyleSheet, type ViewProps } from 'react-native';
+import { AccessibilityInfo, View, StyleSheet, type ViewProps, type ViewStyle } from 'react-native';
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { useTheme } from './theme';
-type NavSurfaceProps = ViewProps & { glassRadius?: number };
+type NavSurfaceProps = ViewProps & { glassRadius?: number; glassStyle?: ViewStyle };
 export function nativeGlassAvailable(): boolean {
   try {
     return isGlassEffectAPIAvailable() && isLiquidGlassAvailable();
@@ -33,7 +33,7 @@ export function useNavGlass(): boolean {
   return !reduceTransparency && nativeGlassAvailable();
 }
 
-export function NavSurface({ style, children, glassRadius = 28, ...props }: NavSurfaceProps) {
+export function NavSurface({ style, children, glassRadius = 28, glassStyle, ...props }: NavSurfaceProps) {
   const { C, isDark } = useTheme();
   const glass = useNavGlass();
   return (
@@ -51,7 +51,7 @@ export function NavSurface({ style, children, glassRadius = 28, ...props }: NavS
           pointerEvents="none"
           glassEffectStyle="regular"
           colorScheme={isDark ? 'dark' : 'light'}
-          style={[StyleSheet.absoluteFill, { borderRadius: glassRadius }]}
+          style={[StyleSheet.absoluteFill, { borderRadius: glassRadius }, glassStyle]}
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         />

@@ -32,6 +32,7 @@ export function FriendRequestsPanel({ model, onBack }: { model: AppModel; onBack
         ListHeaderComponent={
           <View style={{ gap: 10 }}>
             <Tabs
+              wrap
               value={filter}
               onChange={setFilter}
               items={[

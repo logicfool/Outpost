@@ -344,7 +344,7 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
                   <View style={[S.between, { flexWrap: 'wrap', gap: 8 }]}>
                     {friend ? <FriendActions model={model} player={resolved} /> : <View />}
                     {presenceText ? (
-                      <Text style={[S.small, { color: C.mint, fontWeight: '600' }]}>
+                      <Text style={[S.small, { color: C.subtle, fontWeight: '600' }]}>
                         {presenceText}
                       </Text>
                     ) : null}

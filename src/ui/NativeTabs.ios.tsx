@@ -65,12 +65,14 @@ export function nativeTabsAvailable() {
 export function NativeTabs({
   active,
   interactive,
+  tabBarHidden,
   onChange,
   onProfileLongPress,
   render,
 }: {
   active: ScreenName;
   interactive: boolean;
+  tabBarHidden?: boolean;
   onChange(tab: ScreenName): void;
   onProfileLongPress(): void;
   render(tab: ScreenName, visible: boolean): React.ReactNode;
@@ -108,6 +110,7 @@ export function NativeTabs({
         );
       }}
       labeled
+      tabBarHidden={tabBarHidden}
       hapticFeedbackEnabled={false}
       minimizeBehavior="never"
       scrollEdgeAppearance="transparent"

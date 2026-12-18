@@ -91,7 +91,7 @@ function PartyHero({ party }: { party: Party }) {
   return (
     <View
       testID="party-hero"
-      style={{ height: 150, borderRadius: 18, overflow: 'hidden', backgroundColor: C.raised }}
+      style={{ height: 112, borderRadius: 18, overflow: 'hidden', backgroundColor: C.raised }}
     >
       {art ? (
         <Image
@@ -103,14 +103,14 @@ function PartyHero({ party }: { party: Party }) {
       ) : null}
       <LinearGradient
         colors={['#0B101433', '#0B1014E6']}
-        style={{ flex: 1, padding: 16, justifyContent: 'space-between' }}
+        style={{ flex: 1, padding: 12, justifyContent: 'space-between' }}
       >
         <View
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
         >
           <StatusPill
             label={party.inQueue ? 'IN QUEUE' : 'LOBBY'}
-            color={party.inQueue ? C.mint : '#E2E6EB'}
+            color="#E2E6EB"
           />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             <Feather name="users" size={12} color="#E2E6EB" />
@@ -229,12 +229,12 @@ function QueueCard({
               <Text style={[S.small, { fontSize: 10, letterSpacing: 0.7 }]}>SEARCHING</Text>
               <Text
                 testID="party-queue-timer"
-                style={[digits, { fontSize: 34, lineHeight: 40, fontWeight: '800', color: C.mint }]}
+                style={[digits, { fontSize: 34, lineHeight: 40, fontWeight: '800', color: C.ink }]}
               >
                 {party.queueEntryAt ? clock(now - party.queueEntryAt) : '0:00'}
               </Text>
             </View>
-            <ActivityIndicator color={C.mint} />
+            <ActivityIndicator color={C.accent} />
           </View>
         ) : (
           <View style={{ gap: 8 }}>
@@ -253,7 +253,7 @@ function QueueCard({
             <ProgressBar
               value={ready}
               max={party.members.length || 1}
-              color={waiting.length ? C.gold : C.mint}
+              color={C.accent}
             />
           </View>
         )}
@@ -276,7 +276,7 @@ function QueueCard({
         {!party.inQueue ? (
           <Text
             testID="party-queue-hint"
-            style={[S.small, { color: waiting.length && party.selfIsLeader ? C.gold : C.muted }]}
+            style={[S.small, { color: C.muted }]}
           >
             {hint}
           </Text>
@@ -553,7 +553,6 @@ function MemberRow({
     : member.ready
       ? 'Ready'
       : 'Not ready';
-  const statusColor = member.owner ? C.gold : member.ready ? C.mint : C.subtle;
   return (
     <View
       testID={`party-member-${member.subject}`}
@@ -563,7 +562,7 @@ function MemberRow({
         alignItems: 'center',
         borderTopWidth: index ? 0.5 : 0,
         borderTopColor: C.border,
-        backgroundColor: member.self ? `${C.mint}0A` : C.surface,
+        backgroundColor: member.self ? `${C.accent}14` : C.surface,
       }}
     >
       {editing && removable ? (
@@ -601,9 +600,9 @@ function MemberRow({
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
           <Text
             numberOfLines={1}
-            style={[S.h3, { fontSize: 14, color: member.self ? C.mint : C.ink }]}
+            style={[S.h3, { fontSize: 14 }]}
           >
-            {member.self ? 'You' : member.name}
+            {member.name}
             {!member.self && member.tag ? (
               <Text style={{ fontWeight: '400', color: C.subtle }}> #{member.tag}</Text>
             ) : null}
@@ -611,7 +610,7 @@ function MemberRow({
           <Text numberOfLines={1} style={[S.small, { fontSize: 11 }]}>
             <Text
               testID={`party-member-status-${member.subject}`}
-              style={{ color: statusColor, fontWeight: '700' }}
+              style={{ color: C.subtle, fontWeight: '700' }}
             >
               {status}
             </Text>
@@ -621,6 +620,7 @@ function MemberRow({
               : ''}
           </Text>
         </View>
+        {member.self && <Text style={S.eyebrow}>YOU</Text>}
         <View style={{ alignItems: 'center', gap: 3, maxWidth: 96 }}>
           {member.tierImage ? (
             <Image

@@ -11,6 +11,7 @@ export function SkinVideo({
   sound = true,
   onSoundChange,
   refresh,
+  inlineControls = true,
 }: {
   uri: string;
   autoplay?: boolean;
@@ -18,6 +19,7 @@ export function SkinVideo({
   sound?: boolean;
   onSoundChange?(sound: boolean): void;
   refresh?(): Promise<void>;
+  inlineControls?: boolean;
 }) {
   const { S } = useTheme(),
     src = safeMedia(uri),
@@ -192,7 +194,7 @@ export function SkinVideo({
           />
         </View>
       ) : null}
-      {!failed && (
+      {inlineControls && !failed && (
         <View style={S.row}>
           <View style={{ flex: 1 }}>
             <Button

@@ -48,7 +48,7 @@ export function FriendActions({ model, player }: { model: AppModel; player: Play
       if (mounted.current) setBusy(false);
     }
   };
-  if (friend) return <Badge text="FRIENDS" color={C.mint} />;
+  if (friend) return <Badge text="FRIENDS" color={C.subtle} />;
   return (
     <View style={{ gap: 8 }}>
       {confirm ? (

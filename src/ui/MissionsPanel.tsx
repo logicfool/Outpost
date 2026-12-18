@@ -223,13 +223,14 @@ export function MissionsView({
           <Feather
             name={board.todo === 0 && board.done.length ? 'check-circle' : 'calendar'}
             size={22}
-            color={board.todo === 0 && board.done.length ? C.mint : C.gold}
+            color={board.todo === 0 && board.done.length ? C.accent : C.subtle}
           />
         </View>
         {detail ? <Text style={S.small}>{detail}</Text> : null}
       </View>
 
       <Tabs
+        wrap
         value={tab}
         onChange={setTab}
         items={tabs.map((item) => ({

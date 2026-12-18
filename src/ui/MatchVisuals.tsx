@@ -460,7 +460,7 @@ export function DuelMatrix({
               </Pressable>
               {grid.enemies.map((b) => {
                 const c = grid.cells.find((c) => c.ally === a && c.enemy === b)!;
-                const tone = c.kills > c.deaths ? C.mint : c.kills < c.deaths ? C.accent : C.muted;
+                const tone = c.kills > c.deaths ? C.accent : C.subtle;
                 const chosen = pair?.a === a.subject && pair?.b === b.subject;
                 return (
                   <Pressable
@@ -473,14 +473,14 @@ export function DuelMatrix({
                       width: cell,
                       height: 48,
                       borderRadius: 9,
-                      backgroundColor: c.kills + c.deaths ? `${tone}22` : C.surface,
+                      backgroundColor: c.kills + c.deaths ? `${tone}1F` : C.surface,
                       borderWidth: 1,
                       borderColor: chosen ? tone : 'transparent',
                       alignItems: 'center',
                       justifyContent: 'center',
                     }}
                   >
-                    <Text style={[S.h3, { color: tone, fontVariant: ['tabular-nums'] }]}>
+                    <Text style={[S.h3, { color: C.ink, fontVariant: ['tabular-nums'] }]}>
                       {c.kills + c.deaths ? `${c.kills}:${c.deaths}` : '-'}
                     </Text>
                   </Pressable>

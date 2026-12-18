@@ -105,17 +105,15 @@ export function LiveMatchPanel({
                         onNavigate({ type: 'live-loadout', matchId: value.matchId })
                       }
                       style={{
-                        minHeight: 36,
+                        minHeight: 44,
                         paddingHorizontal: 10,
-                        borderRadius: 10,
-                        backgroundColor: C.surface,
                         flexDirection: 'row',
                         gap: 6,
                         alignItems: 'center',
                       }}
                     >
-                      <Feather name="crosshair" size={13} color={C.ink} />
-                      <Text style={[S.small, { color: C.ink }]}>Match skins</Text>
+                      <Text style={[S.small, { color: C.ink }]}>Skins</Text>
+                      <Feather name="chevron-right" size={15} color={C.subtle} />
                     </Pressable>
                   </View>
                   {value.state === 'agent_select' && livePanel === 'agents' ? (

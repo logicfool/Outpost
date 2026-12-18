@@ -9,7 +9,7 @@ import type { CatalogItem } from '../core/types';
 import type { LoadoutPreset, LoadoutEditor, WeaponChoice } from '../core/presets';
 import { weaponSkins, unlockedLevels, unlockedChromas, chooseSkin } from '../core/loadoutOptions';
 import { safeError } from '../core/validation';
-import { Button, ModalHeader, ModalPage, ItemArt, Empty, Tabs } from './components';
+import { Button, IconButton, ModalHeader, ModalPage, ItemArt, Empty, Tabs } from './components';
 import { useTheme } from './theme';
 export function PresetsPanel({ model, onBack }: { model: AppModel; onBack(): void }) {
   const { C, S } = useTheme();
@@ -129,6 +129,9 @@ export function PresetsPanel({ model, onBack }: { model: AppModel; onBack(): voi
     setWeapons((old) => old.map((w) => (w.weaponId === slot ? { ...w, ...values } : w)));
   const header = (
     <ModalHeader
+      action={!slot && !editor && !opening && !confirm ? (
+        <IconButton icon="plus" label="Create loadout" disabled={busy} onPress={() => void begin()} />
+      ) : null}
       title={
         slot
           ? (skin?.weapon ?? 'Choose skin')
@@ -366,12 +369,6 @@ export function PresetsPanel({ model, onBack }: { model: AppModel; onBack(): voi
           }
           ListHeaderComponent={
             <View style={{ gap: 14 }}>
-              <Button
-                title="Create loadout"
-                icon="plus"
-                disabled={busy}
-                onPress={() => void begin()}
-              />
               {confirm && (
                 <View style={S.card}>
                   <Text style={S.h2}>

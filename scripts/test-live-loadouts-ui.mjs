@@ -102,7 +102,7 @@ try {
       await page.locator('[data-testid^="live-weapon-"]').first().waitFor();
       const dialog = page.getByRole('dialog').last();
       assert.equal(await dialog.getByText('Match history', { exact: true }).count(), 0);
-      await button('View full player profile').waitFor();
+      assert.equal(await button('View full player profile').count(), 0);
       await shot('live-player-loadout');
     },
   );
@@ -131,7 +131,7 @@ try {
       await button('Close item details').waitFor();
       await click('Close item details');
       await page.getByTestId('live-player-cover').waitFor();
-      await page.getByRole('dialog').last().getByText(/Lumen/).first().waitFor();
+      await page.getByRole('dialog').last().getByRole('heading', { name: 'Lumen', exact: true }).waitFor();
       await click('Back from player profile');
       assert.equal(
         await page
@@ -161,7 +161,7 @@ try {
       for (const theme of ['Dark', 'Light']) {
         await tab('Settings');
         await tab(theme);
-        await tab('Profile');
+        await click('Back to profile');
         await click('View live game details');
         await tab('Your team');
         for (const width of [320, 430]) {

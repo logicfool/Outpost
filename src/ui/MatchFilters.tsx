@@ -138,20 +138,21 @@ export function MatchFilterBar({
       </View>
 
       {open && (
-        <View style={{ gap: 12 }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ width: '100%', minWidth: 0 }}
+          contentContainerStyle={{ gap: 16, paddingRight: 16 }}
+        >
           {groups.map((group) => (
-            <View key={group.key} style={{ gap: 7 }}>
+            <View key={group.key} style={[S.row, { gap: 8 }]}>
               <View style={[S.row, { gap: 7, alignItems: 'center' }]}>
                 <Feather name={group.icon} size={12} color={C.subtle} />
                 <Text style={[S.small, { letterSpacing: 1, fontWeight: '700' }]}>
                   {group.title.toUpperCase()}
                 </Text>
               </View>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: 8, paddingVertical: 1 }}
-              >
+              <View style={[S.row, { gap: 8, paddingVertical: 1 }]}>
                 <Chip
                   testID={`match-filter-${group.key}-all`}
                   label="All"
@@ -169,10 +170,10 @@ export function MatchFilterBar({
                     }
                   />
                 ))}
-              </ScrollView>
+              </View>
             </View>
           ))}
-        </View>
+        </ScrollView>
       )}
     </View>
   );

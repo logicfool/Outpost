@@ -28,7 +28,7 @@ import {
   sensitivityText,
   readSensitivity,
 } from './AimEditor';
-import { Badge, Button, Empty, ModalHeader, ModalPage, Tabs, Toggle } from './components';
+import { Badge, Button, Empty, IconButton, ModalHeader, ModalPage, Tabs, Toggle } from './components';
 import { Skeleton } from './Skeleton';
 import { useTheme } from './theme';
 export type AimTab = 'crosshairs' | 'sensitivity' | 'presets';
@@ -243,6 +243,9 @@ export function AimPanel({
         confirm ? 'Cancel aim apply' : editor ? 'Back from aim editor' : 'Back from aim settings'
       }
       onClose={back}
+      action={!confirm && !deleting && !importing && !editor && tab === 'crosshairs' ? (
+        <IconButton icon="plus" label="New crosshair" onPress={() => editCrosshair(defaultCrosshair())} />
+      ) : null}
     />
   );
   if (discardRefresh)
@@ -542,6 +545,7 @@ export function AimPanel({
         ListHeaderComponent={
           <View style={{ gap: 14 }}>
             <Tabs
+              wrap
               value={tab}
               onChange={setTab}
               items={[
@@ -583,26 +587,15 @@ export function AimPanel({
               </View>
             )}
             {tab === 'crosshairs' && (
-              <View style={S.row}>
-                <View style={{ flex: 1 }}>
-                  <Button
-                    title="New crosshair"
-                    icon="plus"
-                    onPress={() => editCrosshair(defaultCrosshair())}
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Button
-                    secondary
-                    title="Import code"
-                    icon="download"
-                    onPress={() => {
-                      setImporting(true);
-                      setError('');
-                    }}
-                  />
-                </View>
-              </View>
+              <Button
+                secondary
+                title="Import code"
+                icon="download"
+                onPress={() => {
+                  setImporting(true);
+                  setError('');
+                }}
+              />
             )}
             {tab === 'presets' && (
               <Button title="Create aim preset" icon="plus" onPress={() => editPreset()} />

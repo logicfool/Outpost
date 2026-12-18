@@ -49,7 +49,7 @@ export function RankedRewindPanel({
           days.map((day) => {
             const expanded = open === day.key;
             return (
-              <View key={day.key} style={[S.card, { padding: 0, gap: 0, overflow: 'hidden' }]}>
+              <View key={day.key} style={[S.card, { padding: 0, gap: 0, borderWidth: 0, overflow: 'hidden' }]}>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ expanded }}

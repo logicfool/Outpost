@@ -1,6 +1,6 @@
 import { liveLoadoutRows, liveLoadoutCategories } from '../core/liveLoadoutView';
 import React, { useState } from 'react';
-import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
+import { FlatList, RefreshControl, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import type { AppModel } from '../state/useApp';
 import type { Navigate } from './explorerTypes';
@@ -184,7 +184,7 @@ export function LivePlayerPanel({
                       </View>
                     )}
                     <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-                      <Text style={S.h2} numberOfLines={1}>
+                      <Text style={S.h2} numberOfLines={2}>
                         {label}
                         {player.tag && player.subject !== model.active?.puuid ? (
                           <Text style={{ color: C.muted, fontSize: 16, fontWeight: '500' }}>
@@ -204,26 +204,6 @@ export function LivePlayerPanel({
                           .join(' · ')}
                       </Text>
                     </View>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="View full player profile"
-                      onPress={() => onNavigate({ type: 'player', player })}
-                      style={({ pressed }) => ({
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 4,
-                        minHeight: 36,
-                        paddingHorizontal: 11,
-                        borderRadius: 999,
-                        backgroundColor: C.raised,
-                        borderWidth: 1,
-                        borderColor: C.border,
-                        opacity: pressed ? 0.75 : 1,
-                      })}
-                    >
-                      <Text style={[S.small, { color: C.ink, fontWeight: '600' }]}>Profile</Text>
-                      <Feather name="chevron-right" color={C.subtle} size={14} />
-                    </Pressable>
                   </View>
                 </View>
                 <RankComparisonCard

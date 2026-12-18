@@ -65,7 +65,7 @@ const FriendRow = memo(function FriendRow({
         disabled={!connected || !!friend.hidden}
         onPress={() => onOpen(friend)}
       >
-        <PlayerAvatar card={friend.card} catalog={catalog} status={state} size={40} />
+        <PlayerAvatar card={friend.card} catalog={catalog} status={state} size={40} presenceRing="#1C1C1E" />
         <View style={styles.identity}>
           <Text style={S.h3} numberOfLines={1}>
             {playerLabel(friend)}
@@ -222,16 +222,7 @@ export function FriendsScreen({ model, onNavigate }: { model: AppModel; onNaviga
         )}
         ListHeaderComponent={
           <View style={{ gap: 14 }}>
-            <TabHeader title="Friends" action={
-              <Pressable
-                style={styles.headerAction}
-                accessibilityRole="button"
-                accessibilityLabel="Open chats"
-                onPress={() => onNavigate({ type: 'friends' })}
-              >
-                <Feather name="message-square" color={C.ink} size={21} />
-              </Pressable>
-            } />
+            <TabHeader title="Friends" />
             <ListGroup>
               <ListRow
                 icon="users"
@@ -316,13 +307,5 @@ const makeStyles = (C: Palette) =>
       paddingTop: 22,
       paddingBottom: 8,
       textTransform: 'uppercase',
-    },
-    headerAction: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: C.surface,
     },
   });

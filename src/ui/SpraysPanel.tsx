@@ -194,12 +194,12 @@ export function SpraysPanel({ model, onBack }: { model: AppModel; onBack(): void
               alignItems: 'center',
               padding: 12,
               borderRadius: 14,
-              backgroundColor: `${C.mint}1A`,
+              backgroundColor: `${C.accent}14`,
               borderWidth: 1,
-              borderColor: `${C.mint}40`,
+              borderColor: `${C.accent}40`,
             }}
           >
-            <Feather name="check-circle" size={15} color={C.mint} />
+            <Feather name="check-circle" size={15} color={C.accent} />
             <Text testID="spray-saved" style={[S.small, { color: C.ink, flex: 1 }]}>
               {notice}
             </Text>
@@ -285,7 +285,7 @@ export function SpraysPanel({ model, onBack }: { model: AppModel; onBack(): void
                       <Text style={[S.small, { textAlign: 'center' }]} numberOfLines={2}>
                         {spray.name}
                       </Text>
-                      {taken ? <Badge text="IN USE" /> : null}
+                      {taken ? <Badge text="IN USE" color={C.accent} /> : null}
                     </Pressable>
                   );
                 })}

@@ -174,6 +174,7 @@ export function ChatPanel({
           },
         ]}
       >
+        <IconButton icon="chevron-left" label="Back from conversation" onPress={onBack} />
         <Pressable
           style={[S.row, { flex: 1, minWidth: 0 }]}
           accessibilityRole="button"
@@ -203,7 +204,6 @@ export function ChatPanel({
           label="Conversation settings"
           onPress={() => onNavigate({ type: 'chat-settings', subject })}
         />
-        <IconButton icon="x" label="Back from conversation" onPress={onBack} />
       </View>
       <KeyboardAvoidingView style={S.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={{ paddingHorizontal: 16 }}>

@@ -7,7 +7,7 @@ import { detailedDiagnosticReport, flushDetailedDiagnostics } from './src/core/d
 import { diagnosticContext } from './src/platform/diagnosticContext';
 import { saveDiagnosticFile } from './src/platform/diagnosticExport';
 import { safeError } from './src/core/validation';
-import { ScrollHeader, TabSwitcherContext } from './src/ui/ScrollHeader';
+import { ScrollHeader, TabSwitcherContext, toolbarButton } from './src/ui/ScrollHeader';
 import { sameScreenModel } from './src/core/screenInputs';
 import { NavSurface, useNavGlass } from './src/ui/NavSurface';
 import { selectionTick } from './src/platform/haptics';
@@ -24,6 +24,7 @@ import React, { memo, useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Appearance,
+  BackHandler,
   Image,
   Platform,
   Pressable,
@@ -256,6 +257,14 @@ function AppContent({ model }: { model: AppModel }) {
   const openSettings = useCallback(() => setTab('account'), []);
   const backToProfile = useCallback(() => setTab('matches'), []);
   const openAccounts = useCallback(() => setAccountRoute({ type: 'picker' }), []);
+  useEffect(() => {
+    if (tab !== 'account' || explorer || accountRoute) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      backToProfile();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [tab, explorer, accountRoute, backToProfile]);
   const onItem = useCallback(
     (value: CatalogItem) => {
       onNavigate({ type: 'item', item: value });
@@ -285,25 +294,17 @@ function AppContent({ model }: { model: AppModel }) {
   const expired =
     model.active && !model.active.demo && model.active.expiresAt <= now && !model.active.canReauth;
   const accountSwitcher = model.active ? (
-    <NavSurface glassRadius={22} style={styles.profileSurface}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Switch account"
-        accessibilityValue={{ text: model.active.gameName }}
+        accessibilityLabel={`Switch account, ${model.active.gameName}`}
         accessibilityHint="You can also hold the Profile tab to switch accounts."
         onPress={openAccounts}
-        style={({ pressed }) => [styles.profile, pressed && { opacity: 0.65 }]}
+        style={({ pressed }) => [toolbarButton, pressed && { opacity: 0.65 }]}
       >
-        <PlayerAvatar card={ownCard} catalog={model.catalog} size={24} />
-        {!narrow && (
-          <Text style={[S.small, styles.profileName]} numberOfLines={1}>
-            {model.active.gameName}
-          </Text>
-        )}
-        <Feather name="chevron-down" size={13} color={C.subtle} />
+        <PlayerAvatar card={ownCard} catalog={model.catalog} size={32} circular />
       </Pressable>
-    </NavSurface>
   ) : null;
+  const hideTabs = tab === 'account' || !!explorer || !!accountRoute;
   const app = (
     <ArtworkRevisionProvider catalog={model.catalog}>
       <SafeAreaView style={S.page} edges={['top', 'left', 'right']}>
@@ -343,15 +344,12 @@ function AppContent({ model }: { model: AppModel }) {
                 </Text>
               </View>
               <View style={{ gap: 12 }}>
-                <Button
-                  title={
-                    Platform.OS === 'web' ? 'Sign-in needs the mobile app' : 'Connect Riot account'
-                  }
-                  disabled={Platform.OS === 'web'}
-                  onPress={() => onLink()}
-                  icon="log-in"
-                />
-                <Button title="Try the demo" secondary onPress={model.enterDemo} icon="play" />
+                <Button title="Try the demo" onPress={model.enterDemo} icon="play" />
+                {Platform.OS === 'web' ? (
+                  <Text style={S.small}>Sign-in needs the mobile app</Text>
+                ) : (
+                  <Button title="Connect Riot account" secondary onPress={() => onLink()} icon="log-in" />
+                )}
               </View>
             </ScrollView>
           ) : (
@@ -369,10 +367,11 @@ function AppContent({ model }: { model: AppModel }) {
                   <Feather name="chevron-right" color={C.subtle} size={16} />
                 </Pressable>
               )}
-              <NavInsetContext.Provider value={76 + insets.bottom}>
+              <NavInsetContext.Provider value={(tab === 'account' ? 0 : 76) + insets.bottom}>
                 {nativeTabs ? (
                   <>
                   <NativeTabs
+                    tabBarHidden={hideTabs}
                     active={tab === 'account' ? 'matches' : tab}
                     interactive={!explorer && !accountRoute}
                     onChange={setTab}
@@ -387,6 +386,7 @@ function AppContent({ model }: { model: AppModel }) {
                         onLink={onLink}
                         onNavigate={onNavigate}
                         onOpenSettings={openSettings}
+                        onOpenAccounts={openAccounts}
                       />
                     )}
                   />
@@ -400,6 +400,7 @@ function AppContent({ model }: { model: AppModel }) {
                         tab="account"
                         model={model}
                         onBackToProfile={backToProfile}
+                        onOpenAccounts={openAccounts}
                         onItem={onItem}
                         onLink={onLink}
                         onNavigate={onNavigate}
@@ -424,13 +425,14 @@ function AppContent({ model }: { model: AppModel }) {
                           onNavigate={onNavigate}
                           onOpenSettings={openSettings}
                           onBackToProfile={backToProfile}
+                          onOpenAccounts={openAccounts}
                         />
                       )}
                     />
                   </ScreenTransition>
                 )}
               </NavInsetContext.Provider>
-              {!nativeTabs && (
+              {!nativeTabs && !hideTabs && (
                 <NavSurface
                   testID="floating-bottom-nav"
                   style={[
@@ -521,6 +523,7 @@ const ScreenSlot = memo(
     onLink,
     onNavigate,
     onOpenSettings,
+    onOpenAccounts,
     onBackToProfile,
   }: {
     tab: ScreenName;
@@ -530,6 +533,7 @@ const ScreenSlot = memo(
     onLink(expectedId?: string): void;
     onNavigate: (route: ExplorerRoute) => void;
     onOpenSettings?(): void;
+    onOpenAccounts(): void;
     onBackToProfile?(): void;
   }) {
     const screens = {
@@ -541,17 +545,27 @@ const ScreenSlot = memo(
       friends: FriendsScreen,
     };
     const Screen = screens[tab];
-    return (
-      <ScrollHeader title={SCREEN_TITLES[tab]}>
+    const action = tab === 'matches' && onOpenSettings
+      ? { icon: 'settings' as const, label: 'Settings', testID: 'open-settings', onPress: onOpenSettings }
+      : tab === 'store'
+        ? { icon: 'clock' as const, label: 'Rotation history', onPress: () => onNavigate({ type: 'market-history' }) }
+        : tab === 'collection'
+          ? { icon: 'search' as const, label: 'Search all collection items', onPress: () => onNavigate({ type: 'collection', kind: 'all', scope: 'catalog' }) }
+          : tab === 'friends'
+            ? { icon: 'message-square' as const, label: 'Open chats', onPress: () => onNavigate({ type: 'friends' }) }
+            : undefined;
+    const scene = (
         <Screen
           model={model}
           onItem={onItem}
           onLink={onLink}
           onNavigate={onNavigate}
-          onOpenSettings={onOpenSettings}
+          onOpenAccounts={onOpenAccounts}
           onBackToProfile={onBackToProfile}
         />
-      </ScrollHeader>
+    );
+    return tab === 'account' ? scene : (
+      <ScrollHeader title={SCREEN_TITLES[tab]} action={action}>{scene}</ScrollHeader>
     );
   },
   (a, b) => {
@@ -561,6 +575,7 @@ const ScreenSlot = memo(
       a.onLink !== b.onLink ||
       a.onNavigate !== b.onNavigate ||
       a.onOpenSettings !== b.onOpenSettings ||
+      a.onOpenAccounts !== b.onOpenAccounts ||
       a.onBackToProfile !== b.onBackToProfile
     )
       return false;
@@ -593,15 +608,6 @@ const makeStyles = (C: Palette) =>
     wordmark: { color: C.ink, fontSize: 14, letterSpacing: 3, fontWeight: '800' },
     logo: { width: 40, height: 40, borderRadius: 11 },
     headerLogo: { width: 30, height: 30, borderRadius: 8 },
-    profileSurface: { borderRadius: 22, backgroundColor: C.surface, maxWidth: '100%' },
-    profileName: { color: C.ink, fontWeight: '600', flexShrink: 1, maxWidth: 66 },
-    profile: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-      minHeight: 44,
-      paddingHorizontal: 9,
-    },
     statusDot: { width: 7, height: 7, borderRadius: 4 },
     notice: {
       flexDirection: 'row',

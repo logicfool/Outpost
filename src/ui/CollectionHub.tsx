@@ -95,16 +95,7 @@ export function CollectionHub({ model, onNavigate }: { model: AppModel; onNaviga
         />
       }
     >
-      <TabHeader title="Collection" action={
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Search all collection items"
-          onPress={() => onNavigate({ type: 'collection', kind: 'all', scope: 'catalog' })}
-          style={{ padding: 12 }}
-        >
-          <Feather name="search" size={21} color={C.ink} />
-        </Pressable>
-      } />
+      <TabHeader title="Collection" />
       {!art && !equipped && (!model.snapshot || model.busy) && (
         <Skeleton kind="profile" label="Loading equipped banner" />
       )}
@@ -397,6 +388,7 @@ export function CollectionBrowser({
         ListHeaderComponent={
           <View style={{ gap: 12, paddingBottom: 14 }}>
             <Tabs
+              wrap
               value={scope}
               onChange={setScope}
               items={[

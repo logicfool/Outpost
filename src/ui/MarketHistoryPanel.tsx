@@ -10,6 +10,7 @@ import { Empty, ItemArt, ModalHeader, ModalPage, MoneyText, Tabs } from './compo
 import { Skeleton } from './Skeleton';
 import { useTheme } from './theme';
 import { safeError } from '../core/validation';
+import { hydrateItem } from '../core/catalog';
 export function MarketHistoryPanel({
   model,
   onBack,
@@ -53,16 +54,24 @@ export function MarketHistoryPanel({
       alive = false;
     };
   }, [model.savedMarkets, model.active?.puuid]);
+  const rotations = rows.filter((r) => r.kind === filter);
+  if (filter === 'daily' && !loading) {
+    const recorded = new Set(rotations.map((r) => Math.round(r.expiresAt / 60_000)));
+    rotations.push(...model.history
+      .filter((r) => !recorded.has(Math.round(r.expiresAt / 60_000)))
+      .map((r): MarketRecord => ({ ...r, kind: 'daily', name: 'Daily store' })));
+    rotations.sort((a, b) => b.observedAt - a.observedAt);
+  }
   return (
     <ModalPage>
-      <ModalHeader title="Saved stores" closeLabel="Back from saved stores" onClose={onBack} />
+      <ModalHeader title="Rotation history" closeLabel="Back from rotation history" onClose={onBack} />
       <FlatList
         {...scroll.props}
         testID="saved-stores-list"
-        data={rows.filter((r) => r.kind === filter)}
+        data={rotations}
         keyExtractor={(r) => r.id}
         initialNumToRender={3}
-        contentContainerStyle={[S.content, { gap: 14 }]}
+        contentContainerStyle={[S.content, { gap: 14, flexGrow: 1 }]}
         ListHeaderComponent={
           <View style={{ gap: 10 }}>
             <Tabs
@@ -85,9 +94,11 @@ export function MarketHistoryPanel({
         ListEmptyComponent={
           loading ? (
             <Skeleton kind="row" count={3} label="Loading saved stores" />
-          ) : (
-            <Empty title="No saved offers in this view" />
-          )
+          ) : !error ? (
+            <View style={{ flex: 1, justifyContent: 'center' }}>
+              <Empty title="No saved rotations yet" detail="Rotations you’ve visited will appear here." icon="clock" />
+            </View>
+          ) : null
         }
         renderItem={({ item }) => (
           <View
@@ -132,7 +143,7 @@ export function MarketHistoryPanel({
                   minWidth: 0,
                 })}
               >
-                <ItemArt item={offer.item} size={52} style={{ width: 68, flexShrink: 0 }} />
+                <ItemArt item={hydrateItem(model.catalog, offer.item)} size={52} style={{ width: 68, flexShrink: 0 }} />
                 <View testID="saved-store-offer-info" style={{ flex: 1, minWidth: 0, gap: 6 }}>
                   <Text
                     numberOfLines={2}

@@ -193,11 +193,13 @@ export function IconButton({
   label,
   onPress,
   color,
+  disabled = false,
 }: {
   icon: IconName;
   label: string;
   onPress(): void;
   color?: string;
+  disabled?: boolean;
 }) {
   const { C, S, isDark } = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -208,8 +210,10 @@ export function IconButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={10}
+      disabled={disabled}
+      accessibilityState={{ disabled }}
       onPress={onPress}
-      style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.7 }]}
+      style={({ pressed }) => [styles.iconButton, (pressed || disabled) && { opacity: 0.7 }]}
     >
       <Feather name={icon} size={20} color={color} />
     </Pressable>
@@ -261,7 +265,7 @@ export function Tabs<T extends string>({
   });
   if (wrap)
     return (
-      <View style={[styles.tabsWrap, styles.segmentedTrack, { alignItems: 'center' }]}>
+      <View style={[styles.tabsWrap, styles.segmentedTrack]}>
         {buttons}
       </View>
     );
@@ -269,8 +273,8 @@ export function Tabs<T extends string>({
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      style={{ flexGrow: 0, flexShrink: 0 }}
-      contentContainerStyle={[styles.tabs, styles.segmentedTrack]}
+      style={{ width: '100%', minWidth: 0, flexGrow: 0, flexShrink: 0 }}
+      contentContainerStyle={[styles.tabs, styles.segmentedTrack, { paddingRight: 16 }]}
     >
       {buttons}
     </ScrollView>
@@ -839,12 +843,14 @@ export function ModalHeader({
   detail,
   closeLabel,
   onClose,
+  action,
 }: {
   eyebrow?: string;
   title: string;
   detail?: string;
   closeLabel: string;
   onClose(): void;
+  action?: React.ReactNode;
 }) {
   const { C, S } = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -866,6 +872,7 @@ export function ModalHeader({
         <Text accessibilityRole="header" style={S.h2} numberOfLines={1}>{title}</Text>
         {detail ? <Text style={S.small} numberOfLines={1}>{detail}</Text> : null}
       </View>
+      {action}
     </View>
   );
 }
@@ -906,8 +913,8 @@ const makeStyles = (C: Palette) =>
     dot: { width: 6, height: 6, borderRadius: 3 },
     badgeText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6 },
     tabs: { gap: 8, paddingRight: 4 },
-    tabsWrap: { flexDirection: 'row', gap: 8 },
-    wrapTab: { flex: 1, flexBasis: 0, paddingHorizontal: 2, alignItems: 'center' },
+    tabsWrap: { width: '100%', flexDirection: 'row', alignItems: 'center' },
+    wrapTab: { flex: 1, flexBasis: 0, minWidth: 0, paddingHorizontal: 2, alignItems: 'center' },
     tab: {
       minHeight: 30,
       paddingVertical: 5,
@@ -930,7 +937,7 @@ const makeStyles = (C: Palette) =>
       elevation: 1,
     },
     tabText: { fontSize: 13, color: C.muted, fontWeight: '600' },
-    wrapTabText: { fontSize: 11 },
+    wrapTabText: { fontSize: 12, textAlign: 'center' },
     tabTextSelected: { color: C.ink },
     offer: { borderRadius: 18, overflow: 'hidden', backgroundColor: C.surface },
     offerInner: { padding: 12, gap: 8 },

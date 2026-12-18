@@ -98,9 +98,15 @@ const click = async (name) => {
   await page.getByRole('button', { name, exact: true }).click();
 };
 const tab = async (name) => {
+  const backToProfile = page.getByRole('button', { name: 'Back to profile', exact: true });
+  if (['Settings', 'Profile', 'Store', 'Battle Pass', 'Collection', 'Friends'].includes(name) &&
+      await backToProfile.count()) {
+    if (name === 'Settings') return;
+    await backToProfile.click();
+  }
   if (name === 'Settings') {
     await page.getByRole('tab', { name: 'Profile', exact: true }).click();
-    await page.getByTestId('open-settings').click();
+    await click('Settings');
     return;
   }
   await page.getByRole('tab', { name, exact: true }).click();
@@ -213,7 +219,7 @@ try {
     await revealHistory();
     assert.equal(await page.getByRole('button', { name: /replay saved for offline playback/ }).count(), 0);
     await click('Open Ascent match');
-    await tab('Scoreboard');
+    await tab('Board');
     const report = page.getByRole('dialog');
     const reportBounds = await report.boundingBox();
     assert.ok(reportBounds && reportBounds.y === 0 && reportBounds.height >= 843);
@@ -546,6 +552,12 @@ try {
             ).opacity,
           ) > 0.9,
       );
+      await compactHeader.getByRole('button', { name: 'Switch account, Nightshift', exact: true }).click();
+      await page.getByRole('heading', { name: 'Switch account', exact: true }).waitFor();
+      await click('Close account switcher');
+      await compactHeader.getByRole('button', { name: 'Search all collection items', exact: true }).click();
+      await page.getByRole('dialog').getByRole('tab', { name: 'All items', exact: true }).waitFor();
+      await click('Back from collection browser');
       for (const label of [
         'Change banner',
         'Change title',
@@ -806,7 +818,7 @@ try {
     'Store and Friends blend the switcher into their existing header at 320px and 375px',
     async () => {
       for (const [name, actionRole, actionLabel] of [
-        ['Store', 'tab', 'History'],
+        ['Store', 'button', 'Rotation history'],
         ['Friends', 'button', 'Open chats'],
       ]) {
         await tab(name);
@@ -814,7 +826,7 @@ try {
           await page.setViewportSize({ width, height: 844 });
           const header = page.getByTestId('tab-header').filter({ visible: true });
           const title = header.getByRole('heading', { name, exact: true });
-          const switcher = header.getByRole('button', { name: 'Switch account', exact: true });
+          const switcher = header.getByRole('button', { name: 'Switch account, Nightshift', exact: true });
           const action = header.getByRole(actionRole, { name: actionLabel, exact: true });
           const [titleBox, switcherBox, actionBox] = await Promise.all([
             title.boundingBox(),
@@ -822,6 +834,9 @@ try {
             action.boundingBox(),
           ]);
           assert.ok(titleBox && switcherBox && actionBox);
+          assert.ok(switcherBox.width >= 44 && switcherBox.height >= 44);
+          assert.ok(actionBox.width >= 44 && actionBox.height >= 44);
+          assert.equal(await header.getByText('Nightshift', { exact: true }).count(), 0);
           assert.ok(titleBox.x + titleBox.width <= switcherBox.x);
           assert.ok(switcherBox.x + switcherBox.width <= actionBox.x);
           assert.ok(actionBox.x + actionBox.width <= width);
@@ -853,9 +868,9 @@ try {
       await tab('Store');
       assert.equal(await page.getByRole('button', { name: 'Open chats', exact: true }).count(), 0);
       await page.setViewportSize({ width: 375, height: 844 });
-      await page.getByRole('button', { name: 'Switch account', exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Switch account, Nightshift', exact: true }).waitFor();
       await shot('profile-switcher-top');
-      await click('Switch account');
+      await click('Switch account, Nightshift');
       await page.getByText('1 saved', { exact: true }).waitFor();
       const choice = page.getByRole('button', { name: 'Switch to Nightshift #DEMO', exact: true });
       await choice.waitFor();
@@ -866,6 +881,14 @@ try {
       await page.setViewportSize({ width: 390, height: 844 });
     },
   );
+  await check('rotation history pushes a full screen and returns to Store', async () => {
+    await tab('Store');
+    await click('Rotation history');
+    await page.getByRole('dialog').getByRole('heading', { name: 'Rotation history', exact: true }).waitFor();
+    assert.equal(await page.getByTestId('floating-bottom-nav').count(), 0);
+    await click('Back from rotation history');
+    await page.getByRole('tab', { name: 'Store', exact: true }).waitFor();
+  });
   await check('named loadout presets can be saved edited applied and deleted in demo', async () => {
     await tab('Collection');
     await click('Saved loadouts');
@@ -977,10 +1000,11 @@ try {
     async () => {
       await tab('Settings');
       for (let i = 0; i < 6; i++) {
-        await click('Switch account');
+        assert.equal(await page.getByTestId('floating-bottom-nav').count(), 0);
+        await click('Switch account, Nightshift');
         await page.getByText('1 saved', { exact: true }).waitFor();
         await click('Close account switcher');
-        await page.getByRole('button', { name: 'Switch account', exact: true }).waitFor();
+        await page.getByRole('button', { name: 'Switch account, Nightshift', exact: true }).waitFor();
       }
       await shot('account-sheet-return');
     },
@@ -1067,12 +1091,15 @@ try {
       null,
       { timeout: 45000 },
     );
-    await click('Pause video');
+    assert.equal(await video.evaluate((v) => v.controls), true);
+    assert.equal(await page.getByRole('button', { name: /^(Pause video|Mute)$/ }).count(), 0);
+    await video.focus();
+    await page.keyboard.press('Space');
     await page.waitForFunction(() => document.querySelector('video')?.paused);
     const at = await video.evaluate((v) => v.currentTime);
     await page.waitForTimeout(500);
     assert.ok(Math.abs((await video.evaluate((v) => v.currentTime)) - at) < 0.25);
-    await click('Play video');
+    await page.keyboard.press('Space');
     await page.waitForFunction(
       (t) => {
         const v = document.querySelector('video');
@@ -1094,7 +1121,8 @@ try {
     await page.reload();
     await click('Try the demo');
     await click('View Reaver Vandal');
-    await page.getByRole('button', { name: 'Play video', exact: true }).waitFor();
+    const video = page.locator('video').first();
+    await video.scrollIntoViewIfNeeded();
     await page.waitForFunction(
       () => {
         const v = document.querySelector('video');
@@ -1110,7 +1138,8 @@ try {
         .evaluate((v) => v.paused),
       true,
     );
-    await click('Play video');
+    await video.focus();
+    await page.keyboard.press('Space');
     await page.waitForFunction(
       () => {
         const v = document.querySelector('video');

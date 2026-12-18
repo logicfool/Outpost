@@ -10,11 +10,15 @@ export const PlayerAvatar = memo(function PlayerAvatar({
   card,
   catalog,
   size = 48,
+  circular = false,
+  presenceRing,
   status,
 }: {
   card?: CatalogItem;
   catalog?: Catalog;
   size?: number;
+  circular?: boolean;
+  presenceRing?: string;
   status?: 'online' | 'away' | 'offline' | 'unknown';
 }) {
   const revision = useArtworkRevision(catalog);
@@ -34,7 +38,7 @@ export const PlayerAvatar = memo(function PlayerAvatar({
         style={{
           width: size,
           height: size,
-          borderRadius: size * 0.24,
+          borderRadius: circular ? size / 2 : size * 0.24,
           overflow: 'hidden',
           alignItems: 'center',
           justifyContent: 'center',
@@ -65,11 +69,11 @@ export const PlayerAvatar = memo(function PlayerAvatar({
             position: 'absolute',
             left: -2,
             bottom: -2,
-            width: 13,
-            height: 13,
-            borderRadius: 7,
+            width: 12,
+            height: 12,
+            borderRadius: 6,
             borderWidth: 2,
-            borderColor: C.surface,
+            borderColor: presenceRing ?? C.surface,
             backgroundColor: dot,
             opacity: status === 'unknown' ? 0.45 : 1,
           }}

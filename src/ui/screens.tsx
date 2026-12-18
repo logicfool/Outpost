@@ -33,6 +33,7 @@ import { DiagnosticsPanel } from './DiagnosticsPanel';
 import type { Navigate } from './explorerTypes';
 import { playerLabel } from '../core/playerNames';
 import { PlayerCover } from './profileViews';
+import { PlayerAvatar } from './PlayerAvatar';
 import { RankComparisonCard } from './RankCard';
 import { groupRankedRewind, rewindEntryLabel } from '../core/rankedRewind';
 import { performanceSummary, performanceTrend, matchAccolades, type MatchAccolades } from '../core/performance';
@@ -108,7 +109,7 @@ type Props = {
   onItem(item: CatalogItem): void;
   onLink(expectedId?: string): void;
   onNavigate: Navigate;
-  onOpenSettings?(): void;
+  onOpenAccounts?(): void;
   onBackToProfile?(): void;
 };
 export const SHOW_SETTINGS_ACCOUNTS = false;
@@ -212,8 +213,10 @@ function Wallet({ model }: { model: AppModel }) {
     <Resource section={model.snapshot?.wallet} title="Balances" loading={model.busy}>
       {(balances) => (
         <View style={styles.wallet} testID="compact-wallet">
-          {walletOverview(balances).map((m) => (
-            <View key={m.currencyId} style={styles.currency}>
+          {walletOverview(balances).map((m, index) => (
+            <React.Fragment key={m.currencyId}>
+              {index > 0 && <View style={styles.currencyDivider} />}
+            <View style={styles.currency}>
               <CurrencyIcon symbol={m.symbol} size={16} />
               <View style={{ flexShrink: 1, minWidth: 0, gap: 1 }}>
                 <Text style={[S.small, { fontSize: 10, lineHeight: 14 }]}>{m.symbol}</Text>
@@ -227,6 +230,7 @@ function Wallet({ model }: { model: AppModel }) {
                 </Text>
               </View>
             </View>
+            </React.Fragment>
           ))}
         </View>
       )}
@@ -279,8 +283,7 @@ type StoreRow =
   | { id: string; kind: 'offers'; offers: StoreOffer[]; wide?: boolean }
   | { id: string; kind: 'bundle'; bundle: Store['bundles'][number] }
   | { id: string; kind: 'archive'; entries: [string, { name: string; image?: string }][] }
-  | { id: string; kind: 'heading'; title: string; detail?: string }
-  | { id: string; kind: 'history'; entry: AppModel['history'][number] };
+  | { id: string; kind: 'heading'; title: string; detail?: string };
 const StoreGap = () => <View style={{ height: 12 }} />;
 const storeKey = (row: StoreRow) => row.id;
 const DailyOffer = memo(function DailyOffer({
@@ -355,7 +358,7 @@ export function StoreScreen({ model, onItem, onNavigate }: Props) {
       setBundleLimit(12);
     }
   }, [bundleQuery]);
-  const [tab, setTab] = useState<'daily' | 'night' | 'bundles' | 'accessories' | 'history'>(
+  const [tab, setTab] = useState<'daily' | 'night' | 'bundles' | 'accessories'>(
     'daily',
   );
   const store = model.snapshot?.store.status === 'ready' ? model.snapshot.store.data : undefined;
@@ -379,8 +382,6 @@ export function StoreScreen({ model, onItem, onNavigate }: Props) {
             .map((o) => ({ ...o, item: hydrateItem(model.catalog, o.item) })),
         });
     };
-    if (tab === 'history')
-      return model.history.map((entry) => ({ id: entry.id, kind: 'history' as const, entry }));
     if (!store && tab !== 'bundles') return result;
     if (tab === 'daily') addOffers('daily', store?.daily ?? [], true);
     if (tab === 'accessories') addOffers('accessory', store?.accessories ?? []);
@@ -402,7 +403,7 @@ export function StoreScreen({ model, onItem, onNavigate }: Props) {
         result.push({ id: 'archive' + i, kind: 'archive', entries: archive.slice(i, i + 2) });
     }
     return result;
-  }, [tab, store, model.catalog, model.history, bundleLimit, archive, bundleQuery]);
+  }, [tab, store, model.catalog, bundleLimit, archive, bundleQuery]);
   const grid = useCallback(
     (offers: StoreOffer[]) => (
       <OfferGrid offers={offers} wishlist={model.wishlist} onWish={onWish} onOpen={onItem} />
@@ -423,15 +424,6 @@ export function StoreScreen({ model, onItem, onNavigate }: Props) {
           grid(row.offers)
         );
       if (row.kind === 'heading') return <SectionHeader title={row.title} detail={row.detail} />;
-      if (row.kind === 'history')
-        return (
-          <View style={{ gap: 10 }}>
-            <SectionHeader title={date(row.entry.observedAt)} />
-            {grid(
-              row.entry.offers.map((o) => ({ ...o, item: hydrateItem(model.catalog, o.item) })),
-            )}
-          </View>
-        );
       if (row.kind === 'archive')
         return (
           <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -543,25 +535,7 @@ export function StoreScreen({ model, onItem, onNavigate }: Props) {
       }
       ListHeaderComponent={
         <View style={{ gap: 16, paddingBottom: 16 }}>
-          <TabHeader title="Store" action={
-            <Pressable
-              accessibilityRole="tab"
-              accessibilityLabel="History"
-              accessibilityState={{ selected: tab === 'history' }}
-              onPress={() => setTab('history')}
-              hitSlop={8}
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 22,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: tab === 'history' ? `${C.accent}2E` : C.surface,
-              }}
-            >
-              <Feather name="clock" size={18} color={tab === 'history' ? C.accent : C.muted} />
-            </Pressable>
-          } />
+          <TabHeader title="Store" />
           <Wallet model={model} />
           <Tabs
             value={tab}
@@ -574,14 +548,6 @@ export function StoreScreen({ model, onItem, onNavigate }: Props) {
               { id: 'accessories', label: 'Accessories' },
             ]}
           />
-          {tab === 'history' && (
-            <Button
-              title="Saved Night Markets & bundles"
-              secondary
-              icon="archive"
-              onPress={() => onNavigate({ type: 'market-history' })}
-            />
-          )}
           {tab === 'bundles' && (
             <View style={S.between}>
               <Text style={S.small}>Browse collections</Text>
@@ -609,18 +575,24 @@ export function StoreScreen({ model, onItem, onNavigate }: Props) {
               style={S.input}
             />
           )}
-          {expiry !== undefined && (
-            <View style={[S.row, { justifyContent: 'flex-end', paddingHorizontal: 4, paddingVertical: 2, gap: 6 }]}>
-              <Feather name="clock" color={C.subtle} size={14} />
-              <Timer small expiresAt={expiry} offset={store?.clockOffsetMs} />
-            </View>
+          {tab !== 'bundles' && (
+            <SectionHeader
+              small
+              title={tab === 'daily' ? 'Daily offers' : tab === 'night' ? 'Night Market' : 'Accessories'}
+              action={expiry === undefined ? undefined : (
+                <View style={[S.row, { gap: 6 }]}>
+                  <Feather name="clock" color={C.subtle} size={14} />
+                  <Timer small expiresAt={expiry} offset={store?.clockOffsetMs} />
+                </View>
+              )}
+            />
           )}
           {model.snapshot?.refreshIssue && (
             <Text accessibilityRole="alert" style={[S.small, { color: C.gold }]}>
               {model.snapshot.refreshIssue.message}
             </Text>
           )}
-          {!store && tab !== 'history' && (
+          {!store && (
             <Resource section={model.snapshot?.store} title="Store" loading={model.busy}>
               {() => null}
             </Resource>
@@ -628,14 +600,12 @@ export function StoreScreen({ model, onItem, onNavigate }: Props) {
         </View>
       }
       ListEmptyComponent={
-        store || tab === 'history' ? (
+        store ? (
           <Empty
             title={
               tab === 'night'
                 ? 'Night Market is closed'
-                : tab === 'history'
-                  ? 'No saved rotations yet'
-                  : 'No offers available'
+                : 'No offers available'
             }
             icon={tab === 'night' ? 'moon' : 'shopping-bag'}
           />
@@ -716,7 +686,7 @@ function BattlePassRewards({
   if (model.snapshot?.progression.status !== 'ready') return null;
   const active = model.snapshot.progression.data.contracts.find((c) => c.currentBattlepass);
   const def = active ? model.catalog.contracts[active.id] : undefined;
-  if (!def?.levels?.length) return null;
+  if (!active || !def?.levels?.length) return null;
   const rewards = def.levels
     .map((level, index) => ({
       index,
@@ -747,14 +717,20 @@ function BattlePassRewards({
         {rewards.map((reward) => (
           <Pressable
             key={`${active?.id}:${reward.index}`}
+            accessibilityRole="button"
+            accessibilityLabel={`Tier ${reward.index + 1}, ${reward.item?.name}, ${reward.index < active.level ? 'unlocked' : reward.index === active.level ? 'current' : 'locked'}`}
             style={[
               styles.rewardCard,
-              active && reward.index === active.level && { borderColor: `${C.accent}99`, borderWidth: 1.5 },
+              reward.index === active.level && { borderColor: C.accent, borderWidth: 1.5 },
+              reward.index > active.level && { opacity: 0.55 },
             ]}
             onPress={() => reward.item && onItem(reward.item)}
           >
-            <Text style={[S.small, { fontWeight: '700' }]}>TIER {reward.index + 1}</Text>
-            {reward.item && <ItemArt item={reward.item} size={64} />}
+            <View style={S.between}>
+              <Text style={[S.small, { fontWeight: '700' }]}>TIER {reward.index + 1}</Text>
+              {reward.index < active.level && <Feather name="check" size={14} color={C.accent} />}
+            </View>
+            {reward.item && <ItemArt item={reward.item} size={56} style={{ width: 56, alignSelf: 'center' }} />}
             <Text style={[S.h3, { fontSize: 13 }]} numberOfLines={2}>
               {reward.item?.name}
               {reward.amount && reward.amount > 1 ? ` ×${reward.amount}` : ''}
@@ -890,7 +866,7 @@ function AgentContractCard({
       <View style={S.between}>
         <Text style={[S.small, { fontSize: 10, letterSpacing: 0.8 }]}>AGENT CONTRACT</Text>
         {owned ? (
-          <Badge text="UNLOCKED" color={C.mint} />
+          <Badge text="UNLOCKED" color={C.subtle} />
         ) : (
           <Badge text="IN PROGRESS" color={C.accent} />
         )}
@@ -1090,9 +1066,10 @@ function RankOverview({ model, onOpen }: { model: AppModel; onOpen(): void }) {
               fallbackIcon: 'award',
             }}
             right={{
-              label: rank.peak?.seasonName ? `Peak · ${rank.peak.seasonName}` : 'Peak',
+              label: 'Peak',
               name: rank.peak?.name ?? 'Unranked',
               image: rank.peak?.image,
+              detail: rank.peak?.seasonName ? `Peak · ${rank.peak.seasonName}` : undefined,
               fallbackIcon: 'trending-up',
             }}
             footer={
@@ -1189,6 +1166,7 @@ export function CareerModal({
           <>
             {career.length > 1 && (
               <Tabs
+                wrap
                 value={current.queue}
                 onChange={setQueue}
                 items={career.map((entry) => ({ id: entry.queue, label: queueName(entry.queue) }))}
@@ -1492,7 +1470,7 @@ function MatchMedal({
 }) {
   const { C, isDark } = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const ink = featured ? (isDark ? '#201500' : '#FFFFFF') : C.ink;
+  const ink = featured ? (isDark ? '#201500' : '#FFFFFF') : C.subtle;
   return (
     <View style={[styles.matchMedal, featured && { backgroundColor: C.gold }]}>
       <Feather name={icon} color={ink} size={11} />
@@ -1564,7 +1542,7 @@ function PlayerRow({
         accessibilityState={{ expanded }}
         style={({ pressed }) => [styles.playerSummary, pressed && { opacity: 0.8 }]}
       >
-        <View style={[styles.playerStripe, { backgroundColor: ally ? C.mint : C.danger }]} />
+        <View style={[styles.playerStripe, { backgroundColor: ally ? C.accent : C.border }]} />
         <AgentFrame image={player.agentImage} size={30} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.playerName} numberOfLines={1}>{label}</Text>
@@ -1573,7 +1551,7 @@ function PlayerRow({
           </Text>
           {accolades?.mvp && <MatchMedal label="MVP" icon="award" featured />}
         </View>
-        {statCol(player.acs === null ? '–' : String(player.acs), 'ACS')}
+        {statCol(player.acs === null ? '–' : String(player.acs), 'SCORE')}
         {statCol(`${player.kills ?? '–'}/${player.deaths ?? '–'}/${player.assists ?? '–'}`, 'K/D/A', true)}
         {statCol(player.headshotPct === null ? '–' : `${Math.round(player.headshotPct)}%`, 'HS')}
         <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={C.muted} />
@@ -1761,12 +1739,12 @@ export function MatchReport({
               onChange={setTab}
               items={[
                 ...(teamGame ? [{ id: 'teams' as const, label: 'Teams' }] : []),
-                { id: 'scoreboard', label: 'Scoreboard' },
+                { id: 'scoreboard', label: 'Board' },
                 ...(teamGame && detail.rounds.length
                   ? [{ id: 'rounds' as const, label: 'Rounds' }]
                   : []),
                 ...(teamGame && own && other && own.roundsWon !== null && other.roundsWon !== null
-                  ? [{ id: 'progress' as const, label: 'Progress' }]
+                  ? [{ id: 'progress' as const, label: 'XP' }]
                   : []),
                 { id: 'duels', label: 'Duels' },
               ]}
@@ -1958,7 +1936,7 @@ export const HistoryRow = memo(function HistoryRow({
 type ProfileRow = MatchSummary;
 const profileRowKey = (row: ProfileRow) => row.id;
 const HistoryGap = () => <View style={{ height: 12 }} />;
-export function MatchesScreen({ model, onNavigate, onOpenSettings }: Props) {
+export function MatchesScreen({ model, onNavigate }: Props) {
   const polling = useLivePolling(model);
   const { C, S } = useTheme(),
     navInset = useNavInset();
@@ -2079,17 +2057,7 @@ export function MatchesScreen({ model, onNavigate, onOpenSettings }: Props) {
       }
       ListHeaderComponent={
         <View style={{ gap: 16, paddingBottom: 16 }}>
-          <TabHeader title="Profile" action={onOpenSettings ? (
-            <Pressable
-              testID="open-settings"
-              accessibilityRole="button"
-              accessibilityLabel="Settings"
-              onPress={onOpenSettings}
-              style={({ pressed }) => [styles.tabHeaderButton, { opacity: pressed ? 0.6 : 1 }]}
-            >
-              <Feather name="settings" size={20} color={C.accent} />
-            </Pressable>
-          ) : null} />
+          <TabHeader title="Profile" />
           <ProfileBanner model={model} onNavigate={onNavigate} />
           <RankOverview
             model={model}
@@ -2163,7 +2131,7 @@ export function MatchesScreen({ model, onNavigate, onOpenSettings }: Props) {
     </View>
   );
 }
-export function AccountScreen({ model, onLink, onBackToProfile }: Props) {
+export function AccountScreen({ model, onLink, onBackToProfile, onOpenAccounts }: Props) {
   const { C, S, isDark } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const navInset = useNavInset();
@@ -2195,10 +2163,13 @@ export function AccountScreen({ model, onLink, onBackToProfile }: Props) {
     renewable = active.canReauth;
   const theme = model.settings.theme ?? 'navy';
   const accent = model.settings.accent ?? 'red';
+  const card = model.snapshot?.loadout.status === 'ready'
+    ? model.snapshot.loadout.data.card
+    : model.observedIdentity?.player.card;
   const accentRow = (
-    <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 10 }}>
+    <View style={{ gap: 2 }}>
       <Text style={S.h3}>Accent</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', height: 52, alignItems: 'center', marginHorizontal: -6 }}>
         {ACCENT_ORDER.map((choice) => {
           const colors = ACCENT_COLORS[choice];
           const hex = isDark ? colors.dark : colors.light;
@@ -2210,20 +2181,21 @@ export function AccountScreen({ model, onLink, onBackToProfile }: Props) {
               accessibilityLabel={`Accent ${choice}${selected ? ' selected' : ''}`}
               accessibilityState={{ selected }}
               onPress={() => void model.setAccent(choice)}
-              hitSlop={8}
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: 16,
+              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <View style={{
+                width: 28,
+                height: 28,
+                borderRadius: 14,
                 backgroundColor: hex,
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderWidth: selected ? 3 : 0,
-                borderColor: selected ? C.ink : 'transparent',
+                borderWidth: selected ? 2 : 0,
+                borderColor: C.ink,
                 opacity: selected ? 1 : 0.75,
-              }}
-            >
-              {selected ? <Feather name="check" size={16} color="#FFFFFF" /> : null}
+              }}>
+                {selected ? <Feather name="check" size={14} color="#FFFFFF" /> : null}
+              </View>
             </Pressable>
           );
         })}
@@ -2244,13 +2216,19 @@ export function AccountScreen({ model, onLink, onBackToProfile }: Props) {
           </Pressable>
         ) : null} />
         <View style={S.card}>
-          <View style={S.between}>
-            <View style={{ flex: 1, gap: 2 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Switch account, ${active.gameName}`}
+            onPress={onOpenAccounts}
+            style={[S.row, { gap: 10, minHeight: 44 }]}
+          >
+            <PlayerAvatar card={card} catalog={model.catalog} size={44} circular />
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <Text style={S.h2}>
                 {active.gameName}
                 <Text style={{ color: C.subtle }}> #{active.tagLine}</Text>
               </Text>
-              <Text style={S.small}>{active.region.toUpperCase()}</Text>
+              <Text style={S.small}>Region · {active.region.toUpperCase()}</Text>
             </View>
             <Badge
               text={
@@ -2264,7 +2242,8 @@ export function AccountScreen({ model, onLink, onBackToProfile }: Props) {
               }
               color={active.demo ? C.gold : live ? C.mint : C.subtle}
             />
-          </View>
+            <Feather name="chevron-right" size={18} color={C.subtle} />
+          </Pressable>
           {!active.demo && (
             <>
               <View style={S.divider} />
@@ -2345,7 +2324,7 @@ export function AccountScreen({ model, onLink, onBackToProfile }: Props) {
           </>
         )}
 
-        <SectionHeader title="Appearance" />
+        <SectionHeader small title="Appearance" />
         <View style={S.card}>
           <Tabs
             wrap
@@ -2637,9 +2616,9 @@ export function ItemModal({
           </LinearGradient>
           <View style={S.between}>
             <View style={{ flex: 1, gap: 6 }}>
-              <Text style={S.title} numberOfLines={2}>
-                {shown?.name ?? item.name}
-              </Text>
+              {selectedPreview && selectedPreview.name !== item.name && (
+                <Text style={S.h2} numberOfLines={2}>{selectedPreview.name}</Text>
+              )}
               {item.rarity ? (
                 <View style={[S.row, { gap: 6 }]}>
                   <RarityIcon rarity={item.rarity} size={16} />
@@ -2665,6 +2644,7 @@ export function ItemModal({
               sound={model.settings.videoSound !== false}
               onSoundChange={model.setVideoSound}
               refresh={model.refreshMedia}
+              inlineControls={false}
             />
           ) : weaponItem ? (
             <Text style={S.small}>No preview for this selection.</Text>
@@ -2775,6 +2755,7 @@ const makeStyles = (C: Palette) =>
       paddingHorizontal: 8,
       paddingVertical: 5,
     },
+    currencyDivider: { width: 0.5, height: 20, backgroundColor: C.border, alignSelf: 'center' },
     currency: {
       flex: 1,
       flexDirection: 'row',

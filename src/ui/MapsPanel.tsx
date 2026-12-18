@@ -37,23 +37,13 @@ function MapCard({ map }: { map: MapMetadata }) {
         onPress={() => setOpen((value) => !value)}
         style={S.row}
       >
-        <View
-          style={{
-            width: 82,
-            height: 52,
-            borderRadius: 12,
-            overflow: 'hidden',
-            backgroundColor: C.background,
-          }}
-        >
-          {map.image || map.listImage ? (
-            <Image
-              source={{ uri: map.image ?? map.listImage }}
-              style={{ width: 82, height: 52 }}
-              contentFit="cover"
-            />
-          ) : null}
-        </View>
+        {map.image || map.listImage ? (
+          <Image
+            source={{ uri: map.image ?? map.listImage }}
+            style={{ width: 82, height: 52, borderRadius: 12 }}
+            contentFit="cover"
+          />
+        ) : null}
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={S.h2}>{map.name}</Text>
           <Text style={S.small}>

@@ -89,13 +89,16 @@ function WeaponCard({
           </Text>
         </Pressable>
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
-        <Spec value={numberText(weapon.fireRate)} label="ROUNDS/SEC" />
-        <Spec value={numberText(weapon.magazineSize)} label="MAGAZINE" />
-        <Spec value={numberText(weapon.reloadTimeSeconds)} label="RELOAD SEC" />
-        <Spec value={numberText(weapon.equipTimeSeconds)} label="EQUIP SEC" />
-        <Spec value={weapon.wallPenetration ?? '-'} label="WALL PEN" />
-      </View>
+      {(weapon.fireRate != null || weapon.magazineSize != null || weapon.reloadTimeSeconds != null ||
+        weapon.equipTimeSeconds != null || weapon.wallPenetration) && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
+          {weapon.fireRate != null && <Spec value={numberText(weapon.fireRate)} label="ROUNDS/SEC" />}
+          {weapon.magazineSize != null && <Spec value={numberText(weapon.magazineSize)} label="MAGAZINE" />}
+          {weapon.reloadTimeSeconds != null && <Spec value={numberText(weapon.reloadTimeSeconds)} label="RELOAD SEC" />}
+          {weapon.equipTimeSeconds != null && <Spec value={numberText(weapon.equipTimeSeconds)} label="EQUIP SEC" />}
+          {weapon.wallPenetration && <Spec value={weapon.wallPenetration} label="WALL PEN" />}
+        </View>
+      )}
       {!!weapon.damageRanges?.length && (
         <View style={{ gap: 7 }}>
           <View style={S.between}>
@@ -337,10 +340,6 @@ export function WeaponsPanel({ model, onBack }: { model: AppModel; onBack(): voi
                 onClear={() => setCompareIds([])}
               />
             )}
-            <Text style={S.small}>
-              Costs, handling, wall penetration, and damage drop-off from public VALORANT weapon
-              metadata. Choose Compare on two weapons for a side-by-side stat check.
-            </Text>
           </View>
         }
       />

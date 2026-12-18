@@ -127,7 +127,6 @@ export function PerformanceCard({
         <Stat
           label="WIN RATE"
           value={`${Math.round(performance.winRate)}%`}
-          color={performance.winRate >= 50 ? C.mint : C.danger}
         />
         <Stat label="K/D" value={ratio(performance.kd)} />
         <Stat label="KDA" value={ratio(performance.kda)} />
@@ -164,12 +163,10 @@ export function PerformanceCard({
                       paddingHorizontal: 9,
                       paddingVertical: 7,
                       borderRadius: 999,
-                      backgroundColor: `${C.gold}18`,
-                      borderWidth: 1,
-                      borderColor: `${C.gold}38`,
+                      backgroundColor: C.raised,
                     }}
                   >
-                    <Feather name={icon} size={12} color={C.gold} />
+                    <Feather name={icon} size={12} color={C.subtle} />
                     <Text style={[digits, { color: C.ink, fontSize: 11, fontWeight: '700' }]}>
                       {count} {label}
                       {count === 1 ? '' : 's'}

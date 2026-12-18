@@ -112,6 +112,7 @@ export function ChatsPanel({
         ListHeaderComponent={
           <View style={{ gap: 12, paddingBottom: 10 }}>
             <Tabs
+              wrap
               value={filter}
               onChange={select}
               items={[
@@ -223,21 +224,26 @@ export function ChatsPanel({
           model.historyLoading || busy ? (
             <Skeleton kind="row" count={4} label="Loading conversations" />
           ) : (
-            <Empty
-              title={
-                query
-                  ? 'No matching chats'
-                  : filter === 'recent'
-                    ? 'No conversations yet'
-                    : 'No friends in this view'
-              }
-              detail={
-                filter === 'recent'
-                  ? 'Choose All friends to start a chat.'
-                  : 'Try a different filter.'
-              }
-              icon="message-circle"
-            />
+            <View style={{ gap: 8 }}>
+              <Empty
+                title={
+                  query
+                    ? 'No matching chats'
+                    : filter === 'recent'
+                      ? 'No conversations yet'
+                      : 'No friends in this view'
+                }
+                detail={
+                  filter === 'recent'
+                    ? 'Find a friend to start a conversation.'
+                    : 'Try a different filter.'
+                }
+                icon="message-circle"
+              />
+              {filter === 'recent' && !query && (
+                <Button title="Start a chat" onPress={() => select('all')} icon="message-circle" />
+              )}
+            </View>
           )
         }
       />

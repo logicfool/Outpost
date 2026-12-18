@@ -147,9 +147,6 @@ export function AgentsPanel({ model, onBack }: { model: AppModel; onBack(): void
                 ...roles.map((name) => ({ id: name, label: name })),
               ]}
             />
-            <Text style={S.small}>
-              Roles, abilities, and ability hotkeys from public VALORANT agent metadata.
-            </Text>
           </View>
         }
       />

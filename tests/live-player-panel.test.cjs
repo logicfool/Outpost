@@ -106,7 +106,7 @@ for (const platform of ['android', 'ios'])
         'Silver 1',
       );
       assert.ok(
-        tree.root
+        !tree.root
           .findAllByType('Pressable')
           .some((p) => p.props.accessibilityLabel === 'View full player profile'),
       );

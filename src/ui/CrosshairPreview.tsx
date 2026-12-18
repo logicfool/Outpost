@@ -30,6 +30,7 @@ export const CrosshairPreview = memo(function CrosshairPreview({
     <View style={{ gap: 10 }}>
       {!compact && (
         <Tabs
+          wrap
           value={mode}
           onChange={onMode ?? setMode}
           items={[

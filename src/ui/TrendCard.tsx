@@ -20,11 +20,11 @@ export function TrendCard({ trend }: { trend: PerformanceTrend }) {
       <View style={S.between}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={S.h2}>Recent form</Text>
-          <Text style={S.small} numberOfLines={1}>
-            Performance score trend across the latest {trend.points.length} matches
+          <Text style={S.small}>
+            Score trend · last {trend.points.length} matches
           </Text>
         </View>
-        <Text style={[S.h2, { color: delta !== null && delta < 0 ? C.danger : C.mint }]}>
+        <Text style={S.h2}>
           {delta === null ? `${trend.averageAcs ?? '-'} score` : `${delta >= 0 ? '+' : ''}${delta}`}
         </Text>
       </View>

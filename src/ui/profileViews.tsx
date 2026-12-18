@@ -10,6 +10,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import type { Catalog } from '../core/types';
 import type { PlayerRef } from '../core/playerTypes';
 import { ProgressBar } from './components';
+import { NavSurface } from './NavSurface';
 import { useTheme } from './theme';
 
 export function PlayerCover({
@@ -70,9 +71,8 @@ export function PlayerCover({
           </View>
         )}
         <LinearGradient
-          colors={[`${C.surface}00`, `${C.surface}59`, `${C.surface}F2`]}
-          locations={[0, 0.45, 1]}
-          style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}
+          colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.85)']}
+          style={{ position: 'absolute', left: 0, right: 0, top: '42%', bottom: 0 }}
         />
         {onEdit && (
           <Pressable
@@ -81,18 +81,22 @@ export function PlayerCover({
             onPress={onEdit}
             style={({ pressed }) => ({
               position: 'absolute',
-              top: 10,
-              right: 10,
-              width: 40,
-              height: 40,
-              borderRadius: 20,
+              top: 2,
+              right: 2,
+              width: 44,
+              height: 44,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: `${C.surface}E8`,
               opacity: pressed ? 0.78 : 1,
             })}
           >
-            <Feather name="edit-2" size={17} color={C.ink} />
+            <NavSurface
+              pointerEvents="none"
+              glassRadius={14}
+              style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface }}
+            >
+              <Feather name="edit-2" size={13} color={C.ink} />
+            </NavSurface>
           </Pressable>
         )}
         <View style={{ position: 'absolute', left: 16, right: 16, bottom: 10, gap: 1 }}>
@@ -101,6 +105,7 @@ export function PlayerCover({
               S.h2,
               {
                 fontSize: 20,
+                color: '#FFFFFF',
                 textShadowColor: 'rgba(0,0,0,0.55)',
                 textShadowOffset: { width: 0, height: 1 },
                 textShadowRadius: 4,
@@ -110,14 +115,14 @@ export function PlayerCover({
           >
             {name}
             {!player.hidden && !you && player.tag ? (
-              <Text style={{ color: C.muted, fontSize: 15, fontWeight: '500' }}>
+              <Text style={{ color: 'rgba(235,235,245,0.75)', fontSize: 15, fontWeight: '500' }}>
                 {' '}
                 #{player.tag}
               </Text>
             ) : null}
           </Text>
           {title && !title.name.startsWith('Unresolved') && (
-            <Text style={[S.small, { color: C.gold, fontWeight: '600' }]} numberOfLines={1}>
+            <Text style={[S.small, { color: 'rgba(235,235,245,0.75)', fontWeight: '600' }]} numberOfLines={1}>
               {title.name}
             </Text>
           )}
