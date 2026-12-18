@@ -46,6 +46,9 @@ test('round replay advances through events and pauses without losing position', 
   const toggle = () => tree.root.findByProps({ testID: 'round-playback-toggle' });
   assert.equal(timeline().props.accessibilityValue.now, 1);
   assert.equal(toggle().props.accessibilityLabel, 'Play round replay');
+  assert.equal(toggle().props.style.minWidth, 44);
+  assert.equal(toggle().props.style.minHeight, 44);
+  assert.equal(toggle().props.style.borderRadius, 10);
 
   await act(async () => toggle().props.onPress());
   assert.equal(toggle().props.accessibilityLabel, 'Pause round replay');

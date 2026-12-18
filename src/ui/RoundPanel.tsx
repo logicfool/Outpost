@@ -490,15 +490,15 @@ export function RoundPanel({
                     }
                     onPress={togglePlayback}
                     style={{
-                      width: 38,
-                      height: 38,
-                      borderRadius: 19,
+                      minWidth: 44,
+                      minHeight: 44,
+                      borderRadius: 10,
                       alignItems: 'center',
                       justifyContent: 'center',
-                      backgroundColor: C.accent,
+                      backgroundColor: C.raised,
                     }}
                   >
-                    <Feather name={playing ? 'pause' : 'play'} size={17} color={C.background} />
+                    <Feather name={playing ? 'pause' : 'play'} size={17} color={C.ink} />
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
