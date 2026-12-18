@@ -307,8 +307,7 @@ const DailyOffer = memo(function DailyOffer({
   onWish(id: string): void;
   onItem(item: CatalogItem): void;
 }) {
-  const { C, S } = useTheme(),
-    tint = rarityColor(offer.item.rarity);
+  const { C, S } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -324,10 +323,7 @@ const DailyOffer = memo(function DailyOffer({
         borderColor: 'transparent',
       })}
     >
-      <LinearGradient
-        colors={[`${tint}0D`, `${tint}03`]}
-        style={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 14 }}
-      >
+      <View style={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 14 }}>
         <View style={{ position: 'absolute', top: 12, right: 14, zIndex: 1 }}>
           <WishButton
             wished={wished}
@@ -345,7 +341,7 @@ const DailyOffer = memo(function DailyOffer({
           </View>
           <MoneyText prices={offer.prices} />
         </View>
-      </LinearGradient>
+      </View>
     </Pressable>
   );
 });
