@@ -87,6 +87,7 @@ import {
   SectionHeader,
   Tabs,
   sheetPresentation,
+  ModalDepthContext,
 } from './components';
 import { CareerModal, HistoryRow, MatchCard, MatchReport } from './screens';
 import { playerLabel } from '../core/playerNames';
@@ -685,7 +686,9 @@ export function ExplorerModal({
             accessibilityElementsHidden={!top}
             {...(Platform.OS === 'web' ? ({ 'aria-hidden': !top } as object) : {})}
           >
-            <SlideInLayer animate={index > 0 && Platform.OS !== 'web'}>{renderRoute(stacked)}</SlideInLayer>
+            <SlideInLayer animate={index > 0 && Platform.OS !== 'web'}>
+              <ModalDepthContext.Provider value={index}>{renderRoute(stacked)}</ModalDepthContext.Provider>
+            </SlideInLayer>
           </View>
         );
       })}

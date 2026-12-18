@@ -66,7 +66,7 @@ const SCREEN_TITLES: Record<ScreenName, string> = {
   collection: 'Collection',
   friends: 'Friends',
   matches: 'Profile',
-  account: 'Account',
+  account: 'Settings',
 };
 class Boundary extends React.Component<
   { children: React.ReactNode; model?: AppModel },
@@ -354,8 +354,9 @@ function AppContent({ model }: { model: AppModel }) {
               )}
               <NavInsetContext.Provider value={76 + insets.bottom}>
                 {nativeTabs ? (
+                  <>
                   <NativeTabs
-                    active={tab}
+                    active={tab === 'account' ? 'matches' : tab}
                     interactive={!explorer && !item && !accountRoute}
                     onChange={setTab}
                     render={(scene, visible) => (
@@ -372,6 +373,43 @@ function AppContent({ model }: { model: AppModel }) {
                       />
                     )}
                   />
+                  {tab === 'account' ? (
+                    <View
+                      style={[StyleSheet.absoluteFill, { backgroundColor: C.background }]}
+                      testID="settings-overlay"
+                    >
+                      <ScreenSlot
+                        visible
+                        tab="account"
+                        model={model}
+                        onItem={onItem}
+                        onLink={onLink}
+                        onNavigate={onNavigate}
+                        onOpenAccounts={openAccounts}
+                      />
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Back to profile"
+                        onPress={() => setTab('matches')}
+                        hitSlop={12}
+                        style={({ pressed }) => ({
+                          position: 'absolute',
+                          top: 8,
+                          left: 12,
+                          zIndex: 40,
+                          width: 44,
+                          height: 44,
+                          borderRadius: 22,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          opacity: pressed ? 0.6 : 1,
+                        })}
+                      >
+                        <Feather name="chevron-left" size={26} color={C.accent} />
+                      </Pressable>
+                    </View>
+                  ) : null}
+                  </>
                 ) : (
                   <ScreenTransition scene={`${model.active.puuid}:${tab}`}>
                     <RetainedTabs

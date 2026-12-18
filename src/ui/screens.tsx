@@ -1250,7 +1250,7 @@ export function CareerModal({
                     <Text style={S.small}>Win rate</Text>
                   </View>
                   <View style={{ alignItems: 'center' }}>
-                    <Text style={styles.bigStat}>
+                    <Text style={[styles.bigStat, { color: C.ink }]}>
                       {latest.wins} / {latest.games}
                     </Text>
                     <Text style={S.small}>Wins / games</Text>
@@ -2295,8 +2295,9 @@ export function AccountScreen({ model, onLink, onOpenAccounts }: Props) {
               key={choice}
               accessibilityRole="button"
               accessibilityLabel={`Accent ${choice}${selected ? ' selected' : ''}`}
+              accessibilityState={{ selected }}
               onPress={() => void model.setAccent(choice)}
-              hitSlop={6}
+              hitSlop={8}
               style={{
                 width: 32,
                 height: 32,
@@ -2510,7 +2511,7 @@ export function AccountScreen({ model, onLink, onOpenAccounts }: Props) {
             {accentRow}
           </View>
         )}
-        <SectionHeader title="Video" />
+        <SectionHeader small title="Video" />
         <ListGroup>
           <Setting
             title="Autoplay previews"
@@ -2526,11 +2527,11 @@ export function AccountScreen({ model, onLink, onOpenAccounts }: Props) {
             last
           />
         </ListGroup>
-        <SectionHeader title="Chat history" />
+        <SectionHeader small title="Chat history" />
         <View style={S.card}>
           <ChatSettings model={model} />
         </View>
-        <SectionHeader title="Refresh schedule" />
+        <SectionHeader small title="Refresh schedule" />
         <View style={S.card}>
           <InfoRow label="Live matches" value="Every 5 seconds in game" />
           <View style={S.divider} />
@@ -2543,7 +2544,7 @@ export function AccountScreen({ model, onLink, onOpenAccounts }: Props) {
           </Text>
           <GameDataPanel key={active.puuid} model={model} />
         </View>
-        <SectionHeader title="Notifications" />
+        <SectionHeader small title="Notifications" />
         <ListGroup>
           <Setting
             title="Store reminders"
@@ -2588,7 +2589,7 @@ export function AccountScreen({ model, onLink, onOpenAccounts }: Props) {
             last
           />
         </ListGroup>
-        <SectionHeader title="Phone purchases" />
+        <SectionHeader small title="Phone purchases" />
         <View style={S.card}>
           <Setting
             title="Allow VP purchases"
@@ -2601,7 +2602,7 @@ export function AccountScreen({ model, onLink, onOpenAccounts }: Props) {
           />
           <PurchaseHistory model={model} />
         </View>
-        <SectionHeader title="Data" />
+        <SectionHeader small title="Data" />
         <BackupPanel model={model} />
         <DiagnosticsPanel model={model} />
         <Button
@@ -2619,7 +2620,7 @@ export function AccountScreen({ model, onLink, onOpenAccounts }: Props) {
             onPress={() => setConfirm('remove')}
           />
         )}
-        <SectionHeader title="About" />
+        <SectionHeader small title="About" />
         <View style={S.card}>
           <Text style={S.body}>Unofficial VALORANT companion. Not endorsed by Riot Games.</Text>
           <Text style={S.body}>

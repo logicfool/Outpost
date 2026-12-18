@@ -50,13 +50,6 @@ const routes: NativeRoute[] = [
     testID: 'tab-matches',
     lazy: true,
   },
-  {
-    key: 'account',
-    title: 'Settings',
-    focusedIcon: { sfSymbol: 'gearshape' },
-    testID: 'tab-account',
-    lazy: true,
-  },
 ];
 
 let NativeTabView: typeof import('react-native-bottom-tabs').default | undefined;

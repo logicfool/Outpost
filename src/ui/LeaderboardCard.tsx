@@ -119,10 +119,14 @@ export function LeaderboardCard({
           returnKeyType="search"
           autoCapitalize="none"
           autoCorrect={false}
-          style={[S.input, { flex: 1, minHeight: 42, paddingHorizontal: 12, paddingVertical: 8 }]}
+          style={[S.input, { flex: 1, minWidth: 0, minHeight: 42, paddingHorizontal: 12, paddingVertical: 8 }]}
         />
         <Button title="Search" onPress={search} />
-        <Button title="Me" icon="user" secondary onPress={findMe} />
+      </View>
+      <View style={{ flexDirection: 'row' }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Button title="Me" icon="user" secondary onPress={findMe} />
+        </View>
       </View>
       {state.status === 'error' ? (
         <View style={{ gap: 8 }}>

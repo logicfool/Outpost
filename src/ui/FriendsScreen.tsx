@@ -310,7 +310,7 @@ const makeStyles = (C: Palette) =>
     person: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12 },
     identity: { flex: 1, minWidth: 0, gap: 5 },
     rank: { width: 27, height: 32, flexShrink: 0 },
-    chat: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
+    chat: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     section: {
       color: C.subtle,
       fontWeight: '600',

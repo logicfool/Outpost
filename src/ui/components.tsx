@@ -280,15 +280,24 @@ export function SectionHeader({
   title,
   detail,
   action,
+  small,
 }: {
   title: string;
   detail?: string;
   action?: React.ReactNode;
+  small?: boolean;
 }) {
-  const { S } = useTheme();
+  const { C, S } = useTheme();
   return (
     <View style={S.between}>
-      <Text style={[S.h2, { flexShrink: 1 }]}>{title}</Text>
+      <Text
+        style={
+          small
+            ? [S.small, { flexShrink: 1, fontSize: 13, fontWeight: '600', letterSpacing: 0.4, textTransform: 'uppercase', color: C.subtle }]
+            : [S.h2, { flexShrink: 1 }]
+        }
+      >
+        {title}</Text>
       {action ?? (detail ? <Text style={[S.small, { flexShrink: 0 }]}>{detail}</Text> : null)}
     </View>
   );
@@ -825,23 +834,28 @@ export function sheetPresentation() {
     : {};
 }
 
+export const ModalDepthContext = React.createContext(0);
+
 export function ModalPage({ children }: { children: React.ReactNode }) {
   const { C, S, isDark } = useTheme();
+  const depth = React.useContext(ModalDepthContext);
 
   return (
     <SafeAreaProvider>
       <SafeAreaView style={S.page} edges={['top', 'bottom', 'left', 'right']}>
-        <View
-          style={{
-            alignSelf: 'center',
-            width: 36,
-            height: 5,
-            borderRadius: 3,
-            marginTop: 2,
-            marginBottom: 6,
-            backgroundColor: isDark ? 'rgba(235,235,245,0.30)' : 'rgba(60,60,67,0.30)',
-          }}
-        />
+        {depth === 0 ? (
+          <View
+            style={{
+              alignSelf: 'center',
+              width: 36,
+              height: 5,
+              borderRadius: 3,
+              marginTop: 2,
+              marginBottom: 6,
+              backgroundColor: isDark ? 'rgba(235,235,245,0.30)' : 'rgba(60,60,67,0.30)',
+            }}
+          />
+        ) : null}
         {children}
       </SafeAreaView>
     </SafeAreaProvider>
@@ -863,6 +877,45 @@ export function ModalHeader({
   const { C, S, isDark } = useTheme();
   const styles = useThemedStyles(makeStyles);
 
+  const depth = React.useContext(ModalDepthContext);
+  if (depth > 0)
+    return (
+      <View style={[styles.modalHeader, { alignItems: 'center' }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={closeLabel}
+          hitSlop={10}
+          onPress={onClose}
+          style={({ pressed }) => [
+            {
+              width: 44,
+              height: 44,
+              marginLeft: -10,
+              justifyContent: 'center',
+              alignItems: 'center',
+            },
+            pressed && { opacity: 0.6 },
+          ]}
+        >
+          <Feather name="chevron-left" size={26} color={C.accent} />
+        </Pressable>
+        <View style={{ flex: 1, gap: 2 }}>
+          {eyebrow ? (
+            <Text style={S.eyebrow} numberOfLines={1}>
+              {eyebrow}
+            </Text>
+          ) : null}
+          <Text style={S.h2} numberOfLines={1}>
+            {title}
+          </Text>
+          {detail ? (
+            <Text style={S.small} numberOfLines={1}>
+              {detail}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+    );
   return (
     <View style={styles.modalHeader}>
       <View style={{ flex: 1, gap: 2 }}>
