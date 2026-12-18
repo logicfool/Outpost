@@ -804,10 +804,11 @@ function BattlePassSummary({ model }: { model: AppModel }) {
           <View style={[S.card, { gap: 14 }]}>
             <View style={[S.between, { alignItems: 'flex-start' }]}>
               <View style={{ flex: 1, gap: 5 }}>
-                <Text style={S.small}>CURRENT BATTLE PASS</Text>
                 <Text style={S.h2}>{pass.name}</Text>
               </View>
-              <Badge text="ACTIVE" color={C.mint} />
+              {plan?.daysRemaining !== undefined && (
+                <Badge text={`${Math.ceil(plan.daysRemaining)}d left`} color={C.subtle} />
+              )}
             </View>
             <View style={[S.row, { alignItems: 'baseline' }]}>
               <Text style={[S.title, { fontSize: 34 }]}>Tier {pass.level}</Text>
@@ -826,34 +827,30 @@ function BattlePassSummary({ model }: { model: AppModel }) {
                 testID="battle-pass-planner"
                 style={{ borderTopWidth: 1, borderTopColor: C.border, paddingTop: 12, gap: 5 }}
               >
-                <Text style={[S.small, { fontSize: 10, letterSpacing: 0.8 }]}>PASS PLANNER</Text>
-                <Text style={S.h3}>
-                  {plan.complete
-                    ? 'Battle pass complete'
-                    : plan.missionsCoverRest
-                      ? 'Scheduled missions can finish it'
-                      : plan.xpPerDayAfterMissions !== undefined
-                        ? `${plan.xpPerDayAfterMissions.toLocaleString()} XP/day after missions`
-                        : `${plan.remainingXp.toLocaleString()} XP remaining`}
-                </Text>
-                <Text style={S.small}>
-                  {plan.complete
-                    ? 'Every known reward tier is finished.'
-                    : [
-                        `${plan.remainingXp.toLocaleString()} XP left`,
-                        plan.daysRemaining !== undefined
-                          ? `${Math.ceil(plan.daysRemaining)} days remaining`
-                          : undefined,
-                        plan.missionXp
-                          ? `${plan.missionXp.toLocaleString()} mission XP scheduled`
-                          : 'No mission XP scheduled',
-                        plan.xpPerDay !== undefined && !plan.missionsCoverRest
-                          ? `${plan.xpPerDay.toLocaleString()} XP/day before mission credit`
-                          : undefined,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                </Text>
+                {plan.complete ? (
+                  <Text style={S.h3}>Battle pass complete</Text>
+                ) : (
+                  <View style={S.row}>
+                    <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+                      <Text style={[S.h3, { fontVariant: ['tabular-nums'] }]}>
+                        {(plan.xpPerDayAfterMissions ?? plan.xpPerDay ?? 0).toLocaleString()}
+                      </Text>
+                      <Text style={[S.small, { fontSize: 11 }]}>XP/day</Text>
+                    </View>
+                    <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+                      <Text style={[S.h3, { fontVariant: ['tabular-nums'] }]}>
+                        {plan.remainingXp.toLocaleString()}
+                      </Text>
+                      <Text style={[S.small, { fontSize: 11 }]}>XP left</Text>
+                    </View>
+                    <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+                      <Text style={[S.h3, { fontVariant: ['tabular-nums'] }]}>
+                        {(plan.missionXp ?? 0).toLocaleString()}
+                      </Text>
+                      <Text style={[S.small, { fontSize: 11 }]}>Missions</Text>
+                    </View>
+                  </View>
+                )}
               </View>
             ) : null}
           </View>
@@ -1021,7 +1018,6 @@ export function ProgressScreen({ model, onItem }: Props) {
     <Page model={model}>
       <Heading eyebrow="SEASON PROGRESS" title="Battle Pass" />
       <BattlePassSummary model={model} />
-      <LevelCard model={model} />
       <BattlePassRewards model={model} onItem={onItem} />
       <Resource title="Contracts" section={model.snapshot?.progression}>
         {(progress) => (
