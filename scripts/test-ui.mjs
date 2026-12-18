@@ -240,9 +240,9 @@ try {
   await check('round timeline opens an event minimap without another match request', async () => {
     await click('Open Ascent match');
     await tab('Rounds');
-    await page.getByTestId('round-kill-chart').waitFor();
+    await page.getByTestId('round-kill-feed').waitFor();
     await shot('round-visual-overview');
-    await click('Round replay');
+    await click('Open round 1 replay');
     await page.getByText('Round 1 / 21', { exact: true }).waitFor();
     await page.getByTestId('round-minimap').waitFor();
     await page.waitForFunction(() =>
@@ -322,7 +322,7 @@ try {
       await page.setViewportSize({ width: 320, height: 740 });
       await click('Open Ascent match');
       await tab('Rounds');
-      await click('Round replay');
+      await click('Open round 1 replay');
       await page.getByTestId('round-minimap').waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       await shot('round-map-320');

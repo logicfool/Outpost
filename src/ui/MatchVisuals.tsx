@@ -91,110 +91,176 @@ export function RoundOverview({
       detail.rounds.map((round) => {
         const data = detail.analysis?.rounds.find((r) => r.number === round.number);
         const kills = (data?.events ?? []).filter((e) => isEnemyKill(e, detail.players));
-        return {
-          round,
-          own: kills.filter((e) => byId.get(e.actor!)?.teamId === detail.teamId),
-          other: kills.filter((e) => byId.get(e.actor!)?.teamId !== detail.teamId),
-          available: !!data?.telemetry || !!data?.events.length,
-        };
+        const spikes = (data?.events ?? []).filter((e) => e.kind !== 'kill');
+        return { round, kills, spikes, available: !!data?.telemetry || !!(data?.events ?? []).length };
       }),
     [detail, byId],
   );
-  const max = Math.min(8, Math.max(1, ...rows.flatMap((r) => [r.own.length, r.other.length]))),
-    stackHeight = max * 25 + 8;
+  const [open, setOpen] = useState<number | null>(detail.rounds[0]?.number ?? null);
+  const nameOf = (subject?: string) => {
+    const player = subject ? byId.get(subject) : undefined;
+    return player ? playerLabel(player) : 'Unknown';
+  };
   return (
-    <View style={{ gap: 14 }}>
-      <View style={S.between}>
-        <Text style={[S.small, { color: C.mint }]}>YOUR TEAM</Text>
-        <Text style={[S.small, { color: C.accent }]}>OPPONENTS</Text>
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} testID="round-kill-chart">
-        <View style={{ flexDirection: 'row', gap: 5 }}>
-          {rows.map(({ round, own, other, available }) => (
+    <View style={{ gap: 10 }} testID="round-kill-feed">
+      {rows.map(({ round, kills, spikes }) => {
+        const won = round.winningTeam === detail.teamId,
+          expanded = open === round.number;
+        return (
+          <View
+            key={round.number}
+            style={{ backgroundColor: C.surface, borderRadius: 14, overflow: 'hidden' }}
+          >
             <Pressable
-              key={round.number}
               accessibilityRole="button"
-              accessibilityLabel={`Open round ${round.number} replay`}
-              onPress={() => onNavigate({ type: 'round', detail, round: round.number })}
-              style={{ width: 44, gap: 5 }}
+              accessibilityLabel={`${expanded ? 'Hide' : 'Show'} round ${round.number} kills`}
+              onPress={() => setOpen(expanded ? null : round.number)}
+              style={({ pressed }) => ({
+                opacity: pressed ? 0.8 : 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+                paddingHorizontal: 14,
+                paddingVertical: 12,
+              })}
             >
               <View
                 style={{
-                  height: stackHeight,
-                  justifyContent: 'flex-end',
-                  alignItems: 'center',
-                  gap: 3,
+                  width: 10,
+                  height: 10,
+                  borderRadius: 5,
+                  backgroundColor: won ? C.mint : C.danger,
                 }}
-              >
-                {own.slice(0, 8).map((e) => (
-                  <AgentPortrait key={e.id} player={byId.get(e.actor!)} size={22} color={C.mint} />
-                ))}
-                {own.length > 8 && <Text style={S.small}>+{own.length - 8}</Text>}
-              </View>
-              <View
-                style={{
-                  height: 43,
-                  backgroundColor:
-                    round.winningTeam === detail.teamId ? `${C.mint}24` : `${C.accent}24`,
-                  borderRadius: 9,
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  gap: 1,
-                }}
-              >
-                <Text
-                  style={[S.h3, { color: round.winningTeam === detail.teamId ? C.mint : C.accent }]}
-                >
-                  {round.number}
-                </Text>
-                <MaterialCommunityIcons
-                  name={ROUND_ICONS[round.outcome]}
-                  size={13}
-                  color={round.winningTeam === detail.teamId ? C.mint : C.accent}
-                />
-              </View>
-              <View style={{ height: stackHeight, alignItems: 'center', gap: 3 }}>
-                {other.slice(0, 8).map((e) => (
-                  <AgentPortrait
-                    key={e.id}
-                    player={byId.get(e.actor!)}
-                    size={22}
-                    color={C.accent}
-                  />
-                ))}
-                {other.length > 8 && <Text style={S.small}>+{other.length - 8}</Text>}
-                {!available && <Text style={S.small}>-</Text>}
-              </View>
+              />
+              <Text style={S.h3}>Round {round.number}</Text>
+              <MaterialCommunityIcons
+                name={ROUND_ICONS[round.outcome]}
+                size={15}
+                color={C.subtle}
+              />
+              <View style={{ flex: 1 }} />
+              <Text style={S.small}>
+                {kills.length} {kills.length === 1 ? 'kill' : 'kills'}
+              </Text>
+              <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={C.subtle} />
             </Pressable>
-          ))}
-        </View>
-      </ScrollView>
-      <Text style={S.small}>One portrait per elimination. Tap a round to replay it.</Text>
-      <Button
-        secondary
-        title="Round replay"
-        icon="map"
-        onPress={() => onNavigate({ type: 'round', detail, round: detail.rounds[0]?.number ?? 1 })}
-      />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        {(['elimination', 'detonate', 'defuse', 'time'] as const).map((kind) => (
-          <View key={kind} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <MaterialCommunityIcons name={ROUND_ICONS[kind]} color={C.subtle} size={14} />
-            <Text style={S.small}>
-              {kind === 'detonate'
-                ? 'Spike detonated'
-                : kind === 'defuse'
-                  ? 'Spike defused'
-                  : kind === 'time'
-                    ? 'Time expired'
-                    : 'Elimination'}
-            </Text>
+            {expanded && (
+              <View style={{ paddingHorizontal: 10, paddingBottom: 12, gap: 2 }}>
+                {kills.map((event) => {
+                  const actor = event.actor ? byId.get(event.actor) : undefined,
+                    victim = event.victim ? byId.get(event.victim) : undefined,
+                    actorOwn = actor?.teamId === detail.teamId,
+                    victimOwn = victim?.teamId === detail.teamId;
+                  return (
+                    <View
+                      key={event.id}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 8,
+                        paddingVertical: 7,
+                        paddingHorizontal: 4,
+                      }}
+                    >
+                      <View
+                        style={{
+                          width: 3,
+                          alignSelf: 'stretch',
+                          borderRadius: 2,
+                          backgroundColor: actorOwn ? C.mint : C.danger,
+                        }}
+                      />
+                      <AgentPortrait player={actor} size={26} color={actorOwn ? C.mint : C.danger} />
+                      <Text
+                        style={[S.body, { color: C.ink, flexShrink: 1 }]}
+                        numberOfLines={1}
+                      >
+                        {nameOf(event.actor)}
+                      </Text>
+                      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+                        {event.weaponImage ? (
+                          <Image
+                            source={{ uri: event.weaponImage }}
+                            style={{ width: 52, height: 20 }}
+                            contentFit="contain"
+                            transition={0}
+                          />
+                        ) : (
+                          <Text style={[S.small, { fontSize: 10 }]} numberOfLines={1}>
+                            {event.weaponName ?? '→'}
+                          </Text>
+                        )}
+                      </View>
+                      <View
+                        style={{
+                          width: 3,
+                          alignSelf: 'stretch',
+                          borderRadius: 2,
+                          backgroundColor: victimOwn ? C.mint : C.danger,
+                        }}
+                      />
+                      <AgentPortrait player={victim} size={26} color={victimOwn ? C.mint : C.danger} />
+                      <Text
+                        style={[S.body, { color: C.ink, flexShrink: 1, maxWidth: '34%' }]}
+                        numberOfLines={1}
+                      >
+                        {nameOf(event.victim)}
+                      </Text>
+                    </View>
+                  );
+                })}
+                {spikes.map((event) => (
+                  <View
+                    key={event.id}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 8,
+                      paddingVertical: 6,
+                      paddingHorizontal: 4,
+                    }}
+                  >
+                    <Feather
+                      name={event.kind === 'plant' ? 'download' : 'unlock'}
+                      size={14}
+                      color={C.subtle}
+                    />
+                    <Text style={S.small}>
+                      {nameOf(event.actor)} {event.kind === 'plant' ? 'planted the spike' : 'defused the spike'}
+                      {event.site ? ` on ${event.site}` : ''}
+                    </Text>
+                  </View>
+                ))}
+                {!kills.length && !spikes.length ? (
+                  <Text style={[S.small, { paddingVertical: 8 }]}>
+                    Round events are unavailable for this round.
+                  </Text>
+                ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open round ${round.number} replay`}
+                  onPress={() => onNavigate({ type: 'round', detail, round: round.number })}
+                  style={({ pressed }) => ({
+                    marginTop: 8,
+                    minHeight: 44,
+                    borderRadius: 10,
+                    backgroundColor: C.raised,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    opacity: pressed ? 0.75 : 1,
+                  })}
+                >
+                  <Text style={[S.body, { color: C.ink, fontWeight: '600' }]}>Open Round</Text>
+                </Pressable>
+              </View>
+            )}
           </View>
-        ))}
-      </View>
+        );
+      })}
     </View>
   );
 }
+
 export function EventRow({
   event,
   detail,
