@@ -35,7 +35,7 @@ import { playerLabel } from '../core/playerNames';
 import { PlayerCover } from './profileViews';
 import { RankComparisonCard } from './RankCard';
 import { groupRankedRewind, rewindEntryLabel } from '../core/rankedRewind';
-import { performanceSummary, performanceTrend } from '../core/performance';
+import { performanceSummary, performanceTrend, matchAccolades } from '../core/performance';
 import { PerformanceCard } from './PerformanceCard';
 import { TrendCard } from './TrendCard';
 import { battlePassPlan } from '../core/battlePassPlan';
@@ -1561,83 +1561,134 @@ function PlayerRow({
   onOpen,
   ownId,
   grouped = false,
+  accolades,
 }: {
   player: MatchPlayer;
   ally: boolean;
   onOpen(): void;
   ownId?: string;
   grouped?: boolean;
+  accolades?: { mvp: boolean; topFrag: boolean; aces: number; firstBloods: number };
 }) {
   const { C, S, isDark } = useTheme();
-  const navInset = useNavInset();
   const styles = useThemedStyles(makeStyles);
+  const [expanded, setExpanded] = useState(false);
 
   const you = player.subject === ownId,
     label = playerLabel(player, ownId);
   const kd = player.kills !== null && player.deaths ? player.kills / player.deaths : null,
     compact = useWindowDimensions().width < 380;
+  const statCol = (value: string, caption: string) => (
+    <View style={{ alignItems: 'flex-end', minWidth: compact ? 40 : 52 }}>
+      <Text style={[S.h3, { fontSize: 15, fontVariant: ['tabular-nums'] }]} numberOfLines={1}>
+        {value}
+      </Text>
+      <Text style={[S.small, { fontSize: 10 }]}>{caption}</Text>
+    </View>
+  );
   return (
-    <Pressable
-      onPress={onOpen}
-      disabled={!!player.hidden}
-      accessibilityRole="button"
-      accessibilityLabel={`View ${label} profile`}
-      style={[
-        grouped ? styles.playerRowGrouped : styles.playerCard,
-        you && { backgroundColor: `${C.accent}14` },
-      ]}
-    >
-      <View style={[S.row, { gap: 12 }]}>
-        <AgentFrame image={player.agentImage} size={34} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={S.h3} numberOfLines={1}>
-            {label}
-            {!you && player.tag ? (
-              <Text style={{ color: C.subtle, fontWeight: '400' }}> #{player.tag}</Text>
-            ) : null}
-          </Text>
-          <Text style={S.small} numberOfLines={1}>
-            {player.agent}
-            {player.level !== null ? ` · Level ${player.level}` : ''}
-          </Text>
-        </View>
-        {player.tierImage ? (
-          <Image
-            source={{ uri: player.tierImage }}
-            style={{ width: 30, height: 30 }}
-            resizeMode="contain"
+    <View style={[grouped ? styles.playerRowGrouped : styles.playerCard, you && { backgroundColor: `${C.accent}14` }]}>
+      <Pressable
+        onPress={() => setExpanded((value) => !value)}
+        accessibilityRole="button"
+        accessibilityLabel={`${expanded ? 'Hide' : 'Show'} ${label} match stats`}
+        style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1, gap: 8 })}
+      >
+        <View style={[S.row, { gap: 10 }]}>
+          <AgentFrame image={player.agentImage} size={38} />
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <View style={[S.row, { gap: 6 }]}>
+              <Text style={S.h3} numberOfLines={1}>
+                {label}
+                {!you && player.tag ? (
+                  <Text style={{ color: C.subtle, fontWeight: '400' }}> #{player.tag}</Text>
+                ) : null}
+              </Text>
+              {you && <Badge text="YOU" color={C.accent} />}
+            </View>
+            <Text style={S.small} numberOfLines={1}>
+              {[player.agent, player.tierName].filter(Boolean).join(' · ') || player.agent}
+            </Text>
+            {(accolades?.mvp || accolades?.aces || accolades?.firstBloods) && (
+              <View style={[S.row, { gap: 6, marginTop: 2 }]}>
+                {accolades.mvp ? <Badge text="MVP" color={C.gold} /> : null}
+                {accolades.aces ? <Badge text={accolades.aces > 1 ? `ACE ×${accolades.aces}` : 'ACE'} color={C.danger} /> : null}
+                {accolades.firstBloods ? (
+                  <Badge
+                    text={accolades.firstBloods > 1 ? `FIRST BLOOD ×${accolades.firstBloods}` : 'FIRST BLOOD'}
+                    color={C.subtle}
+                  />
+                ) : null}
+              </View>
+            )}
+          </View>
+          {!compact && (
+            <View style={[S.row, { gap: 12 }]}>
+              {statCol(player.acs === null ? '-' : String(player.acs), 'ACS')}
+              {statCol(`${player.kills ?? '-'}/${player.deaths ?? '-'}/${player.assists ?? '-'}`, 'K/D/A')}
+              {statCol(player.headshotPct === null ? '-' : `${Math.round(player.headshotPct)}%`, 'HS')}
+            </View>
+          )}
+          {player.tierImage ? (
+            <Image
+              source={{ uri: player.tierImage }}
+              style={{ width: 24, height: 24 }}
+              resizeMode="contain"
+            />
+          ) : null}
+          <Feather
+            name={expanded ? 'chevron-up' : 'chevron-down'}
+            size={16}
+            color={C.subtle}
           />
-        ) : null}
-      </View>
-      <View style={[S.row, compact && { gap: 4 }]}>
-        <MiniStat
-          compact={compact}
-          label="K/D"
-          value={kd === null ? null : kd.toFixed(2)}
-          color={C.ink}
-        />
-        <MiniStat
-          compact={compact}
-          label="K/D/A"
-          value={`${player.kills ?? '-'}/${player.deaths ?? '-'}/${player.assists ?? '-'}`}
-        />
-        <MiniStat
-          compact={compact}
-          label="HS%"
-          value={player.headshotPct === null ? null : `${Math.round(player.headshotPct)}%`}
-        />
-        <MiniStat compact={compact} label="SCORE" value={player.acs} />
-        <MiniStat
-          compact={compact}
-          label="DPR"
-          value={
-            player.damagePerRound === null || player.damagePerRound === undefined
-              ? null
-              : Math.round(player.damagePerRound)
-          }
-        />
-      </View>
-    </Pressable>
+        </View>
+        {compact && (
+          <View style={[S.row, { gap: 12, justifyContent: 'flex-end' }]}>
+            {statCol(player.acs === null ? '-' : String(player.acs), 'ACS')}
+            {statCol(`${player.kills ?? '-'}/${player.deaths ?? '-'}/${player.assists ?? '-'}`, 'K/D/A')}
+            {statCol(player.headshotPct === null ? '-' : `${Math.round(player.headshotPct)}%`, 'HS')}
+          </View>
+        )}
+      </Pressable>
+      {expanded && (
+        <View style={{ gap: 10, marginTop: 4 }}>
+          <View style={[S.row, compact && { gap: 4 }]}>
+            <MiniStat compact={compact} label="K/D" value={kd === null ? null : kd.toFixed(2)} color={C.ink} />
+            <MiniStat
+              compact={compact}
+              label="DPR"
+              value={
+                player.damagePerRound === null || player.damagePerRound === undefined
+                  ? null
+                  : Math.round(player.damagePerRound)
+              }
+            />
+            <MiniStat
+              compact={compact}
+              label="LEVEL"
+              value={player.level === null ? null : player.level}
+            />
+          </View>
+          {!player.hidden && (
+            <Pressable
+              onPress={onOpen}
+              accessibilityRole="button"
+              accessibilityLabel={`View ${label} profile`}
+              style={({ pressed }) => ({
+                opacity: pressed ? 0.7 : 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 5,
+                paddingVertical: 4,
+              })}
+            >
+              <Text style={[S.body, { color: C.accent, fontWeight: '600' }]}>View profile</Text>
+              <Feather name="chevron-right" size={15} color={C.accent} />
+            </Pressable>
+          )}
+        </View>
+      )}
+    </View>
   );
 }
 export function MatchReport({
@@ -1661,12 +1712,12 @@ export function MatchReport({
 
   const [detail, setDetail] = useState<MatchDetail | null>(null),
     [error, setError] = useState<string | null>(null),
-    [tab, setTab] = useState<'scoreboard' | 'rounds' | 'duels'>('scoreboard');
+    [tab, setTab] = useState<'teams' | 'scoreboard' | 'rounds' | 'progress' | 'duels'>('teams');
   useEffect(() => {
     let alive = true;
     setDetail(null);
     setError(null);
-    setTab('scoreboard');
+    setTab('teams');
     if (id)
       model
         .matchDetail(id, subject)
@@ -1685,6 +1736,7 @@ export function MatchReport({
     gauntletMode = !!detail && isGauntlet(detail),
     teamGame = !gauntletMode && detail?.teams.length === 2;
   const tone = resultTone(detail?.result, C);
+  const accolades = useMemo(() => (detail ? matchAccolades(detail) : undefined), [detail]);
   const content = (
     <ModalPage>
       <ModalHeader
@@ -1707,27 +1759,48 @@ export function MatchReport({
                 <LinearGradient colors={[`${tone}40`, C.surface]} style={fill} />
               )}
               <LinearGradient colors={[`${C.background}80`, `${C.background}F2`]} style={fill} />
-              <Text style={[S.eyebrow, { color: tone }]}>
-                {resultLabel(detail.result).toUpperCase()}
-              </Text>
-              {gauntletMode ? (
-                <Text style={[styles.heroScore, { fontSize: 26 }]}>
-                  {gauntletOwnResult(detail)}
-                </Text>
-              ) : teamGame && own && other && own.roundsWon !== null && other.roundsWon !== null ? (
-                <Text style={styles.heroScore}>
-                  <Text style={{ color: C.mint }}>{own.roundsWon}</Text>
-                  <Text style={{ color: C.subtle }}> - </Text>
-                  <Text style={{ color: C.danger }}>{other.roundsWon}</Text>
-                </Text>
-              ) : (
-                <Text style={styles.heroScore}>{detail.score}</Text>
-              )}
-              <Text style={S.body}>
-                {[detail.agent, duration(detail.durationMs), date(detail.startedAt)]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </Text>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'flex-end',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  marginTop: 'auto',
+                }}
+              >
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                  <Text style={[S.title, { fontSize: 24 }]} numberOfLines={1}>
+                    {detail.map}
+                  </Text>
+                  <Text style={S.small} numberOfLines={1}>
+                    {[queueName(detail.queue), duration(detail.durationMs)]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Text>
+                </View>
+                <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                  {gauntletMode ? (
+                    <Text style={[styles.heroScore, { fontSize: 22 }]}>
+                      {gauntletOwnResult(detail)}
+                    </Text>
+                  ) : teamGame && own && other && own.roundsWon !== null && other.roundsWon !== null ? (
+                    <Text style={styles.heroScore}>
+                      <Text style={{ color: C.mint }}>{own.roundsWon}</Text>
+                      <Text style={{ color: C.subtle }}> - </Text>
+                      <Text style={{ color: C.danger }}>{other.roundsWon}</Text>
+                      <Text style={{ color: tone, fontSize: 15, fontWeight: '700' }}>
+                        {'  '}
+                        {resultLabel(detail.result)}
+                      </Text>
+                    </Text>
+                  ) : (
+                    <Text style={styles.heroScore}>{detail.score}</Text>
+                  )}
+                  <Text style={S.small} numberOfLines={1}>
+                    {date(detail.startedAt)}
+                  </Text>
+                </View>
+              </View>
             </View>
             <View style={[S.card, { padding: 12 }]}>
               <View style={S.row}>
@@ -1754,14 +1827,18 @@ export function MatchReport({
               value={tab}
               onChange={setTab}
               items={[
+                ...(teamGame ? [{ id: 'teams' as const, label: 'Teams' }] : []),
                 { id: 'scoreboard', label: 'Scoreboard' },
                 ...(teamGame && detail.rounds.length
                   ? [{ id: 'rounds' as const, label: 'Rounds' }]
                   : []),
+                ...(teamGame && own && other && own.roundsWon !== null && other.roundsWon !== null
+                  ? [{ id: 'progress' as const, label: 'Progress' }]
+                  : []),
                 { id: 'duels', label: 'Duels' },
               ]}
             />
-            {tab === 'scoreboard' &&
+            {tab === 'teams' &&
               (gauntletMode ? (
                 <GauntletReportTeams
                   detail={detail}
@@ -1771,6 +1848,7 @@ export function MatchReport({
                       player={player}
                       ownId={model.active?.puuid}
                       ally={friendly}
+                      accolades={accolades?.get(player.subject)}
                       onOpen={() => onNavigate({ type: 'player', player })}
                     />
                   )}
@@ -1815,6 +1893,7 @@ export function MatchReport({
                                   player={player}
                                   ownId={model.active?.puuid}
                                   ally={team === own}
+                                  accolades={accolades?.get(player.subject)}
                                   onOpen={() => onNavigate({ type: 'player', player })}
                                 />
                               </View>
@@ -1834,6 +1913,76 @@ export function MatchReport({
                   />
                 ))
               ))}
+            {tab === 'scoreboard' && (
+              <View
+                style={{
+                  backgroundColor: C.surface,
+                  borderRadius: 12,
+                  overflow: 'hidden',
+                }}
+              >
+                {[...detail.players]
+                  .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
+                  .map((player, index) => (
+                    <View key={player.subject}>
+                      {index > 0 && (
+                        <View
+                          style={{
+                            height: StyleSheet.hairlineWidth,
+                            backgroundColor: C.border,
+                            marginLeft: 14,
+                          }}
+                        />
+                      )}
+                      <PlayerRow
+                        grouped
+                        player={player}
+                        ownId={model.active?.puuid}
+                        ally={player.self}
+                        accolades={accolades?.get(player.subject)}
+                        onOpen={() => onNavigate({ type: 'player', player })}
+                      />
+                    </View>
+                  ))}
+              </View>
+            )}
+            {tab === 'progress' &&
+              (() => {
+                const played = (own?.roundsWon ?? 0) + (other?.roundsWon ?? 0),
+                  won = own?.roundsWon ?? 0,
+                  playedXp = played * 100,
+                  wonXp = won * 200,
+                  kc = played * 2 + won * 4;
+                const line = (label: string, value: string) => (
+                  <View style={S.between} key={label}>
+                    <Text style={S.small}>{label}</Text>
+                    <Text style={[S.body, { color: C.ink, fontVariant: ['tabular-nums'] }]}>
+                      {value}
+                    </Text>
+                  </View>
+                );
+                return (
+                  <View style={S.card}>
+                    <View style={S.between}>
+                      <View>
+                        <Text style={[S.title, { fontSize: 24, fontVariant: ['tabular-nums'] }]}>
+                          {(playedXp + wonXp).toLocaleString()} XP
+                        </Text>
+                        <Text style={S.small}>XP earned</Text>
+                      </View>
+                      <View style={{ alignItems: 'flex-end' }}>
+                        <Text style={[S.title, { fontSize: 24, fontVariant: ['tabular-nums'] }]}>
+                          {kc.toLocaleString()}
+                        </Text>
+                        <Text style={S.small}>Kingdom Credits</Text>
+                      </View>
+                    </View>
+                    <View style={S.divider} />
+                    {line('Rounds played', `+${playedXp.toLocaleString()}`)}
+                    {line('Rounds won', `+${wonXp.toLocaleString()}`)}
+                  </View>
+                );
+              })()}
             {tab === 'rounds' && <RoundOverview detail={detail} onNavigate={onNavigate} />}
             {tab === 'duels' && (
               <DuelMatrix detail={detail} ownId={model.active?.puuid} onNavigate={onNavigate} />

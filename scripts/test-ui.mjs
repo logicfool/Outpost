@@ -215,6 +215,7 @@ try {
       .first()
       .waitFor();
     await click('Open Ascent match');
+    await click('Show Lumen match stats');
     await page.getByRole('button', { name: 'View Lumen profile', exact: true }).waitFor();
     await shot('scoreboard');
     await click('View Lumen profile');
@@ -222,6 +223,7 @@ try {
     await page.getByRole('button', { name: 'Open Ascent match', exact: true }).waitFor();
     await click('Open Ascent match');
     await page.getByText('Player’s team', { exact: true }).waitFor();
+    await click('Show You match stats');
     await page.getByText('DPR', { exact: true }).first().waitFor();
     assert.equal(
       await page.getByRole('button', { name: 'View You profile', exact: true }).count(),
