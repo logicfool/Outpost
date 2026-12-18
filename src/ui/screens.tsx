@@ -24,7 +24,7 @@ import {
 import { RoundOverview, DuelMatrix } from './MatchVisuals';
 import { PurchaseControls, PurchaseHistory } from './PurchaseControls';
 import { useNavInset } from './NavInsets';
-import { useScrollHeader } from './ScrollHeader';
+import { TabHeader, useScrollHeader } from './ScrollHeader';
 import { SessionStatus } from './SessionStatus';
 import { useMatchPreviews, useReplayDownloads } from '../state/useMatchPreviews';
 import { ChatSettings } from './ChatSettings';
@@ -109,6 +109,7 @@ type Props = {
   onLink(expectedId?: string): void;
   onNavigate: Navigate;
   onOpenSettings?(): void;
+  onBackToProfile?(): void;
 };
 export const SHOW_SETTINGS_ACCOUNTS = false;
 const date = (value?: number) =>
@@ -166,18 +167,6 @@ function Page({ model, children }: { model: AppModel; children: React.ReactNode 
     >
       {children}
     </Animated.ScrollView>
-  );
-}
-function Heading({ eyebrow, title }: { eyebrow: string; title: React.ReactNode }) {
-  const { C, S, isDark } = useTheme();
-  const navInset = useNavInset();
-
-  return (
-    <View style={{ paddingTop: 2 }}>
-      <Text accessibilityRole="header" style={S.title} numberOfLines={1}>
-        {title}
-      </Text>
-    </View>
   );
 }
 function Countdown({
@@ -554,8 +543,7 @@ export function StoreScreen({ model, onItem, onNavigate }: Props) {
       }
       ListHeaderComponent={
         <View style={{ gap: 16, paddingBottom: 16 }}>
-          <View style={[S.between, { alignItems: 'flex-start' }]}>
-            <Heading eyebrow="YOUR DAILY DROP" title="Store" />
+          <TabHeader title="Store" action={
             <Pressable
               accessibilityRole="tab"
               accessibilityLabel="History"
@@ -573,7 +561,7 @@ export function StoreScreen({ model, onItem, onNavigate }: Props) {
             >
               <Feather name="clock" size={18} color={tab === 'history' ? C.accent : C.muted} />
             </Pressable>
-          </View>
+          } />
           <Wallet model={model} />
           <Tabs
             value={tab}
@@ -1018,7 +1006,7 @@ export function ProgressScreen({ model, onItem }: Props) {
 
   return (
     <Page model={model}>
-      <Heading eyebrow="SEASON PROGRESS" title="Battle Pass" />
+      <TabHeader title="Battle Pass" />
       <BattlePassSummary model={model} />
       <BattlePassRewards model={model} onItem={onItem} />
       <Resource title="Contracts" section={model.snapshot?.progression}>
@@ -1974,6 +1962,7 @@ export function MatchesScreen({ model, onNavigate, onOpenSettings }: Props) {
   const polling = useLivePolling(model);
   const { C, S } = useTheme(),
     navInset = useNavInset();
+  const styles = useThemedStyles(makeStyles);
   const scrollHeader = useScrollHeader();
   const [filter, setFilter] = useState<MatchFilter>(EMPTY_FILTER),
     [loadingOlder, setLoadingOlder] = useState(false);
@@ -2067,31 +2056,6 @@ export function MatchesScreen({ model, onNavigate, onOpenSettings }: Props) {
         : 'Not in a game';
   return (
     <View style={{ flex: 1 }}>
-      {onOpenSettings ? (
-        <Pressable
-          testID="open-settings"
-          accessibilityRole="button"
-          accessibilityLabel="Settings"
-          hitSlop={12}
-          onPress={onOpenSettings}
-          style={({ pressed }) => [
-            {
-              position: 'absolute',
-              top: 4,
-              right: 16,
-              zIndex: 40,
-              width: 36,
-              height: 36,
-              borderRadius: 18,
-              alignItems: 'center',
-              justifyContent: 'center',
-            },
-            pressed && { opacity: 0.6 },
-          ]}
-        >
-          <Feather name="settings" size={22} color={C.accent} />
-        </Pressable>
-      ) : null}
       <Animated.FlatList
       {...scrollHeader}
       data={rows}
@@ -2115,7 +2079,17 @@ export function MatchesScreen({ model, onNavigate, onOpenSettings }: Props) {
       }
       ListHeaderComponent={
         <View style={{ gap: 16, paddingBottom: 16 }}>
-          <Heading eyebrow="YOUR CAREER" title="Profile" />
+          <TabHeader title="Profile" action={onOpenSettings ? (
+            <Pressable
+              testID="open-settings"
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
+              onPress={onOpenSettings}
+              style={({ pressed }) => [styles.tabHeaderButton, { opacity: pressed ? 0.6 : 1 }]}
+            >
+              <Feather name="settings" size={20} color={C.accent} />
+            </Pressable>
+          ) : null} />
           <ProfileBanner model={model} onNavigate={onNavigate} />
           <RankOverview
             model={model}
@@ -2189,8 +2163,9 @@ export function MatchesScreen({ model, onNavigate, onOpenSettings }: Props) {
     </View>
   );
 }
-export function AccountScreen({ model, onLink }: Props) {
+export function AccountScreen({ model, onLink, onBackToProfile }: Props) {
   const { C, S, isDark } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const navInset = useNavInset();
 
   const [confirm, setConfirm] = useState<'remove' | 'cache' | 'signout' | null>(null),
@@ -2258,7 +2233,16 @@ export function AccountScreen({ model, onLink }: Props) {
   return (
     <>
       <Page model={model}>
-        <Heading eyebrow="SETTINGS" title="Settings" />
+        <TabHeader title="Settings" leading={onBackToProfile ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Back to profile"
+            onPress={onBackToProfile}
+            style={styles.tabHeaderButton}
+          >
+            <Feather name="chevron-left" size={22} color={C.accent} />
+          </Pressable>
+        ) : null} />
         <View style={S.card}>
           <View style={S.between}>
             <View style={{ flex: 1, gap: 2 }}>
@@ -2767,6 +2751,7 @@ export function ItemModal({
 }
 const makeStyles = (C: Palette) =>
   StyleSheet.create({
+    tabHeaderButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface },
     countdown: {
       borderRadius: 18,
       padding: 16,

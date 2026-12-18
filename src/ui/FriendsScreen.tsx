@@ -21,7 +21,7 @@ import {
   type PartyInviteController,
 } from './PartyInvite';
 import { useTheme, useThemedStyles, type Palette } from './theme';
-import { useScrollHeader } from './ScrollHeader';
+import { TabHeader, useScrollHeader } from './ScrollHeader';
 
 const FriendRow = memo(function FriendRow({
   friend,
@@ -222,10 +222,7 @@ export function FriendsScreen({ model, onNavigate }: { model: AppModel; onNaviga
         )}
         ListHeaderComponent={
           <View style={{ gap: 14 }}>
-            <View style={S.between}>
-              <Text accessibilityRole="header" style={S.title}>
-                Friends
-              </Text>
+            <TabHeader title="Friends" action={
               <Pressable
                 style={styles.headerAction}
                 accessibilityRole="button"
@@ -234,7 +231,7 @@ export function FriendsScreen({ model, onNavigate }: { model: AppModel; onNaviga
               >
                 <Feather name="message-square" color={C.ink} size={21} />
               </Pressable>
-            </View>
+            } />
             <ListGroup>
               <ListRow
                 icon="users"

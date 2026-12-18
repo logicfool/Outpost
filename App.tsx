@@ -7,7 +7,7 @@ import { detailedDiagnosticReport, flushDetailedDiagnostics } from './src/core/d
 import { diagnosticContext } from './src/platform/diagnosticContext';
 import { saveDiagnosticFile } from './src/platform/diagnosticExport';
 import { safeError } from './src/core/validation';
-import { ScrollHeader } from './src/ui/ScrollHeader';
+import { ScrollHeader, TabSwitcherContext } from './src/ui/ScrollHeader';
 import { sameScreenModel } from './src/core/screenInputs';
 import { NavSurface, useNavGlass } from './src/ui/NavSurface';
 import { selectionTick } from './src/platform/haptics';
@@ -254,6 +254,7 @@ function AppContent({ model }: { model: AppModel }) {
     [],
   );
   const openSettings = useCallback(() => setTab('account'), []);
+  const backToProfile = useCallback(() => setTab('matches'), []);
   const openAccounts = useCallback(() => setAccountRoute({ type: 'picker' }), []);
   const onItem = useCallback(
     (value: CatalogItem) => {
@@ -283,7 +284,27 @@ function AppContent({ model }: { model: AppModel }) {
       : model.observedIdentity?.player.card;
   const expired =
     model.active && !model.active.demo && model.active.expiresAt <= now && !model.active.canReauth;
-  return (
+  const accountSwitcher = model.active ? (
+    <NavSurface glassRadius={22} style={styles.profileSurface}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Switch account"
+        accessibilityValue={{ text: model.active.gameName }}
+        accessibilityHint="You can also hold the Profile tab to switch accounts."
+        onPress={openAccounts}
+        style={({ pressed }) => [styles.profile, pressed && { opacity: 0.65 }]}
+      >
+        <PlayerAvatar card={ownCard} catalog={model.catalog} size={24} />
+        {!narrow && (
+          <Text style={[S.small, styles.profileName]} numberOfLines={1}>
+            {model.active.gameName}
+          </Text>
+        )}
+        <Feather name="chevron-down" size={13} color={C.subtle} />
+      </Pressable>
+    </NavSurface>
+  ) : null;
+  const app = (
     <ArtworkRevisionProvider catalog={model.catalog}>
       <SafeAreaView style={S.page} edges={['top', 'left', 'right']}>
         <StatusBar style={isDark ? 'light' : 'dark'} />
@@ -335,23 +356,6 @@ function AppContent({ model }: { model: AppModel }) {
             </ScrollView>
           ) : (
             <>
-              <View style={styles.header}>
-                <NavSurface glassRadius={22} style={styles.profileSurface}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Switch account"
-                    onPress={openAccounts}
-                    style={({ pressed }) => [styles.profile, pressed && { opacity: 0.65 }]}
-                  >
-                    <PlayerAvatar card={ownCard} catalog={model.catalog} size={26} />
-                    <Text style={[S.small, styles.profileName]} numberOfLines={1}>
-                      {model.active.gameName}
-                    </Text>
-                    {model.active.demo && <Text style={styles.demo}>DEMO</Text>}
-                    <Feather name="chevron-down" size={14} color={C.subtle} />
-                  </Pressable>
-                </NavSurface>
-              </View>
               {expired && (
                 <Pressable
                   accessibilityRole="button"
@@ -372,6 +376,7 @@ function AppContent({ model }: { model: AppModel }) {
                     active={tab === 'account' ? 'matches' : tab}
                     interactive={!explorer && !accountRoute}
                     onChange={setTab}
+                    onProfileLongPress={openAccounts}
                     render={(scene, visible) => (
                       <ScreenSlot
                         key={scene}
@@ -394,30 +399,11 @@ function AppContent({ model }: { model: AppModel }) {
                         visible
                         tab="account"
                         model={model}
+                        onBackToProfile={backToProfile}
                         onItem={onItem}
                         onLink={onLink}
                         onNavigate={onNavigate}
                       />
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="Back to profile"
-                        onPress={() => setTab('matches')}
-                        hitSlop={12}
-                        style={({ pressed }) => ({
-                          position: 'absolute',
-                          top: 8,
-                          left: 12,
-                          zIndex: 40,
-                          width: 44,
-                          height: 44,
-                          borderRadius: 22,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          opacity: pressed ? 0.6 : 1,
-                        })}
-                      >
-                        <Feather name="chevron-left" size={26} color={C.accent} />
-                      </Pressable>
                     </View>
                   ) : null}
                   </>
@@ -437,6 +423,7 @@ function AppContent({ model }: { model: AppModel }) {
                           onLink={onLink}
                           onNavigate={onNavigate}
                           onOpenSettings={openSettings}
+                          onBackToProfile={backToProfile}
                         />
                       )}
                     />
@@ -460,6 +447,12 @@ function AppContent({ model }: { model: AppModel }) {
                         testID={`tab-${nav.id}`}
                         accessibilityRole="tab"
                         accessibilityLabel={nav.label}
+                        accessibilityHint={nav.id === 'matches' ? 'Hold to switch accounts.' : undefined}
+                        accessibilityActions={nav.id === 'matches' ? [{ name: 'switchAccount', label: 'Switch account' }] : undefined}
+                        onAccessibilityAction={nav.id === 'matches' ? (event) => {
+                          if (event.nativeEvent.actionName === 'switchAccount') openAccounts();
+                        } : undefined}
+                        onLongPress={nav.id === 'matches' ? openAccounts : undefined}
                         aria-selected={selected}
                         accessibilityState={{ selected }}
                         style={styles.navItem}
@@ -516,6 +509,7 @@ function AppContent({ model }: { model: AppModel }) {
       </SafeAreaView>
     </ArtworkRevisionProvider>
   );
+  return <TabSwitcherContext value={accountSwitcher}>{app}</TabSwitcherContext>;
 }
 
 const ScreenSlot = memo(
@@ -527,6 +521,7 @@ const ScreenSlot = memo(
     onLink,
     onNavigate,
     onOpenSettings,
+    onBackToProfile,
   }: {
     tab: ScreenName;
     visible: boolean;
@@ -535,6 +530,7 @@ const ScreenSlot = memo(
     onLink(expectedId?: string): void;
     onNavigate: (route: ExplorerRoute) => void;
     onOpenSettings?(): void;
+    onBackToProfile?(): void;
   }) {
     const screens = {
       store: StoreScreen,
@@ -553,6 +549,7 @@ const ScreenSlot = memo(
           onLink={onLink}
           onNavigate={onNavigate}
           onOpenSettings={onOpenSettings}
+          onBackToProfile={onBackToProfile}
         />
       </ScrollHeader>
     );
@@ -563,7 +560,8 @@ const ScreenSlot = memo(
       a.onItem !== b.onItem ||
       a.onLink !== b.onLink ||
       a.onNavigate !== b.onNavigate ||
-      a.onOpenSettings !== b.onOpenSettings
+      a.onOpenSettings !== b.onOpenSettings ||
+      a.onBackToProfile !== b.onBackToProfile
     )
       return false;
     if (!a.visible && !b.visible) return true;
@@ -592,29 +590,19 @@ const makeStyles = (C: Palette) =>
     },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 24 },
     bootLogo: { width: 96, height: 96, borderRadius: 24 },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'flex-end',
-      paddingHorizontal: 18,
-      paddingTop: 4,
-      paddingBottom: 6,
-      minHeight: 42,
-    },
     wordmark: { color: C.ink, fontSize: 14, letterSpacing: 3, fontWeight: '800' },
     logo: { width: 40, height: 40, borderRadius: 11 },
     headerLogo: { width: 30, height: 30, borderRadius: 8 },
     profileSurface: { borderRadius: 22, backgroundColor: C.surface, maxWidth: '100%' },
-    profileName: { color: C.ink, fontWeight: '600', flexShrink: 1, maxWidth: 128 },
+    profileName: { color: C.ink, fontWeight: '600', flexShrink: 1, maxWidth: 66 },
     profile: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 7,
+      gap: 4,
       minHeight: 44,
       paddingHorizontal: 9,
     },
     statusDot: { width: 7, height: 7, borderRadius: 4 },
-    demo: { color: C.gold, fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
     notice: {
       flexDirection: 'row',
       alignItems: 'center',

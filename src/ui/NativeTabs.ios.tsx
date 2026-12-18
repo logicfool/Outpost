@@ -66,11 +66,13 @@ export function NativeTabs({
   active,
   interactive,
   onChange,
+  onProfileLongPress,
   render,
 }: {
   active: ScreenName;
   interactive: boolean;
   onChange(tab: ScreenName): void;
+  onProfileLongPress(): void;
   render(tab: ScreenName, visible: boolean): React.ReactNode;
 }) {
   if (!NativeTabView) return null;
@@ -92,6 +94,9 @@ export function NativeTabs({
     <TabView
       navigationState={{ index, routes }}
       onIndexChange={change}
+      onTabLongPress={(pressed) => {
+        if (interactive && routes[pressed]?.key === 'matches') onProfileLongPress();
+      }}
       renderScene={({ route }) => {
         const visible = route.key === active;
         return (

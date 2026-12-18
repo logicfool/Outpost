@@ -1,9 +1,27 @@
 import React, { createContext, useContext, useMemo, useRef, type ReactNode } from 'react';
-import { Animated, StyleSheet, Text } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import { NavSurface, useNavGlass } from './NavSurface';
 import { useTheme } from './theme';
 
 const ScrollHeaderContext = createContext<ReturnType<typeof Animated.event> | undefined>(undefined);
+export const TabSwitcherContext = createContext<ReactNode>(null);
+
+export function TabHeader({ title, action, leading }: { title: string; action?: ReactNode; leading?: ReactNode }) {
+  const { S } = useTheme();
+  const switcher = useContext(TabSwitcherContext);
+  return (
+    <View style={styles.tabHeader} testID="tab-header">
+      {leading}
+      <Text accessibilityRole="header" style={[S.title, styles.tabTitle]} numberOfLines={1}>
+        {title}
+      </Text>
+      <View style={styles.tabActions}>
+        {switcher}
+        {action}
+      </View>
+    </View>
+  );
+}
 
 export function ScrollHeader({ title, children }: { title: string; children: ReactNode }) {
   const { C } = useTheme();
@@ -62,6 +80,9 @@ export function useScrollHeader() {
 }
 
 const styles = StyleSheet.create({
+  tabHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
+  tabTitle: { flex: 1, minWidth: 0 },
+  tabActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   header: {
     position: 'absolute',
     top: 0,

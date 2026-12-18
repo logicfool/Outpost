@@ -24,3 +24,11 @@ test('Settings shows appearance and platform inline instead of opening action sh
   assert.match(source, /<Tabs\s+wrap\s+value=\{theme\}/);
   assert.match(source, /<ListRow icon="monitor" title="Platform" value="PC" last/);
 });
+
+test('native and fallback Profile tabs provide an account switcher shortcut', () => {
+  const ios = fs.readFileSync('src/ui/NativeTabs.ios.tsx', 'utf8');
+  const app = fs.readFileSync('App.tsx', 'utf8');
+  assert.match(ios, /onTabLongPress=\{\(pressed\) => \{\s*if \(interactive && routes\[pressed\]\?\.key === 'matches'\) onProfileLongPress\(\)/);
+  assert.match(app, /onProfileLongPress=\{openAccounts\}/);
+  assert.match(app, /accessibilityHint=\{nav\.id === 'matches' \? 'Hold to switch accounts\.'/);
+});

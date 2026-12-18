@@ -803,6 +803,51 @@ try {
     },
   );
   await check(
+    'Store and Friends blend the switcher into their existing header at 320px and 375px',
+    async () => {
+      for (const [name, actionRole, actionLabel] of [
+        ['Store', 'tab', 'History'],
+        ['Friends', 'button', 'Open chats'],
+      ]) {
+        await tab(name);
+        for (const width of [375, 320]) {
+          await page.setViewportSize({ width, height: 844 });
+          const header = page.getByTestId('tab-header').filter({ visible: true });
+          const title = header.getByRole('heading', { name, exact: true });
+          const switcher = header.getByRole('button', { name: 'Switch account', exact: true });
+          const action = header.getByRole(actionRole, { name: actionLabel, exact: true });
+          const [titleBox, switcherBox, actionBox] = await Promise.all([
+            title.boundingBox(),
+            switcher.boundingBox(),
+            action.boundingBox(),
+          ]);
+          assert.ok(titleBox && switcherBox && actionBox);
+          assert.ok(titleBox.x + titleBox.width <= switcherBox.x);
+          assert.ok(switcherBox.x + switcherBox.width <= actionBox.x);
+          assert.ok(actionBox.x + actionBox.width <= width);
+          const center = (box) => box.y + box.height / 2;
+          assert.ok(Math.abs(center(titleBox) - center(switcherBox)) < 3);
+          assert.ok(Math.abs(center(titleBox) - center(actionBox)) < 3);
+          await shot(`header-switcher-${name.toLowerCase()}-${width}`);
+        }
+      }
+      await page.setViewportSize({ width: 390, height: 844 });
+      await tab('Store');
+    },
+  );
+  await check('holding the Profile tab opens the switcher without selecting Profile', async () => {
+    await tab('Store');
+    const profile = page.getByRole('tab', { name: 'Profile', exact: true });
+    await profile.click({ delay: 650 });
+    await page.getByRole('heading', { name: 'Switch account', exact: true }).waitFor();
+    await click('Close account switcher');
+    assert.equal(await profile.getAttribute('aria-selected'), 'false');
+    await profile.click();
+    assert.equal(await profile.getAttribute('aria-selected'), 'true');
+    await page.getByRole('heading', { name: 'Profile', exact: true }).waitFor();
+    assert.equal(await page.getByRole('heading', { name: 'Switch account', exact: true }).count(), 0);
+  });
+  await check(
     'account picker is local, scrollable and shows the selected square portrait',
     async () => {
       await tab('Store');

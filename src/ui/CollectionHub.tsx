@@ -33,7 +33,7 @@ import {
   WishButton,
 } from './components';
 import { useNavInset } from './NavInsets';
-import { useScrollHeader } from './ScrollHeader';
+import { TabHeader, useScrollHeader } from './ScrollHeader';
 import { useTheme } from './theme';
 
 export type CollectionKind = ItemKind | 'all';
@@ -95,10 +95,7 @@ export function CollectionHub({ model, onNavigate }: { model: AppModel; onNaviga
         />
       }
     >
-      <View style={S.between}>
-        <Text accessibilityRole="header" style={S.title}>
-          Collection
-        </Text>
+      <TabHeader title="Collection" action={
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Search all collection items"
@@ -107,7 +104,7 @@ export function CollectionHub({ model, onNavigate }: { model: AppModel; onNaviga
         >
           <Feather name="search" size={21} color={C.ink} />
         </Pressable>
-      </View>
+      } />
       {!art && !equipped && (!model.snapshot || model.busy) && (
         <Skeleton kind="profile" label="Loading equipped banner" />
       )}
