@@ -23,6 +23,7 @@ import type { Navigate } from './explorerTypes';
 import { hydrateItem } from '../core/catalog';
 import { collectionValue } from '../core/collectionValue';
 import {
+  Empty,
   ItemArt,
   ListGroup,
   ListRow,
@@ -52,6 +53,26 @@ const CATEGORIES: {
   { kind: 'agent', title: 'Agents', icon: 'users' },
   { kind: 'flex', title: 'Flex', icon: 'star' },
 ];
+
+function useCollectionValue(model: AppModel) {
+  const collection = model.snapshot?.collection;
+  const store = model.snapshot?.store;
+  return useMemo(
+    () =>
+      collection?.status === 'ready'
+        ? collectionValue(
+            collection.data,
+            store?.status === 'ready' ? store.data : undefined,
+            model.history,
+            model.catalog,
+          )
+        : undefined,
+    [collection, store, model.history, model.catalog],
+  );
+}
+
+const vpLabel = (vp: number) => `${vp.toLocaleString()} VP`;
+
 export function CollectionHub({ model, onNavigate }: { model: AppModel; onNavigate: Navigate }) {
   const { C, S } = useTheme(),
     bottom = useNavInset();
@@ -72,15 +93,7 @@ export function CollectionHub({ model, onNavigate }: { model: AppModel; onNaviga
     return values;
   }, [owned]);
   const count = (kind: ItemKind) => (owned ? String(counts.get(kind)?.size ?? 0) : undefined);
-  const value = useMemo(
-    () =>
-      collectionValue(
-        owned ?? [],
-        model.snapshot?.store.status === 'ready' ? model.snapshot.store.data : undefined,
-        model.history,
-      ),
-    [owned, model.snapshot?.store, model.history],
-  );
+  const value = useCollectionValue(model);
   return (
     <Animated.ScrollView
       {...scrollHeader}
@@ -138,8 +151,9 @@ export function CollectionHub({ model, onNavigate }: { model: AppModel; onNaviga
         <ListRow
           icon="dollar-sign"
           title="Collection value"
-          subtitle={`${value.owned} skins, ${value.priced} with a known price`}
-          value={value.priced ? `≈${value.value.toLocaleString()} VP` : 'Estimate unavailable'}
+          subtitle={value ? `${value.owned} skins, ${value.priced} with a known price` : undefined}
+          value={value?.priced ? `≈${vpLabel(value.value)}` : undefined}
+          onPress={() => onNavigate({ type: 'collection-value' })}
         />
         <ListRow
           title="Wishlist"
@@ -213,6 +227,59 @@ export function CollectionHub({ model, onNavigate }: { model: AppModel; onNaviga
     </Animated.ScrollView>
   );
 }
+
+export function CollectionValuePanel({ model, onBack }: { model: AppModel; onBack(): void }) {
+  const { C, S } = useTheme();
+  const collection = model.snapshot?.collection;
+  const value = useCollectionValue(model);
+  return (
+    <ModalPage>
+      <ModalHeader title="Collection value" closeLabel="Back from collection value" onClose={onBack} />
+      <FlatList
+        testID="collection-value-list"
+        data={value?.items ?? []}
+        keyExtractor={({ item }) => item.id}
+        contentContainerStyle={[S.content, { gap: 12 }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={model.busy}
+            onRefresh={() => void model.refresh()}
+            tintColor={C.accent}
+          />
+        }
+        ListHeaderComponent={
+          value?.owned ? (
+            <View style={{ gap: 4 }}>
+              <Text style={S.h2}>
+                {value.priced ? `≈${vpLabel(value.value)}` : 'Estimate unavailable'}
+              </Text>
+              <Text style={S.small}>
+                {value.priced} of {value.owned} skins have a known VP price. The estimate uses
+                observed store prices, not what you paid.
+              </Text>
+            </View>
+          ) : null
+        }
+        ListEmptyComponent={
+          <Resource section={collection} title="Collection" loading={model.busy}>
+            {() => <Empty title="No owned skins" icon="zap" />}
+          </Resource>
+        }
+        renderItem={({ item: { item, vp, source } }) => (
+          <ListGroup>
+            <ListRow
+              title={<Text style={S.h3}>{item.name}</Text>}
+              subtitle={item.weapon}
+              value={vp !== undefined ? vpLabel(vp) : source ?? 'Unknown price'}
+              last
+            />
+          </ListGroup>
+        )}
+      />
+    </ModalPage>
+  );
+}
+
 const CollectionTile = memo(function CollectionTile({
   item,
   wished,

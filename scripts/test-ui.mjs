@@ -516,6 +516,23 @@ try {
     await click('Close item details');
     await click('Back from collection browser');
   });
+  await check('Collection value pushes a themed breakdown of owned skins', async () => {
+    await tab('Collection');
+    await click('Collection value');
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('heading', { name: 'Collection value', exact: true }).waitFor();
+    assert.equal(
+      await dialog.evaluate((node) => getComputedStyle(node).backgroundColor),
+      'rgba(0, 0, 0, 0)',
+    );
+    const list = dialog.getByTestId('collection-value-list');
+    await list.getByText('Spectrum Phantom', { exact: true }).waitFor();
+    await list.getByText('2,675 VP', { exact: true }).waitFor();
+    await list.getByText('Prime Vandal', { exact: true }).waitFor();
+    await list.getByText('Unknown price', { exact: true }).waitFor();
+    await click('Back from collection value');
+    await page.getByTestId('collection-home').waitFor();
+  });
   await check(
     'Collection home groups loadout actions and categories instead of a giant grid',
     async () => {

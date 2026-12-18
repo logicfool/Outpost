@@ -12,7 +12,7 @@ import { AimPanel } from './AimPanel';
 import { IdentityPanel } from './IdentityPanel';
 import { Bone, Skeleton, SkeletonGroup } from './Skeleton';
 import { BuddiesPanel } from './BuddiesPanel';
-import { CollectionBrowser, EquippedPanel } from './CollectionHub';
+import { CollectionBrowser, CollectionValuePanel, EquippedPanel } from './CollectionHub';
 import { RoundPanel } from './RoundPanel';
 import { LiveEquipmentPanel } from './LiveEquipmentPanel';
 import { ownLiveProgress, progressLabel } from '../core/liveProgress';
@@ -466,10 +466,13 @@ function SlideInLayer({
   animate: boolean;
   children: React.ReactNode;
 }) {
+  const { C } = useTheme();
   const slide = useRef(new Animated.Value(animate ? 1 : 0)).current;
   useEffect(() => {
     if (!animate) return;
-    Animated.timing(slide, { toValue: 0, duration: 240, useNativeDriver: true }).start();
+    const animation = Animated.timing(slide, { toValue: 0, duration: 240, useNativeDriver: true });
+    animation.start();
+    return () => animation.stop();
   }, [animate, slide]);
   const width = Dimensions.get('window').width;
   return (
@@ -477,6 +480,7 @@ function SlideInLayer({
       style={[
         StyleSheet.absoluteFill,
         {
+          backgroundColor: C.background,
           transform: [
             { translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [0, width] }) },
           ],
@@ -619,6 +623,7 @@ export function ExplorerModal({
       view={browseViews.collection(model.active?.puuid, route, route.kind, route.scope)}
     />
   )}
+  {route.type === 'collection-value' && <CollectionValuePanel model={model} onBack={onBack} />}
   {route.type === 'equipped' && <EquippedPanel {...props} />}
   {route.type === 'weapons' && <WeaponsPanel model={model} onBack={onBack} />}
   {route.type === 'agents' && <AgentsPanel model={model} onBack={onBack} />}
@@ -663,7 +668,8 @@ export function ExplorerModal({
   return (
     <Modal
       visible={!!route}
-      presentationStyle="fullScreen"
+      transparent
+      presentationStyle="overFullScreen"
       onRequestClose={onBack}
     >
       {shownRoutes.map((stacked, index) => {

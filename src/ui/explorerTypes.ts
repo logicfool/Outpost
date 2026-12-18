@@ -17,6 +17,7 @@ export type ExplorerRoute =
       kind: import('./CollectionHub').CollectionKind;
       scope?: import('./CollectionHub').CollectionScope;
     }
+  | { type: 'collection-value' }
   | { type: 'equipped' }
   | { type: 'weapons' }
   | { type: 'agents' }
