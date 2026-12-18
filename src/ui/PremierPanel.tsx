@@ -257,7 +257,7 @@ export function PremierPanel({
                         style={[
                           S.h3,
                           {
-                            color: match.pointsEarned >= 0 ? C.mint : C.accent,
+                            color: match.pointsEarned >= 0 ? C.mint : C.danger,
                             fontVariant: ['tabular-nums'],
                           },
                         ]}

@@ -79,7 +79,7 @@ export function RankedRewindPanel({
                         style={[
                           S.h2,
                           {
-                            color: day.netRr >= 0 ? C.mint : C.accent,
+                            color: day.netRr >= 0 ? C.mint : C.danger,
                             fontVariant: ['tabular-nums'],
                           },
                         ]}
@@ -112,7 +112,7 @@ export function RankedRewindPanel({
                               style={[
                                 S.small,
                                 {
-                                  color: delta >= 0 ? C.mint : C.accent,
+                                  color: delta >= 0 ? C.mint : C.danger,
                                   fontWeight: '700',
                                   fontVariant: ['tabular-nums'],
                                 },
