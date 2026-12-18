@@ -560,22 +560,8 @@ export function StoreScreen({ model, onItem, onNavigate }: Props) {
       }
       ListHeaderComponent={
         <View style={{ gap: 16, paddingBottom: 16 }}>
-          <Heading eyebrow="YOUR DAILY DROP" title="Store" />
-          <Wallet model={model} />
-          <View style={[S.row, { alignItems: 'center' }]}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Tabs
-                value={tab}
-                onChange={setTab}
-                wrap
-                items={[
-                  { id: 'daily', label: 'Today' },
-                  ...(store?.nightMarket ? [{ id: 'night' as const, label: 'Night' }] : []),
-                  { id: 'bundles', label: 'Bundles' },
-                  { id: 'accessories', label: 'Accessories' },
-                ]}
-              />
-            </View>
+          <View style={[S.between, { alignItems: 'flex-start' }]}>
+            <Heading eyebrow="YOUR DAILY DROP" title="Store" />
             <Pressable
               accessibilityRole="tab"
               accessibilityLabel="History"
@@ -594,6 +580,18 @@ export function StoreScreen({ model, onItem, onNavigate }: Props) {
               <Feather name="clock" size={18} color={tab === 'history' ? C.accent : C.muted} />
             </Pressable>
           </View>
+          <Wallet model={model} />
+          <Tabs
+            value={tab}
+            onChange={setTab}
+            wrap
+            items={[
+              { id: 'daily', label: 'Today' },
+              ...(store?.nightMarket ? [{ id: 'night' as const, label: 'Night' }] : []),
+              { id: 'bundles', label: 'Bundles' },
+              { id: 'accessories', label: 'Accessories' },
+            ]}
+          />
           {tab === 'history' && (
             <Button
               title="Saved Night Markets & bundles"
