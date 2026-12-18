@@ -282,3 +282,50 @@ export function performanceSummary(
     medals,
   };
 }
+
+export interface MatchAccolades {
+  mvp: boolean;
+  topFrag: boolean;
+  aces: number;
+  firstBloods: number;
+}
+
+export function matchAccolades(detail: {
+  players: { subject: string; score: number | null; kills: number | null }[];
+  analysis?: import('./matchTypes').MatchAnalysis;
+}): Map<string, MatchAccolades> {
+  const result = new Map<string, MatchAccolades>();
+  const players = detail.players ?? [];
+  const scores = players.map((p) => p.score).filter((v): v is number => v !== null);
+  const kills = players.map((p) => p.kills).filter((v): v is number => v !== null);
+  const topScore = scores.length > 1 ? Math.max(...scores) : undefined;
+  const topKills = kills.length > 1 ? Math.max(...kills) : undefined;
+  const firstKills = new Map<number, import('./matchTypes').MatchEvent>(),
+    aceVictims = new Map<string, Map<number, Set<string>>>();
+  for (const event of detail.analysis?.events ?? []) {
+    if (event.kind !== 'kill') continue;
+    if (!firstKills.has(event.round)) firstKills.set(event.round, event);
+    if (event.actor && event.victim) {
+      const perPlayer = aceVictims.get(event.actor) ?? new Map();
+      const victims = perPlayer.get(event.round) ?? new Set<string>();
+      victims.add(event.victim);
+      perPlayer.set(event.round, victims);
+      aceVictims.set(event.actor, perPlayer);
+    }
+  }
+  for (const player of players) {
+    const rounds = aceVictims.get(player.subject);
+    let aces = 0;
+    for (const victims of rounds?.values() ?? []) if (victims.size >= 5) aces++;
+    let firstBloods = 0;
+    for (const event of firstKills.values()) if (event.actor === player.subject) firstBloods++;
+    result.set(player.subject, {
+      mvp: topScore !== undefined && player.score === topScore,
+      topFrag: topKills !== undefined && player.kills === topKills,
+      aces,
+      firstBloods,
+    });
+  }
+  return result;
+}
+

@@ -501,6 +501,10 @@ export function ExplorerModal({
   onBack(): void;
   onClose(): void;
 }) {
+  const retained = useRef<ExplorerRoute[]>([]);
+  if (routes.length) retained.current = routes;
+  const shownRoutes =
+    routes.length || Platform.OS === 'web' ? routes : retained.current;
   const route = routes.at(-1),
     props = { model, onNavigate, onBack };
   const chatViews = useRef(new ChatDirectoryMemory()).current;
@@ -670,9 +674,9 @@ export function ExplorerModal({
       onRequestClose={Platform.OS === 'ios' ? onClose : onBack}
       {...sheetPresentation()}
     >
-      {(Platform.OS === 'web' ? routes.slice(-1) : routes).map((stacked, sliceIndex, visible) => {
-        const index = routes.length - visible.length + sliceIndex;
-        const top = index === routes.length - 1;
+      {(Platform.OS === 'web' ? shownRoutes.slice(-1) : shownRoutes).map((stacked, sliceIndex, visible) => {
+        const index = shownRoutes.length - visible.length + sliceIndex;
+        const top = index === shownRoutes.length - 1;
         return (
           <View
             key={`${index}`}
@@ -681,7 +685,7 @@ export function ExplorerModal({
             accessibilityElementsHidden={!top}
             {...(Platform.OS === 'web' ? ({ 'aria-hidden': !top } as object) : {})}
           >
-            <SlideInLayer animate={index > 0}>{renderRoute(stacked)}</SlideInLayer>
+            <SlideInLayer animate={index > 0 && Platform.OS !== 'web'}>{renderRoute(stacked)}</SlideInLayer>
           </View>
         );
       })}

@@ -79,7 +79,7 @@ const FriendRow = memo(function FriendRow({
               {
                 color:
                   connected && ['in_game', 'agent_select', 'queue'].includes(friend.presence)
-                    ? C.mint
+                    ? C.ink
                     : C.muted,
               },
             ]}

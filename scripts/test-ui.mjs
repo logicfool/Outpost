@@ -1014,7 +1014,9 @@ try {
     );
     await shot('video-playing');
     await click('Close item details');
-    assert.equal(await page.locator('video').count(), 0);
+    await page.waitForFunction(() => document.querySelectorAll('video').length === 0, null, {
+      timeout: 8000,
+    });
   });
   await check('autoplay opt-out survives restart and manual play remains available', async () => {
     await tab('Settings');

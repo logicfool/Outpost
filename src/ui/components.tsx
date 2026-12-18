@@ -813,6 +813,12 @@ export function Toggle(props: React.ComponentProps<typeof Switch>) {
   return <WebSwitch thumbColor="#FFFFFF" activeThumbColor="#FFFFFF" {...props} />;
 }
 
+export function useRetained<T>(value: T | null | undefined): T | null | undefined {
+  const ref = useRef<T | null | undefined>(value);
+  if (value != null) ref.current = value;
+  return value ?? ref.current;
+}
+
 export function sheetPresentation() {
   return Platform.OS === 'ios'
     ? ({ presentationStyle: 'pageSheet', allowSwipeDismissal: true } as const)

@@ -33,7 +33,7 @@ export function SessionStatus({ accountId, revision }: { accountId: string; revi
   return (
     <View style={{ gap: 5 }}>
       <Text style={S.h3}>Saved sign-in</Text>
-      <Text style={[S.small, { color: value?.reusable ? C.mint : C.muted }]}>
+      <Text style={[S.small, { color: value?.reusable ? C.ink : C.muted }]}>
         {unavailable
           ? unavailable
           : !value

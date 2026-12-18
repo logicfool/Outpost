@@ -103,6 +103,7 @@ import {
   WishButton,
   sheetPresentation,
   Toggle,
+  useRetained,
 } from './components';
 import { rarityColor, useTheme, useThemedStyles, type Palette } from './theme';
 
@@ -1461,14 +1462,14 @@ export function MatchCard({
                 <Feather
                   name={
                     replayState === 'saved'
-                      ? 'check'
+                      ? 'play'
                       : replayState === 'error'
                         ? 'alert-circle'
                         : 'download'
                   }
                   size={14}
                   color={
-                    replayState === 'saved' ? C.mint : replayState === 'error' ? C.danger : C.ink
+                    replayState === 'saved' ? C.accent : replayState === 'error' ? C.danger : C.ink
                   }
                 />
               )}
@@ -2607,7 +2608,8 @@ export function ItemModal({
   const navInset = useNavInset();
   const styles = useThemedStyles(makeStyles);
 
-  const item = original ? hydrateItem(model.catalog, original) : null;
+  const retainedItem = useRetained(Platform.OS === 'web' ? null : original) ?? (Platform.OS === 'web' ? original : null);
+  const item = retainedItem ? hydrateItem(model.catalog, retainedItem) : null;
   const [preview, setPreview] = useState<CatalogMedia | null>(null);
   useEffect(() => setPreview(null), [item?.id]);
   const selectedPreview = preview
