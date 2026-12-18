@@ -1578,9 +1578,9 @@ function PlayerRow({
     label = playerLabel(player, ownId);
   const kd = player.kills !== null && player.deaths ? player.kills / player.deaths : null,
     compact = useWindowDimensions().width < 380;
-  const statCol = (value: string, caption: string) => (
-    <View style={{ alignItems: 'flex-end', minWidth: compact ? 38 : 46 }}>
-      <Text style={[S.h3, { fontSize: 15, fontVariant: ['tabular-nums'] }]} numberOfLines={1}>
+  const statCol = (value: string, caption: string, wide = false) => (
+    <View style={{ alignItems: 'flex-end', minWidth: wide ? (compact ? 48 : 54) : compact ? 30 : 34 }}>
+      <Text style={[S.h3, { fontSize: 13, fontVariant: ['tabular-nums'] }]} numberOfLines={1}>
         {value}
       </Text>
       <Text style={[S.small, { fontSize: 10 }]}>{caption}</Text>
@@ -1625,17 +1625,10 @@ function PlayerRow({
           {!compact && (
             <View style={[S.row, { gap: 8 }]}>
               {statCol(player.acs === null ? '-' : String(player.acs), 'ACS')}
-              {statCol(`${player.kills ?? '-'}/${player.deaths ?? '-'}/${player.assists ?? '-'}`, 'K/D/A')}
+              {statCol(`${player.kills ?? '-'}/${player.deaths ?? '-'}/${player.assists ?? '-'}`, 'K/D/A', true)}
               {statCol(player.headshotPct === null ? '-' : `${Math.round(player.headshotPct)}%`, 'HS')}
             </View>
           )}
-          {player.tierImage ? (
-            <Image
-              source={{ uri: player.tierImage }}
-              style={{ width: 20, height: 20 }}
-              resizeMode="contain"
-            />
-          ) : null}
           <Feather
             name={expanded ? 'chevron-up' : 'chevron-down'}
             size={16}
@@ -1645,7 +1638,7 @@ function PlayerRow({
         {compact && (
           <View style={[S.row, { gap: 8, justifyContent: 'flex-end' }]}>
             {statCol(player.acs === null ? '-' : String(player.acs), 'ACS')}
-            {statCol(`${player.kills ?? '-'}/${player.deaths ?? '-'}/${player.assists ?? '-'}`, 'K/D/A')}
+            {statCol(`${player.kills ?? '-'}/${player.deaths ?? '-'}/${player.assists ?? '-'}`, 'K/D/A', true)}
             {statCol(player.headshotPct === null ? '-' : `${Math.round(player.headshotPct)}%`, 'HS')}
           </View>
         )}
