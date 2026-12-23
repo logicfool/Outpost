@@ -1,0 +1,59 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const ts = require('typescript');
+const fs = require('fs');
+const path = require('path');
+
+function load(file) {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'src', file), 'utf8');
+  const js = ts.transpileModule(source, {
+    compilerOptions: { module: 'commonjs', target: 'es2020', esModuleInterop: true },
+  }).outputText;
+  const mod = { exports: {} };
+  new Function('exports', 'require', 'module', js)(mod.exports, require, mod);
+  return mod.exports;
+}
+const { liveNotifyView } = load('core/liveNotify.ts');
+
+test('no notification state when idle or without a match', () => {
+  assert.equal(liveNotifyView(undefined), undefined);
+  assert.equal(liveNotifyView({ state: 'idle', observedAt: 1 }), undefined);
+});
+
+test('in-game scores produce a live notification view', () => {
+  const view = liveNotifyView(
+    {
+      state: 'in_game',
+      matchId: 'm1',
+      progress: { allyScore: 9, enemyScore: 3, observedAt: 1 },
+    },
+    'Ascent',
+  );
+  assert.equal(view.title, '9 — 3');
+  assert.equal(view.subtitle, 'Ascent');
+  assert.ok(view.share > 0.7 && view.share < 0.8);
+  assert.ok(view.key.includes('m1'));
+});
+
+test('agent select without scores uses the phase label', () => {
+  const view = liveNotifyView({ state: 'agent_select', matchId: 'm2' });
+  assert.equal(view.title, 'Agent select');
+  assert.equal(view.subtitle, undefined);
+  assert.equal(view.share, 0.5);
+});
+
+test('the dedupe key changes when the score changes', () => {
+  const base = { state: 'in_game', matchId: 'm1' };
+  const a = liveNotifyView({ ...base, progress: { allyScore: 1, enemyScore: 0, observedAt: 1 } });
+  const b = liveNotifyView({ ...base, progress: { allyScore: 2, enemyScore: 0, observedAt: 1 } });
+  assert.notEqual(a.key, b.key);
+});
+
+test('the dedupe key is stable for repeated identical samples', () => {
+  const game = {
+    state: 'in_game',
+    matchId: 'm1',
+    progress: { allyScore: 4, enemyScore: 4, observedAt: 1 },
+  };
+  assert.equal(liveNotifyView(game).key, liveNotifyView({ ...game }).key);
+});

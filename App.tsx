@@ -39,6 +39,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useApp, type AppModel } from './src/state/useApp';
+import { useLiveNotifier } from './src/state/useLiveNotifier';
 import type { CatalogItem } from './src/core/types';
 import { PrivacyGuard } from './src/ui/PrivacyGuard';
 import {
@@ -189,6 +190,9 @@ function BoundaryFallback({
 }
 function Main() {
   const model = useApp();
+  useLiveNotifier(
+    model.snapshot?.liveGame.status === 'ready' ? model.snapshot.liveGame.data : undefined,
+  );
   return (
     <ThemeProvider preference={model.settings.theme} accent={model.settings.accent}>
       <SkeletonProvider>

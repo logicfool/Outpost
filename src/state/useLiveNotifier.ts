@@ -1,0 +1,110 @@
+import { useEffect, useRef } from 'react';
+import { Platform } from 'react-native';
+import * as Notifications from 'expo-notifications';
+import { liveNotifyView } from '../core/liveNotify';
+import type { LiveGame } from '../core/types';
+
+const CHANNEL = 'live-match';
+const NOTIFICATION_ID = 'outpost-live-match';
+
+type LiveActivityModule = typeof import('expo-live-activity');
+const liveActivity = (): LiveActivityModule | undefined => {
+  if (Platform.OS !== 'ios') return;
+  try {
+    return require('expo-live-activity');
+  } catch {
+    return undefined;
+  }
+};
+
+async function ensureChannel() {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync(CHANNEL, {
+    name: 'Live match',
+    importance: Notifications.AndroidImportance.HIGH,
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+    bypassDnd: false,
+    vibrationPattern: [0],
+    enableVibrate: false,
+    sound: '',
+  });
+}
+
+async function ensurePermission() {
+  const { enableNotifications } = require('../platform/notifications');
+  await enableNotifications();
+  return (await Notifications.getPermissionsAsync()).granted;
+}
+
+async function postAndroid(title: string, body?: string) {
+  await ensureChannel();
+  if (!(await ensurePermission())) return;
+  await Notifications.scheduleNotificationAsync({
+    identifier: NOTIFICATION_ID,
+    content: {
+      title,
+      body,
+      sticky: true,
+      autoDismiss: false,
+      categoryIdentifier: 'live-match',
+      data: { liveMatch: true },
+    },
+    trigger: { channelId: CHANNEL },
+  });
+}
+
+async function clearAndroid() {
+  await Notifications.dismissNotificationAsync(NOTIFICATION_ID).catch(() => {});
+}
+
+/**
+ * Mirrors the in-progress match score onto the platform live surface: the iOS
+ * Dynamic Island / lock-screen Live Activity and an ongoing Android
+ * notification (presented as a live-update pill on Android 16+).
+ */
+export function useLiveNotifier(game: LiveGame | undefined, mapName?: string) {
+  const activity = useRef<string | undefined>(undefined),
+    lastKey = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (Platform.OS !== 'ios' && Platform.OS !== 'android') return;
+    const view = liveNotifyView(game, mapName);
+    if (!view) {
+      if (lastKey.current !== undefined) {
+        lastKey.current = undefined;
+        const module = liveActivity();
+        if (activity.current && module)
+          try {
+            module.stopActivity(activity.current, { title: 'Match ended' });
+          } catch {}
+        activity.current = undefined;
+        if (Platform.OS === 'android') void clearAndroid();
+      }
+      return;
+    }
+    if (view.key === lastKey.current) return;
+    lastKey.current = view.key;
+    if (Platform.OS === 'ios') {
+      const module = liveActivity();
+      if (!module) return;
+      const state = {
+        title: view.title,
+        ...(view.subtitle ? { subtitle: view.subtitle } : {}),
+        progressBar: { progress: view.share } as const,
+      };
+      try {
+        if (activity.current) module.updateActivity(activity.current, state);
+        else
+          activity.current =
+            module.startActivity(state, {
+              backgroundColor: '101014',
+              titleColor: 'FFFFFF',
+              subtitleColor: 'EBEBF5',
+              progressViewTint: 'FF4655',
+              deepLinkUrl: 'outpost://live',
+            }) ?? undefined;
+      } catch {}
+      return;
+    }
+    void postAndroid(view.title, view.subtitle).catch(() => {});
+  }, [game, mapName]);
+}
