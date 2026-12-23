@@ -347,6 +347,7 @@ export function demoPartyFriends(now: number): import('./chatTypes').Friend[] {
     name: string,
     presence: import('./chatTypes').Friend['presence'],
     partySize = 1,
+    partyId?: string,
   ) => ({
     subject: `00000000-0000-4000-800e-${String(n).padStart(12, '0')}`,
     jid: `00000000-0000-4000-800e-${String(n).padStart(12, '0')}@demo.pvp.net`,
@@ -356,12 +357,14 @@ export function demoPartyFriends(now: number): import('./chatTypes').Friend[] {
     presence,
     presenceSource: 'valorant' as const,
     partySize,
+    partyId,
     updatedAt: now,
   });
+  const sharedParty = '00000000-0000-4000-800f-0000000000aa';
   return [
-    friend(1, 'Lowtide', 'online'),
+    friend(1, 'Lowtide', 'online', 2, sharedParty),
     friend(2, 'Brightline', 'away'),
-    friend(3, 'Stairwell', 'online', 3),
+    friend(3, 'Stairwell', 'online', 2, sharedParty),
     friend(4, 'Overpass', 'in_game'),
   ];
 }

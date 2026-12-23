@@ -79,10 +79,29 @@ export function friendSections(
     const index = !connected || f.presence === 'offline' ? groups.length - 1 : 0;
     groups[index]!.data.push(f);
   }
-  for (const group of groups)
+  for (const group of groups) {
     group.data.sort(
       (a, b) =>
         presencePriority(b.presence) - presencePriority(a.presence) || a.name.localeCompare(b.name),
     );
+    // Cluster friends sharing a party so mates render as one group.
+    const counts = new Map<string, number>();
+    for (const friend of group.data)
+      if (friend.partyId) counts.set(friend.partyId, (counts.get(friend.partyId) ?? 0) + 1);
+    const clustered: typeof group.data = [],
+      placed = new Set<string>();
+    for (const friend of group.data) {
+      if (placed.has(friend.subject)) continue;
+      const mates =
+        friend.partyId && (counts.get(friend.partyId) ?? 0) > 1
+          ? group.data.filter((f) => f.partyId === friend.partyId && !placed.has(f.subject))
+          : [friend];
+      for (const mate of mates) {
+        placed.add(mate.subject);
+        clustered.push(mate);
+      }
+    }
+    group.data = clustered;
+  }
   return groups.filter((g) => g.data.length);
 }

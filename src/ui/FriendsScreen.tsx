@@ -34,6 +34,8 @@ const FriendRow = memo(function FriendRow({
   now,
   first,
   last,
+  partyBefore = false,
+  partyAfter = false,
 }: {
   now: number;
   friend: Friend;
@@ -45,6 +47,8 @@ const FriendRow = memo(function FriendRow({
   onChat(subject: string): void;
   first: boolean;
   last: boolean;
+  partyBefore?: boolean;
+  partyAfter?: boolean;
 }) {
   const { C, S } = useTheme(),
     styles = useThemedStyles(makeStyles);
@@ -58,6 +62,21 @@ const FriendRow = memo(function FriendRow({
         : 'online';
   return (
     <View style={[styles.row, styles.cell, first && styles.cellFirst, last && styles.cellLast]}>
+      {(partyBefore || partyAfter) && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: partyBefore ? -1 : 6,
+            bottom: partyAfter ? -1 : 6,
+            width: 3,
+            backgroundColor: C.accent,
+            borderTopLeftRadius: partyBefore ? 0 : 2,
+            borderBottomLeftRadius: partyAfter ? 0 : 2,
+          }}
+        />
+      )}
       <Pressable
         style={styles.person}
         accessibilityRole="button"
@@ -149,20 +168,26 @@ export function FriendsScreen({ model, onNavigate }: { model: AppModel; onNaviga
     [onNavigate],
   );
   const renderItem = useCallback(
-    ({ item, index, section }: { item: Friend; index: number; section: { data: Friend[] } }) => (
-      <FriendRow
-        friend={item}
-        catalog={model.catalog}
-        connected={connected}
-        model={model}
-        invites={partyInvites}
-        now={now}
-        first={index === 0}
-        last={index === section.data.length - 1}
-        onOpen={onOpen}
-        onChat={onChat}
-      />
-    ),
+    ({ item, index, section }: { item: Friend; index: number; section: { data: Friend[] } }) => {
+      const before = index > 0 ? section.data[index - 1] : undefined,
+        after = index < section.data.length - 1 ? section.data[index + 1] : undefined;
+      return (
+        <FriendRow
+          friend={item}
+          catalog={model.catalog}
+          connected={connected}
+          model={model}
+          invites={partyInvites}
+          now={now}
+          first={index === 0}
+          last={index === section.data.length - 1}
+          partyBefore={!!item.partyId && before?.partyId === item.partyId}
+          partyAfter={!!item.partyId && after?.partyId === item.partyId}
+          onOpen={onOpen}
+          onChat={onChat}
+        />
+      );
+    },
     [model, model.catalog, connected, partyInvites, onOpen, onChat, now],
   );
   const ownCard =

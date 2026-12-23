@@ -43,6 +43,11 @@ export function friendPresence(node: XmlNode, catalog: Catalog, now = Date.now()
   );
   const game = valOnline ? 'VALORANT' : other ? gameNames[other.name] : undefined;
   const activity = valOnline ? activityData.activity : other ? 'Online' : undefined;
+  const rawPartyId = text(party.partyId),
+    partyId =
+      valOnline && rawPartyId && !/^0{8}-0{4}-0{4}-0{4}-0{12}$/i.test(rawPartyId)
+        ? rawPartyId
+        : undefined;
   const rawSize = nullableNumber(party.partySize),
     rawMax = nullableNumber(party.maxPartySize);
   const partySize =
@@ -77,6 +82,7 @@ export function friendPresence(node: XmlNode, catalog: Catalog, now = Date.now()
     queue: valOnline ? activityData.queue : undefined,
     partySize,
     partyMax,
+    partyId,
     presenceSource: valOnline ? 'valorant' : 'riot',
     mapId: mapId || undefined,
     map: mapMetadata(catalog, mapId)?.name,

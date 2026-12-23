@@ -124,12 +124,14 @@ for (const os of ['ios', 'android']) {
     );
     assert.match(JSON.stringify(tree.toJSON()), /Winner/);
   });
-  test(`${os}: hidden player names are not exposed in the duo selector`, async (t) => {
+  test(`${os}: unresolved hidden players stay anonymous while resolved names render`, async (t) => {
     const h = harness({ os }),
       { LiveRoster } = h.load('src/ui/LiveMatchView.tsx');
     const f = gauntletFixture();
     f.game.players[3].hidden = true;
-    f.game.players[3].name = 'DoNotExposeThisName';
+    f.game.players[3].name = 'Hidden player';
+    f.game.players[4].hidden = true;
+    f.game.players[4].name = 'ResolvedIncognito';
     let tree;
     await act(() => {
       tree = Renderer.create(
@@ -141,6 +143,8 @@ for (const os of ['ios', 'android']) {
       );
     });
     t.after(() => act(() => tree.unmount()));
-    assert.doesNotMatch(JSON.stringify(tree.toJSON()), /DoNotExposeThisName/);
+    const json = JSON.stringify(tree.toJSON());
+    assert.match(json, /Hidden player/);
+    assert.match(json, /ResolvedIncognito/);
   });
 }

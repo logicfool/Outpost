@@ -24,6 +24,7 @@ export interface Friend extends PlayerRef {
   activity?: string;
   partySize?: number;
   partyMax?: number;
+  partyId?: string;
   status?: string;
   map?: string;
   mapId?: string;

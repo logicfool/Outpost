@@ -88,7 +88,7 @@ import {
   Tabs,
 } from './components';
 import { CareerModal, HistoryRow, MatchCard, MatchReport } from './screens';
-import { playerLabel } from '../core/playerNames';
+import { playerLabel , hasPlayerName } from '../core/playerNames';
 import { PlayerCover } from './profileViews';
 import { RankComparisonCard } from './RankCard';
 import { useTheme, type Palette } from './theme';
@@ -295,7 +295,14 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
           .join(' · ')
       : (friend.activity ?? friend.presence)
     : undefined;
-  const inviteAvailable = !!liveParticipant || (!!friend && invitablePresence(friend.presence));
+  const inviteAvailable =
+    !!liveParticipant ||
+    (!!friend && invitablePresence(friend.presence)) ||
+    (!friend &&
+      !resolved.hidden &&
+      resolved.subject !== model.active?.puuid &&
+      hasPlayerName(resolved.name) &&
+      !!resolved.tag?.trim());
 
   return (
     <ModalPage>

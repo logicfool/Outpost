@@ -11,7 +11,17 @@ export function hasPlayerName(value: string | undefined): boolean {
   );
 }
 export function mergePlayerIdentity<T extends PlayerRef>(old: T | undefined, next: T): T {
-  if (next.hidden) return { ...next, name: 'Hidden player', tag: '' };
+  if (next.hidden)
+    return {
+      ...old,
+      ...next,
+      name: hasPlayerName(next.name)
+        ? next.name
+        : hasPlayerName(old?.name)
+          ? old!.name
+          : 'Hidden player',
+      tag: next.tag || old?.tag || '',
+    };
   return {
     ...old,
     ...next,
@@ -37,11 +47,7 @@ export function nameAliases(
   return aliases;
 }
 export function playerLabel(player: PlayerRef, ownId?: string): string {
-  return player.subject === ownId
-    ? 'You'
-    : player.hidden
-      ? 'Hidden player'
-      : hasPlayerName(player.name)
-        ? player.name
-        : 'Name unavailable';
+  if (player.subject === ownId) return 'You';
+  if (hasPlayerName(player.name)) return player.name;
+  return player.hidden ? 'Hidden player' : 'Name unavailable';
 }

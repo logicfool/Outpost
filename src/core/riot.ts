@@ -411,7 +411,6 @@ export class RiotClient {
         players
           .filter(
             (p) =>
-              !p.hidden &&
               p.subject !== self.puuid &&
               (this.aliases.get(p.subject)?.until ?? 0) < Date.now(),
           )
@@ -433,11 +432,10 @@ export class RiotClient {
     return players.map((player) => {
       if (player.subject === self.puuid)
         return { ...player, name: self.gameName, tag: self.tagLine };
-      if (player.hidden) return { ...player, name: 'Hidden player', tag: '' };
       const alias = this.aliases.get(player.subject);
-      return alias
-        ? { ...player, name: alias.name, tag: alias.tag }
-        : { ...player, name: hasPlayerName(player.name) ? player.name : 'Name unavailable' };
+      if (alias) return { ...player, name: alias.name, tag: alias.tag };
+      if (player.hidden) return { ...player, name: 'Hidden player', tag: '' };
+      return { ...player, name: hasPlayerName(player.name) ? player.name : 'Name unavailable' };
     });
   }
   private lastLive?: LiveGame;

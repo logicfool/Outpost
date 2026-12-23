@@ -1233,13 +1233,19 @@ export class Runtime {
         sample = { ...sample, data: mergeGauntletLive(gate.sample.data, sample.data) };
       const error = sample.status === 'error' ? sample : sample.data.detailError;
       const failures = error ? (gate?.failures ?? 0) + 1 : 0;
-      const notBefore = Math.max(
+      let notBefore = Math.max(
         error
           ? this.now() + failureDelay(failures)
           : now + livePollInterval(sample.status === 'ready' ? sample.data : undefined),
         this.now() + 1000,
         error?.retryAt ?? 0,
       );
+      const inActiveGame =
+        (sample.status === 'ready' && ['in_game', 'agent_select'].includes(sample.data.state)) ||
+        (gate?.sample?.status === 'ready' &&
+          ['in_game', 'agent_select'].includes(gate.sample.data.state));
+      if (inActiveGame)
+        notBefore = Math.min(notBefore, Math.max(now + 20000, error?.retryAt ?? 0));
       sample =
         sample.status === 'ready'
           ? { ...sample, data: { ...sample.data, nextCheckAt: notBefore } }
