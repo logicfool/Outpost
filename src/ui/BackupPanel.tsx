@@ -11,6 +11,7 @@ export function BackupPanel({ model }: { model: AppModel }) {
   const [open, setOpen] = useState(false),
     [reports, setReports] = useState(true),
     [restoreSettings, setRestoreSettings] = useState(false);
+  const [estimate, setEstimate] = useState<number | undefined>(undefined);
   const [pending, setPending] = useState<BackupFile>(),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState('');
@@ -26,6 +27,19 @@ export function BackupPanel({ model }: { model: AppModel }) {
       generation.current++;
     };
   }, []);
+  useEffect(() => {
+    let live = true;
+    setEstimate(undefined);
+    model
+      .estimateBackupSize(reports)
+      .then((bytes) => {
+        if (live) setEstimate(bytes || undefined);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [reports, model]);
   useEffect(() => {
     generation.current++;
     setPending(undefined);
@@ -182,6 +196,12 @@ export function BackupPanel({ model }: { model: AppModel }) {
                       onValueChange={setReports}
                     />
                   </View>
+                  {estimate !== undefined && (
+                    <Text style={[S.small, { color: C.subtle }]}>
+                      Estimated archive: {estimate < 1048576 ? `${Math.max(1, Math.round(estimate / 1024))} KB` : `≈${Math.round(estimate / 1048576)} MB`}
+                      {estimate > 200 * 1048576 ? ' — large archives take longer to write' : ''}
+                    </Text>
+                  )}
                   <Button
                     title={busy ? 'Working...' : 'Export account backup'}
                     icon="download"

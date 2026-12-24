@@ -4,6 +4,7 @@ import { yieldToUI } from '../core/cooperative';
 import { livePollInterval } from '../core/refreshPolicy';
 import { validateBackupData, type BackupData } from '../core/backup';
 import { mergeMatchSummaries, observedMarkets } from '../core/matchArchive';
+import { intersectMatches } from '../core/sharedMatches';
 import { matchPreview } from '../core/matchArchive';
 import { useAim } from './useAim';
 import type { Friend } from '../core/chatTypes';
@@ -997,6 +998,22 @@ export function useApp() {
     },
     [social.cacheFriendProfile],
   );
+  const sharedMatchesWith = useCallback(async (subject: string): Promise<MatchSummary[]> => {
+    const account = activeRef.current;
+    if (!account || account.demo) {
+      if (account?.demo) {
+        const demo = makeDemo();
+        return demo.snapshot.matches.status === 'ready' ? demo.snapshot.matches.data.slice(0, 3) : [];
+      }
+      return [];
+    }
+    const runtime = await getRuntime();
+    const [mine, theirs] = await Promise.all([
+      runtime.repository.archivedMatches(account.puuid, account.puuid, 0, 200),
+      runtime.repository.archivedMatches(account.puuid, subject, 0, 200),
+    ]);
+    return intersectMatches(mine, theirs);
+  }, []);
   const refreshFriendPortrait = useCallback(
     async (friend: Friend) => {
       const account = activeRef.current;
@@ -1243,6 +1260,12 @@ export function useApp() {
     },
     [actions.listPresets, aim.aimPresets, history, settings],
   );
+  const estimateBackupSize = useCallback(async (includeReports: boolean): Promise<number> => {
+    const a = activeRef.current;
+    if (!a || a.demo) return 0;
+    const estimate = (await getRuntime()).repository.estimateBackupSize;
+    return estimate ? estimate(a.puuid, includeReports) : 0;
+  }, []);
   const restoreBackupData = useCallback(
     async (input: BackupData, restoreSettings: boolean) => {
       const a = activeRef.current,
@@ -1371,6 +1394,7 @@ export function useApp() {
     setVideoSound,
     savedMarkets,
     exportBackupData,
+    estimateBackupSize,
     restoreBackupData,
     refreshMedia,
     refresh,
@@ -1390,6 +1414,7 @@ export function useApp() {
     refreshProfile,
     cachedPlayerProfile,
     playerProfile,
+    sharedMatchesWith,
     playerMatches,
     playerRank,
     mapRatings,

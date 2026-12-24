@@ -87,3 +87,27 @@ if (fs.existsSync(webview)) {
     console.log('Applied iOS WebView file-scheme guard');
   }
 }
+
+// Replace the stock Live Activity widget layout with the Outpost scoreboard layout:
+// allied score on the left, enemy score on the right, round context and progress below.
+const liveActivityWidget = path.join(
+  __dirname,
+  '..',
+  'node_modules',
+  'expo-live-activity',
+  'ios-files',
+  'LiveActivityWidget.swift',
+);
+const liveActivityCustom = path.join(__dirname, 'live-activity', 'LiveActivityWidget.swift');
+if (fs.existsSync(liveActivityWidget) && fs.existsSync(liveActivityCustom)) {
+  const custom = fs.readFileSync(liveActivityCustom, 'utf8');
+  if (fs.readFileSync(liveActivityWidget, 'utf8') !== custom) {
+    const stock = fs.readFileSync(liveActivityWidget, 'utf8');
+    if (!stock.includes('scoreParts') && !stock.includes('DynamicIslandExpandedRegion(.leading'))
+      throw new Error(
+        'Review expo-live-activity before patching: unexpected upstream widget layout.',
+      );
+    fs.writeFileSync(liveActivityWidget, custom);
+    console.log('Applied Outpost Live Activity scoreboard layout');
+  }
+}

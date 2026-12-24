@@ -95,7 +95,7 @@ test('cancelling backup selection causes no restore or writes', async () => {
 });
 test('oversize selected file is rejected before reading its body', async () => {
   const h = fixture();
-  h.options.size = 65 * 1024 * 1024;
+  h.options.size = 260 * 1024 * 1024;
   await assert.rejects(
     h.api.selectBackupFile(() => {}),
     (e) => e.code === 'BACKUP_SIZE',

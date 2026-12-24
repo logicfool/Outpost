@@ -19,7 +19,7 @@ import {
 } from './matchArchive';
 import { AppError, object, safeMedia, uuid } from './validation';
 import { preferences } from './preferences';
-export const BACKUP_LIMIT_BYTES = 64 * 1024 * 1024;
+export const BACKUP_LIMIT_BYTES = 256 * 1024 * 1024;
 export interface BackupData {
   account: Pick<
     Account,
@@ -45,6 +45,7 @@ export interface BackupFile {
 }
 export interface BackupStore {
   exportAccountData(id: string, includeReports: boolean): Promise<BackupData>;
+  estimateBackupSize?(id: string, includeReports: boolean): Promise<number>;
   restoreAccountData(
     id: string,
     data: BackupData,

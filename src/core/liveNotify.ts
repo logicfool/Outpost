@@ -20,8 +20,11 @@ export function liveNotifyView(game?: LiveGame, mapName?: string): LiveNotifyVie
   if (!game?.matchId || (game.state !== 'in_game' && game.state !== 'agent_select')) return;
   const score = pair(game),
     where = game.state === 'agent_select' ? 'Agent select' : mapName || 'Live match';
+  const round = game.progress?.roundNumber;
+  const context =
+    typeof round === 'number' && round >= 1 ? `${where} · Round ${round}` : where;
   const title = score ? `${score.ally} — ${score.enemy}` : where,
-    subtitle = score ? where : undefined;
+    subtitle = score ? context : undefined;
   const share = score ? score.ally / Math.max(1, score.ally + score.enemy) : 0.5;
   return {
     key: [game.matchId, game.state, score?.ally ?? '-', score?.enemy ?? '-'].join('|'),

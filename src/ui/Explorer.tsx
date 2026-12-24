@@ -423,6 +423,9 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
                 {player.subject !== model.active?.puuid && (
                   <ComparisonCard model={model} opponent={comparisonPerformance} />
                 )}
+                {player.subject !== model.active?.puuid && (
+                  <SharedMatchesCard model={model} player={resolved} onNavigate={onNavigate} />
+                )}
                 <SectionHeader title="Match history" />
                 {data?.matches.status === 'ready' ? (
                   <MatchFilterBar
@@ -463,6 +466,79 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
         }
       />
     </ModalPage>
+  );
+}
+
+function SharedMatchesCard({
+  model,
+  player,
+  onNavigate,
+}: {
+  model: AppModel;
+  player: PlayerRef;
+  onNavigate: Navigate;
+}) {
+  const { C, S } = useTheme();
+  const [state, setState] = useState<
+    | { kind: 'idle' }
+    | { kind: 'loading' }
+    | { kind: 'ready'; rows: MatchSummary[] }
+    | { kind: 'error'; message: string }
+  >({ kind: 'idle' });
+  const load = useCallback(async () => {
+    if (state.kind === 'loading') return;
+    setState({ kind: 'loading' });
+    try {
+      const rows = await model.sharedMatchesWith(player.subject);
+      setState({ kind: 'ready', rows });
+    } catch (e) {
+      setState({ kind: 'error', message: safeError(e).message });
+    }
+  }, [state.kind, model, player.subject]);
+  return (
+    <View style={[S.card, { padding: 14, gap: 10 }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Matches together"
+        onPress={() => void load()}
+        style={[S.between, { minHeight: 32 }]}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Feather name="users" size={16} color={C.accent} />
+          <Text style={[S.body, { fontWeight: '700' }]}>Matches together</Text>
+        </View>
+        {state.kind === 'loading' ? (
+          <ActivityIndicator color={C.accent} />
+        ) : (
+          <Feather
+            name={state.kind === 'ready' ? 'chevron-up' : 'chevron-down'}
+            size={18}
+            color={C.subtle}
+          />
+        )}
+      </Pressable>
+      {state.kind === 'error' && (
+        <Text style={[S.small, { color: C.danger }]}>{state.message}</Text>
+      )}
+      {state.kind === 'ready' &&
+        (state.rows.length ? (
+          <View style={{ gap: 12 }}>
+            {state.rows.map((match) => (
+              <HistoryRow
+                key={match.id}
+                catalog={model.catalog}
+                match={match}
+                onOpen={(id) => onNavigate({ type: 'match', id, subject: player.subject })}
+              />
+            ))}
+          </View>
+        ) : (
+          <Text style={[S.small, { color: C.subtle }]}>
+            No shared matches in the synced history. Load older matches on both profiles to look
+            further back.
+          </Text>
+        ))}
+    </View>
   );
 }
 

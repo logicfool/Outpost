@@ -537,6 +537,16 @@ export function StoreScreen({ model, onItem, onNavigate }: Props) {
         <View style={{ gap: 16, paddingBottom: 16 }}>
           <TabHeader title="Store" />
           <Wallet model={model} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open store history"
+            onPress={() => onNavigate({ type: 'market-history' })}
+            style={[S.row, { gap: 6, alignSelf: 'flex-end', paddingVertical: 4 }]}
+          >
+            <Feather name="clock" size={14} color={C.subtle} />
+            <Text style={[S.small, { color: C.subtle, fontWeight: '600' }]}>Store history</Text>
+            <Feather name="chevron-right" size={14} color={C.subtle} />
+          </Pressable>
           <Tabs
             value={tab}
             onChange={setTab}

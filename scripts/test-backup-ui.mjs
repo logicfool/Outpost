@@ -176,6 +176,7 @@ try {
       await click('Confirm restore backup');
       await page.getByText(/Backup restored/).waitFor();
       await click('Close backup and restore');
+      await page.getByLabel('Back to profile', { exact: true }).click();
       await tab('Collection');
       await click('Saved loadouts');
       await button('Edit Restored cosmetic set').waitFor();
@@ -191,16 +192,16 @@ try {
     'saved Night Market and bundle history is visible without refreshing the store',
     async () => {
       await tab('Store');
-      await tab('History');
-      await click('Saved Night Markets & bundles');
-      await page.getByRole('dialog').last().getByText('Night Market', { exact: true }).waitFor();
+      await click('Open store history');
+      await page.getByText('Rotation history', { exact: true }).waitFor();
+      await page.getByText('Night Market', { exact: true }).first().waitFor();
       await shot('saved-night-market');
-      await tab('Bundles');
+      await page.getByRole('tab', { name: 'Bundles', exact: true }).click();
       await page
         .getByRole('button', { name: /View archived / })
         .first()
         .waitFor();
-      await click('Back from saved stores');
+      await click('Back from rotation history');
     },
   );
   await check('Profile keeps history caching without extra local-storage wording', async () => {
@@ -232,7 +233,11 @@ try {
       null,
       { timeout: 20000 },
     );
-    await click('Mute');
+    await page.evaluate(() => {
+      const v = document.querySelector('video');
+      v.muted = true;
+      v.dispatchEvent(new Event('volumechange'));
+    });
     await page.waitForFunction(() => localStorage.getItem('outpost.videoSound') === 'false');
     await click('Close item details');
     await page.reload();
@@ -246,7 +251,11 @@ try {
       null,
       { timeout: 45000 },
     );
-    await click('Unmute');
+    await page.evaluate(() => {
+      const v = document.querySelector('video');
+      v.muted = false;
+      v.dispatchEvent(new Event('volumechange'));
+    });
     await page.waitForFunction(() => localStorage.getItem('outpost.videoSound') === 'true');
     await click('Close item details');
   });

@@ -19,6 +19,26 @@ export function backupRepository(
       await db.getAllAsync<{ data: string }>(`SELECT data FROM ${table} WHERE account_id=?`, id)
     ).map((r) => JSON.parse(r.data));
   return {
+    async estimateBackupSize(id, includeReports) {
+      id = uuid(id);
+      let size = 0;
+      for (const table of [
+        'presets',
+        'aim_presets',
+        'match_summaries',
+        'market_history',
+        'history',
+        ...(includeReports ? ['match_reports'] : []),
+      ])
+        size +=
+          (
+            await db.getFirstAsync<{ bytes: number }>(
+              `SELECT COALESCE(SUM(length(data)),0) AS bytes FROM ${table} WHERE account_id=?`,
+              id,
+            )
+          )?.bytes ?? 0;
+      return size;
+    },
     async exportAccountData(id, includeReports) {
       id = uuid(id);
 
@@ -44,11 +64,26 @@ export function backupRepository(
                   id,
                 )
               )?.bytes ?? 0;
-          if (size > BACKUP_LIMIT_BYTES - 2000000)
+          if (size > BACKUP_LIMIT_BYTES - 2000000) {
+            const mb = Math.round(size / 1048576);
+            let hint = 'Disable full reports to export basic match history.';
+            if (includeReports) {
+              let basic = 0;
+              for (const table of ['presets', 'aim_presets', 'match_summaries', 'market_history', 'history'])
+                basic +=
+                  (
+                    await db.getFirstAsync<{ bytes: number }>(
+                      `SELECT COALESCE(SUM(length(data)),0) AS bytes FROM ${table} WHERE account_id=?`,
+                      id,
+                    )
+                  )?.bytes ?? 0;
+              hint = `Disable full reports to export about ${Math.max(1, Math.round(basic / 1048576))} MB of basic match history instead.`;
+            }
             throw new AppError(
               'BACKUP_SIZE',
-              'This archive is too large. Disable full reports to export basic match history.',
+              `This archive would be about ${mb} MB, over the ${Math.round(BACKUP_LIMIT_BYTES / 1048576)} MB export cap. ${hint}`,
             );
+          }
           const snapshot = await one('SELECT data FROM snapshots WHERE account_id=?', id),
             aim = await one('SELECT data FROM aim_state WHERE account_id=?', id);
           const matches = await db.getAllAsync<{ subject: string; data: string }>(
