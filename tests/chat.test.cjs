@@ -597,13 +597,13 @@ test('presence refresh force-requests last roster state through XMPP', (t) => {
   const h = harness(t);
   h.start();
   assert.equal(h.chat.refreshPresence(), true);
-  const write = h.writes.at(-2);
+  const write = h.writes.at(-1);
   assert.match(write, /type="get"/);
   assert.match(write, /last_state="true"/);
   const id = /id="([^"]+)"/.exec(write)[1];
   assert.match(id, /^outpost-refresh-presence-/);
   assert.equal(h.chat.refreshPresence(), false, 'presence refresh is rate limited');
-  assert.match(h.writes.at(-1), /<presence type="probe" to="/);
+  assert.doesNotMatch(h.writes.at(-1), /<presence type="probe"/);
   const THIRD = '33333333-3333-4333-8333-333333333333';
   h.feed(
     `<iq id="${id}" type="result"><query xmlns="jabber:iq:riotgames:roster"><item jid="${OTHER}@ap1.pvp.net" subscription="both"><id name="Friend" tagline="TEST"/></item><item jid="${THIRD}@ap1.pvp.net" subscription="both"><id name="Third" tagline="TEST"/></item></query></iq>`,

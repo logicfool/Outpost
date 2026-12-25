@@ -306,6 +306,19 @@ function AppContent({ model }: { model: AppModel }) {
         style={({ pressed }) => [toolbarButton, pressed && { opacity: 0.65 }]}
       >
         <PlayerAvatar card={ownCard} catalog={model.catalog} size={32} circular />
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: 6,
+            left: 6,
+            width: 32,
+            height: 32,
+            borderRadius: 16,
+            borderWidth: 1,
+            borderColor: C.border,
+          }}
+        />
       </Pressable>
   ) : null;
   const hideTabs = tab === 'account' || !!explorer || !!accountRoute;

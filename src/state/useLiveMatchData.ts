@@ -30,14 +30,6 @@ export function useLiveScore(model: AppModel, view: LiveViewState) {
   const scoped = view.accountId === model.active?.puuid && view.matchId === game?.matchId;
   const progress = scoped ? retainedLiveScore(view, game, current) : undefined;
   const live = hasScorePair(current) && !!progressLabel(current, Math.max(now, Date.now()));
-  useEffect(() => {
-    if (game?.state !== 'in_game' || !game.matchId) return;
-    model.refreshPresence?.();
-    const timer = setInterval(() => {
-      if (AppState.currentState === 'active') model.refreshPresence?.();
-    }, 15000);
-    return () => clearInterval(timer);
-  }, [game?.state, game?.matchId, model.refreshPresence]);
   return { progress, live, now: Math.max(now, Date.now()) };
 }
 

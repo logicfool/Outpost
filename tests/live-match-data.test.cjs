@@ -244,7 +244,7 @@ test('hidden live players are still rank-checked when Riot exposes their MMR', a
   assert.deepEqual(checked, [OTHER]);
   assert.equal(result.ranks[OTHER].name, 'Gold 3');
 });
-test('an in-game roster without a score force-refreshes XMPP presence', async (t) => {
+test('an in-game roster does not probe the chat connection automatically', async (t) => {
   const h = harness(),
     hooks = h.load('src/state/useLiveMatchData.ts'),
     view = new LiveMatchMemory().forMatch(ID, MATCH);
@@ -263,5 +263,9 @@ test('an in-game roster without a score force-refreshes XMPP presence', async (t
     tree = Renderer.create(React.createElement(Probe));
   });
   t.after(() => act(() => tree.unmount()));
-  assert.equal(calls, 1);
+  assert.equal(
+    calls,
+    0,
+    'manual refresh may re-read the roster, automatic live polling must not probe chat',
+  );
 });

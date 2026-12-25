@@ -23,12 +23,6 @@ function TabToolbar({ action }: { action?: ToolbarAction }) {
   if (!switcher && !action) return null;
   return (
     <View style={styles.tabActions} pointerEvents="box-none">
-      <NavSurface
-        pointerEvents="none"
-        glassRadius={18}
-        style={[styles.capsule, { backgroundColor: C.surface }]}
-        glassStyle={{ backgroundColor: 'rgba(255,255,255,0.08)' }}
-      />
       {switcher}
       {action && (
         <Pressable
@@ -38,7 +32,14 @@ function TabToolbar({ action }: { action?: ToolbarAction }) {
           onPress={action.onPress}
           style={({ pressed }) => [toolbarButton, pressed && { opacity: 0.65 }]}
         >
-          <Feather name={action.icon} size={19} color={C.ink} />
+          <View
+            style={[
+              styles.toolbarIcon,
+              { backgroundColor: C.raised, borderColor: C.border },
+            ]}
+          >
+            <Feather name={action.icon} size={18} color={C.ink} />
+          </View>
         </Pressable>
       )}
     </View>
@@ -137,15 +138,13 @@ const styles = StyleSheet.create({
   tabHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   tabTitle: { flex: 1, minWidth: 0 },
   tabActions: { flexDirection: 'row', alignItems: 'center' },
-  capsule: {
-    position: 'absolute',
-    top: 4,
-    bottom: 4,
-    left: 0,
-    right: 0,
-    borderRadius: 18,
-    borderWidth: 0.5,
-    borderColor: 'rgba(255,255,255,0.18)',
+  toolbarIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   header: {
     position: 'absolute',

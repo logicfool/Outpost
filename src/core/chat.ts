@@ -87,7 +87,6 @@ export class RiotChat {
   private lastFriendWrite = -Infinity;
   private resources = new Map<string, Map<string, Partial<Friend>>>();
   private lastPresenceRefresh = -Infinity;
-  private lastRosterRefresh = -Infinity;
   private state: ChatState = { status: 'disconnected', unread: {}, friends: [], messages: {} };
   constructor(
     private transport: ChatTransport,
@@ -105,14 +104,9 @@ export class RiotChat {
     const now = this.now();
     if (!force && now - this.lastPresenceRefresh < 15000) return false;
     this.lastPresenceRefresh = now;
-    if (force || now - this.lastRosterRefresh >= 60000) {
-      this.lastRosterRefresh = now;
-      this.sendRaw(
-        `<iq id="outpost-refresh-presence-${++this.counter}" type="get"><query xmlns="jabber:iq:riotgames:roster" last_state="true"/></iq>`,
-      );
-    }
+    // Keep refresh limited to the roster query Riot clients use; probe stanzas can break the stream.
     this.sendRaw(
-      `<presence type="probe" to="${xml(`${this.credentials.subject}@${this.credentials.domain}`)}"/>`,
+      `<iq id="outpost-refresh-presence-${++this.counter}" type="get"><query xmlns="jabber:iq:riotgames:roster" last_state="true"/></iq>`,
     );
     return true;
   }
