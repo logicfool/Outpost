@@ -67,6 +67,7 @@
       "reactNativeDirectoryCheck": {
         "exclude": [
           "@react-native-cookies/cookies",
+          "expo-live-activity",
           "react-native-tcp-socket"
         ]
       }

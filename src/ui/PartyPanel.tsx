@@ -1070,28 +1070,6 @@ export function PartyPanel({
           />
         }
       >
-        {party.error && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Dismiss party error"
-            onPress={party.dismissError}
-            style={{
-              flexDirection: 'row',
-              gap: 10,
-              alignItems: 'center',
-              padding: 12,
-              borderRadius: 14,
-              backgroundColor: C.surface,
-            }}
-          >
-            <Feather name="alert-circle" size={16} color={C.accent} />
-            <Text testID="party-error" style={[S.small, { color: C.ink, flex: 1 }]}>
-              {party.error}
-            </Text>
-            <Feather name="x" size={14} color={C.subtle} />
-          </Pressable>
-        )}
-
         {!section && party.busy ? (
           <SkeletonGroup label="Loading your party">
             <Bone height={150} radius={18} />
@@ -1145,6 +1123,34 @@ export function PartyPanel({
           </>
         )}
       </ScrollView>
+      {party.error && (
+        <View
+          pointerEvents="box-none"
+          style={{ position: 'absolute', left: 16, right: 16, bottom: 14, zIndex: 20 }}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss party error"
+            onPress={party.dismissError}
+            style={{
+              flexDirection: 'row',
+              gap: 10,
+              alignItems: 'center',
+              padding: 12,
+              borderRadius: 14,
+              backgroundColor: C.surface,
+              borderWidth: 1,
+              borderColor: C.border,
+            }}
+          >
+            <Feather name="alert-circle" size={16} color={C.accent} />
+            <Text testID="party-error" style={[S.small, { color: C.ink, flex: 1 }]}>
+              {party.error}
+            </Text>
+            <Feather name="x" size={14} color={C.subtle} />
+          </Pressable>
+        </View>
+      )}
     </ModalPage>
   );
 }

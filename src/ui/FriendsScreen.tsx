@@ -2,7 +2,15 @@ import { ChatConnectionNotice } from './ChatConnectionNotice';
 import { useFriendPortraits } from '../state/useFriendPortraits';
 import { useNavInset } from './NavInsets';
 import React, { memo, useCallback, useEffect, useMemo, useState, useDeferredValue } from 'react';
-import { Animated, Platform, View, Text, Pressable, StyleSheet } from 'react-native';
+import {
+  Animated,
+  Platform,
+  View,
+  Text,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+} from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import type { AppModel } from '../state/useApp';
 import type { Friend } from '../core/chatTypes';
@@ -52,6 +60,8 @@ const FriendRow = memo(function FriendRow({
 }) {
   const { C, S } = useTheme(),
     styles = useThemedStyles(makeStyles);
+  const { width } = useWindowDimensions();
+  const compact = width <= 340;
   const rank = friend.tier !== undefined ? catalog.tiers[String(friend.tier)] : undefined;
   const state = !connected
     ? 'unknown'
@@ -61,7 +71,15 @@ const FriendRow = memo(function FriendRow({
         ? 'away'
         : 'online';
   return (
-    <View style={[styles.row, styles.cell, first && styles.cellFirst, last && styles.cellLast]}>
+    <View
+      style={[
+        styles.row,
+        styles.cell,
+        compact && { gap: 8, paddingHorizontal: 10 },
+        first && styles.cellFirst,
+        last && styles.cellLast,
+      ]}
+    >
       {(partyBefore || partyAfter) && (
         <View
           pointerEvents="none"
@@ -78,13 +96,19 @@ const FriendRow = memo(function FriendRow({
         />
       )}
       <Pressable
-        style={styles.person}
+        style={[styles.person, compact && { gap: 8 }]}
         accessibilityRole="button"
         accessibilityLabel={`View ${playerLabel(friend)} profile`}
         disabled={!connected || !!friend.hidden}
         onPress={() => onOpen(friend)}
       >
-        <PlayerAvatar card={friend.card} catalog={catalog} status={state} size={40} presenceRing="#1C1C1E" />
+        <PlayerAvatar
+          card={friend.card}
+          catalog={catalog}
+          status={state}
+          size={compact ? 36 : 40}
+          presenceRing="#1C1C1E"
+        />
         <View style={styles.identity}>
           <Text style={S.h3} numberOfLines={1}>
             {playerLabel(friend)}
@@ -112,7 +136,7 @@ const FriendRow = memo(function FriendRow({
             source={{ uri: rank.image }}
             transition={0}
             contentFit="contain"
-            style={styles.rank}
+            style={[styles.rank, compact && { width: 22, height: 26 }]}
             accessibilityLabel={`${rank.name}${!connected ? ' (last reported)' : ''}`}
           />
         )}
@@ -130,7 +154,7 @@ const FriendRow = memo(function FriendRow({
         accessibilityRole="button"
         accessibilityLabel={`Chat with ${playerLabel(friend)}`}
         onPress={() => onChat(friend.subject)}
-        style={styles.chat}
+        style={[styles.chat, compact && { width: 36 }]}
         hitSlop={3}
       >
         <Feather name="message-circle" size={19} color={C.muted} />

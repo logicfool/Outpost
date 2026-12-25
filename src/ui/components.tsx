@@ -14,6 +14,7 @@ import {
   Text,
   TextInput,
   type ViewStyle,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -78,23 +79,28 @@ export function ListRow({
   onPress?: () => void;
 }) {
   const { C, S } = useTheme();
+  const { width } = useWindowDimensions();
+  const compact = width <= 340;
   const content = (
     <>
       {icon ? (
         <View
           style={{
-            width: 24,
+            width: compact ? 20 : 24,
             height: 28,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Feather name={icon} size={18} color={C.accent} />
+          <Feather name={icon} size={compact ? 16 : 18} color={C.accent} />
         </View>
       ) : null}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         {typeof title === 'string' ? (
-          <Text style={S.h3} numberOfLines={1}>
+          <Text
+            style={[S.h3, compact && { fontSize: 15, lineHeight: 20 }]}
+            numberOfLines={compact ? 2 : 1}
+          >
             {title}
           </Text>
         ) : (
@@ -112,7 +118,17 @@ export function ListRow({
       </View>
       {value ? (
         typeof value === 'string' ? (
-          <Text style={[S.small, { maxWidth: '38%', textAlign: 'right' }]} numberOfLines={1}>
+          <Text
+            style={[
+              S.small,
+              {
+                maxWidth: compact ? '32%' : '38%',
+                textAlign: 'right',
+                fontSize: compact ? 12 : S.small.fontSize,
+              },
+            ]}
+            numberOfLines={1}
+          >
             {value}
           </Text>
         ) : (
@@ -120,16 +136,18 @@ export function ListRow({
         )
       ) : null}
       {trailing}
-      {(chevron ?? !!onPress) ? <Feather name="chevron-right" size={17} color={C.subtle} /> : null}
+      {(chevron ?? !!onPress) ? (
+        <Feather name="chevron-right" size={compact ? 15 : 17} color={C.subtle} />
+      ) : null}
     </>
   );
   const style = {
     minHeight: 54,
-    paddingHorizontal: 16,
+    paddingHorizontal: compact ? 12 : 16,
     paddingVertical: 10,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    gap: 12,
+    gap: compact ? 8 : 12,
     borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth,
     borderBottomColor: C.border,
     opacity: disabled ? 0.5 : 1,

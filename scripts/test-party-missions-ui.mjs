@@ -148,6 +148,8 @@ try {
     await page.getByTestId('party-error').waitFor();
     assert.match(await page.getByTestId('party-error').innerText(), /Demo/i);
     await shot('party-demo-blocked');
+    await button('Dismiss party error').click();
+    assert.equal(await page.getByTestId('party-error').count(), 0);
   });
   await check('party settings, invites and codes follow the members list', async () => {
     const y = async (id) => (await page.getByTestId(id).boundingBox()).y;
@@ -160,6 +162,19 @@ try {
     assert.ok((await y('party-edit-members')) < (await y('party-queue-unrated')));
     assert.ok((await y('party-queue-unrated')) < (await y('party-access-open')));
     assert.ok((await y('party-access-open')) < (await y('party-code-input')));
+  });
+  await check('party mutation feedback remains visible from lower controls', async () => {
+    const generate = button('Generate party code');
+    await generate.scrollIntoViewIfNeeded();
+    await generate.click();
+    const notice = page.getByTestId('party-error');
+    await notice.waitFor();
+    assert.match(await notice.innerText(), /Demo/i);
+    const box = await notice.boundingBox();
+    assert.ok(box, 'party error has a rendered box');
+    assert.ok(box.y >= 0 && box.y + box.height <= 844, 'party error is inside the viewport');
+    await shot('party-error-floating');
+    await button('Dismiss party error').click();
   });
   await check('only online friends outside a party are offered for invite', async () => {
     const friends = page.locator('[data-testid^="party-invite-friend-"]');
@@ -254,6 +269,7 @@ try {
     await goProfile();
     await tab('Settings').click();
     await tab('Light').click();
+    await button('Back to profile').click();
     await tab('Battle Pass').click();
     await page.getByText('WEEKLY MISSIONS', { exact: true }).waitFor();
     await shot('missions-light');
