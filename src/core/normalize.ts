@@ -210,8 +210,9 @@ export function normalizeCollection(raw: unknown, catalog: Catalog): CatalogItem
   const unique = new Map<string, CatalogItem>();
   for (const value of groups) {
     const group = object(value),
-      kind = Object.entries(ITEM_TYPES).find(([, id]) => id === group.ItemTypeID)?.[0] as
-        CatalogItem['kind'] | undefined;
+      kind = Object.entries(ITEM_TYPES).find(
+        ([, id]) => id === text(group.ItemTypeID).toLowerCase(),
+      )?.[0] as CatalogItem['kind'] | undefined;
     for (const rawItem of requiredArray(group.Entitlements, 'owned items')) {
       const item = catalogItem(catalog, text(object(rawItem).ItemID), kind ?? 'unknown');
 

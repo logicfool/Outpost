@@ -374,7 +374,7 @@ export function LiveRoster({
                   )}
                 </View>
               ) : null}
-              {!p.hidden && !statsEnabled && (
+              {!statsEnabled && (
                 <View style={{ alignItems: 'center', gap: 3, width: 60 }}>
                   {rank.image ? (
                     <Image

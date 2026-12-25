@@ -47,6 +47,8 @@ import {
   makeDemo,
 } from '../core/demo';
 import { AppError, safeError } from '../core/validation';
+import { ITEM_TYPES } from '../core/normalize';
+import { STARTER_AGENT_IDS } from '../core/agentSelect';
 import { getRuntime } from '../platform/runtime';
 import { configureBackground } from '../platform/background';
 import {
@@ -864,6 +866,7 @@ export function useApp() {
     async (reason: 'auto' | 'manual' = 'auto'): Promise<Section<LiveGame>> => {
       const account = activeRef.current;
       if (!account) return { status: 'error', code: 'NO_ACCOUNT', message: 'Select an account.' };
+      if (reason === 'manual' && !account.demo) social.refreshPresence(true);
       if (liveFlight.current?.id === account.puuid) {
         const waitingEpoch = epoch.current,
           result = await liveFlight.current.work;
@@ -912,7 +915,7 @@ export function useApp() {
         if (liveFlight.current?.work === work) liveFlight.current = null;
       }
     },
-    [],
+    [social.refreshPresence],
   );
   const cachedPlayerProfile = useCallback(
     async (player: PlayerRef): Promise<PlayerProfile | null> => {
@@ -1344,6 +1347,15 @@ export function useApp() {
     }
     return (await (await getRuntime()).client(account.puuid)).rank(player.subject);
   }, []);
+  const ownedAgentIds = useCallback(async (fresh = true) => {
+    const account = activeRef.current;
+    if (!account) throw new AppError('NO_ACCOUNT', 'Select an account.');
+    if (account.demo) return new Set(STARTER_AGENT_IDS);
+    const client = await (await getRuntime()).client(account.puuid),
+      ids = await client.ownedIds(ITEM_TYPES.agent, fresh);
+    for (const id of STARTER_AGENT_IDS) ids.add(id);
+    return ids;
+  }, []);
   const mapRatings = useCallback(async () => {
     const account = activeRef.current;
     if (!account) throw new AppError('NO_ACCOUNT', 'Select an account.');
@@ -1417,6 +1429,7 @@ export function useApp() {
     sharedMatchesWith,
     playerMatches,
     playerRank,
+    ownedAgentIds,
     mapRatings,
     premier,
     refreshFriendPortrait,

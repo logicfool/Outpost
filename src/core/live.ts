@@ -30,8 +30,9 @@ export function normalizeLive(
     returnedId = text(root.MatchID) || text(root.ID);
   if (returnedId && uuid(returnedId) !== uuid(matchId))
     throw new AppError('MATCH_SCOPE', 'The live match changed. Refresh to try again.');
+  const queueId = text(root.QueueID) || text(object(root.MatchmakingData).QueueID);
   const gauntletMode = isGauntlet({
-    queue: text(root.QueueID),
+    queue: queueId,
     mapId: text(root.MapID) || text(root.MapId),
   });
   const rawTeams = [...array(root.Teams), root.AllyTeam, root.EnemyTeam]
@@ -95,11 +96,11 @@ export function normalizeLive(
     mapId,
     progress:
       state === 'in_game'
-        ? matchProgress(raw, players.get(self)!.teamId, text(root.QueueID), Date.now())
+        ? matchProgress(raw, players.get(self)!.teamId, queueId, Date.now())
         : undefined,
     map: map?.name ?? (mapId.split('/').pop() || undefined),
     mapImage: map?.image,
-    queue: queueKey(root.QueueID) || undefined,
+    queue: queueKey(queueId) || undefined,
     gamePod: text(root.GamePodID) || undefined,
     players: [...players.values()],
     observedAt: Date.now(),

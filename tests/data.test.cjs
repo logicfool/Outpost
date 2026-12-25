@@ -95,6 +95,8 @@ test('inventory collapses duplicate skin levels', () => {
     ],
   };
   assert.equal(n.normalizeCollection(data, catalog()).length, 1);
+  data.EntitlementsByTypes[0].ItemTypeID = n.ITEM_TYPES.skin.toUpperCase();
+  assert.equal(n.normalizeCollection(data, catalog()).length, 1);
 });
 test('malformed inventory is not a successful empty collection', () =>
   assert.throws(() => n.normalizeCollection({}, catalog()), code('SCHEMA')));

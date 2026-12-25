@@ -70,7 +70,7 @@ test('an invalid presence cannot generate score candidates', () => {
   assert.equal(presenceProgress(data, true, NOW), undefined);
   assert.equal(sharedPartyProgress(data, true, NOW), undefined);
 });
-test('a non-owner party score stays separate until own match context supplies orientation', () => {
+test('a non-owner party score is live and remains orientable through match context', () => {
   const { presenceProgress, sharedPartyProgress } = require('../.test-build/liveProgress.js');
   const raw = {
     sessionLoopState: 'INGAME',
@@ -84,7 +84,7 @@ test('a non-owner party score stays separate until own match context supplies or
     partyOwnerMatchScoreAllyTeam: 12,
     partyOwnerMatchScoreEnemyTeam: 10,
   };
-  assert.equal(presenceProgress(raw, true, NOW), undefined);
+  assert.equal(presenceProgress(raw, true, NOW).allyScore, 12);
   const shared = sharedPartyProgress(raw, true, NOW);
   assert.ok(shared);
   const p = { ...self(), progress: undefined, partyProgress: shared };

@@ -63,7 +63,6 @@ export function liveTeams(game: LiveGame, ownId?: string) {
     }));
 }
 export function liveRank(player: LivePlayer, rank?: Ranked, catalog?: Catalog) {
-  if (player.hidden) return { name: 'Hidden', label: 'Rank', image: undefined, rr: null };
   const known = (n: unknown): boolean =>
     typeof n === 'number' && Number.isInteger(n) && n >= 3 && n <= 27;
   if (rank?.currentSeason && known(rank.tier))

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Image } from './CachedImage';
@@ -7,6 +7,7 @@ import { useTheme } from './theme';
 import type { AppModel } from '../state/useApp';
 import type { CatalogItem, LiveGame } from '../core/types';
 import { safeError } from '../core/validation';
+import { agentLocked, lockedAgentIds } from '../core/agentSelect';
 
 type Choice = { item: CatalogItem; locked: boolean };
 
@@ -29,14 +30,42 @@ export function AgentSelectPanel({ model, game }: { model: AppModel; game: LiveG
     !model.active?.demo && model.snapshot?.collection.status === 'ready'
       ? model.snapshot.collection.data
       : undefined;
-  const owned = useMemo(
-    () =>
-      new Set(
-        (collection ?? [])
-          .filter((item) => item.kind === 'agent')
-          .flatMap((item) => [item.id.toLowerCase(), item.canonicalId.toLowerCase()]),
-      ),
-    [collection],
+  const [directOwnership, setDirectOwnership] = useState<{
+    account?: string;
+    ids: Set<string>;
+  } | null>(null);
+  useEffect(() => {
+    const account = model.active?.puuid;
+    if (!account || model.active?.demo) {
+      setDirectOwnership(null);
+      return;
+    }
+    let alive = true;
+    setDirectOwnership(null);
+    model
+      .ownedAgentIds(true)
+      .then((ids) => {
+        if (alive && model.active?.puuid === account) setDirectOwnership({ account, ids });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [model.active?.puuid, model.active?.demo, model.ownedAgentIds, game.matchId]);
+  const ownershipReady = directOwnership?.account === model.active?.puuid;
+  const owned = useMemo(() => {
+    const set = new Set(
+      (collection ?? [])
+        .filter((item) => item.kind === 'agent')
+        .flatMap((item) => [item.id.toLowerCase(), item.canonicalId.toLowerCase()]),
+    );
+    if (ownershipReady) for (const id of directOwnership!.ids) set.add(id.toLowerCase());
+    if (self?.agentId) set.add(self.agentId.toLowerCase());
+    return set;
+  }, [collection, directOwnership, ownershipReady, self?.agentId]);
+  const lockedByOthers = useMemo(
+    () => lockedAgentIds(game.players ?? [], self),
+    [game.players, self],
   );
   const choices = useMemo<Choice[]>(
     () =>
@@ -44,12 +73,12 @@ export function AgentSelectPanel({ model, game }: { model: AppModel; game: LiveG
         .filter((item) => item.kind === 'agent' && !item.name.startsWith('Unresolved'))
         .map((item) => ({
           item,
-          locked: collection ? !owned.has(item.id.toLowerCase()) : false,
+          locked: agentLocked(item, owned, lockedByOthers),
         }))
         .sort(
           (a, b) => Number(a.locked) - Number(b.locked) || a.item.name.localeCompare(b.item.name),
         ),
-    [model.catalog.items, collection, owned],
+    [model.catalog.items, lockedByOthers, owned],
   );
   const selected = choices.find((choice) => sameAgent(choice.item, self?.agentId, self?.agent));
   const choose = async (choice: Choice, lock: boolean) => {

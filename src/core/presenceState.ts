@@ -12,14 +12,15 @@ export function presenceFields(raw: unknown) {
   };
 }
 
-export function valorantActivity(raw: unknown) {
+export function valorantActivity(raw: unknown, trustPartyOwner = false) {
   const { match, party } = presenceFields(raw),
     own = stateName(match.sessionLoopState);
-  const leader = party.isPartyOwner === true;
-  const fallback = leader ? stateName(party.partyOwnerSessionLoopState) : '';
+  const useOwnerFallback = trustPartyOwner || party.isPartyOwner === true;
+  const fallback = useOwnerFallback ? stateName(party.partyOwnerSessionLoopState) : '';
   const loop = ['INGAME', 'PREGAME', 'MENUS', 'REPLAY'].includes(own) ? own : fallback;
   const queue = queueKey(match.queueId) || queueKey(party.queueId) || undefined;
-  const mapId = text(match.matchMap) || (leader ? text(party.partyOwnerMatchMap) : '');
+  const mapId =
+    text(match.matchMap) || (useOwnerFallback ? text(party.partyOwnerMatchMap) : '');
   const presence =
     loop === 'INGAME'
       ? 'in_game'

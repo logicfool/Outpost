@@ -30,6 +30,14 @@ export function useLiveScore(model: AppModel, view: LiveViewState) {
   const scoped = view.accountId === model.active?.puuid && view.matchId === game?.matchId;
   const progress = scoped ? retainedLiveScore(view, game, current) : undefined;
   const live = hasScorePair(current) && !!progressLabel(current, Math.max(now, Date.now()));
+  useEffect(() => {
+    if (game?.state !== 'in_game' || !game.matchId) return;
+    model.refreshPresence?.();
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') model.refreshPresence?.();
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [game?.state, game?.matchId, model.refreshPresence]);
   return { progress, live, now: Math.max(now, Date.now()) };
 }
 
@@ -91,17 +99,19 @@ export function useLiveRanks(
   const [, redraw] = useReducer((n) => n + 1, 0),
     [loading, setLoading] = useState(true),
     [revision, refresh] = useReducer((n) => n + 1, 0);
-  const key = players
-    .filter((p) => !p.hidden)
-    .map((p) => p.subject)
-    .join(':');
+  const key = players.map((p) => p.subject).join(':');
   useEffect(() => {
     let alive = true;
     setLoading(true);
     void (async () => {
       for (const player of players) {
         if (!alive || view.accountId !== model.active?.puuid) return;
-        if (player.hidden || (!includeKnown && player.tier != null)) continue;
+        const embeddedRankKnown =
+          typeof player.tier === 'number' &&
+          Number.isInteger(player.tier) &&
+          player.tier >= 3 &&
+          player.tier <= 27;
+        if (!includeKnown && embeddedRankKnown) continue;
         const result = await loadRank(model, player, view);
         if (alive) redraw();
         if ((result.retryAt ?? 0) > Date.now()) break;

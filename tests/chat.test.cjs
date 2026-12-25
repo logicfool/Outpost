@@ -593,3 +593,43 @@ test('offline send and archive errors never ask for a manual chat connection', a
   await assert.rejects(async () => h.chat.send(OTHER, 'Draft kept'), expected);
   await assert.rejects(async () => h.chat.requestHistory(OTHER), expected);
 });
+test('presence refresh force-requests last roster state through XMPP', (t) => {
+  const h = harness(t);
+  h.start();
+  assert.equal(h.chat.refreshPresence(), true);
+  const write = h.writes.at(-2);
+  assert.match(write, /type="get"/);
+  assert.match(write, /last_state="true"/);
+  const id = /id="([^"]+)"/.exec(write)[1];
+  assert.match(id, /^outpost-refresh-presence-/);
+  assert.equal(h.chat.refreshPresence(), false, 'presence refresh is rate limited');
+  assert.match(h.writes.at(-1), /<presence type="probe" to="/);
+  const THIRD = '33333333-3333-4333-8333-333333333333';
+  h.feed(
+    `<iq id="${id}" type="result"><query xmlns="jabber:iq:riotgames:roster"><item jid="${OTHER}@ap1.pvp.net" subscription="both"><id name="Friend" tagline="TEST"/></item><item jid="${THIRD}@ap1.pvp.net" subscription="both"><id name="Third" tagline="TEST"/></item></query></iq>`,
+  );
+  assert.equal(h.chat.snapshot.friends.length, 2);
+});
+test('JWT presence payloads decode and sender timestamps control score freshness', (t) => {
+  const h = harness(t);
+  h.start();
+  const stamp = Date.now() - 30000,
+    json = JSON.stringify({
+      isValid: true,
+      matchPresenceData: { sessionLoopState: 'INGAME', queueId: 'competitive' },
+      partyPresenceData: {
+        isPartyOwner: true,
+        partyOwnerMatchScoreAllyTeam: 8,
+        partyOwnerMatchScoreEnemyTeam: 6,
+      },
+    }),
+    b64url = (value) => Buffer.from(value).toString('base64url'),
+    token = `${b64url('{"alg":"none"}')}.${b64url(json)}.signature`;
+  h.feed(
+    `<presence from="${OTHER}@ap1.pvp.net/desktop"><games><valorant><st>chat</st><s.t>${stamp}</s.t><p>${token}</p></valorant></games></presence>`,
+  );
+  const friend = h.chat.snapshot.friends[0];
+  assert.equal(friend.progress.allyScore, 8);
+  assert.equal(friend.updatedAt, stamp);
+  assert.equal(friend.progress.observedAt, stamp);
+});

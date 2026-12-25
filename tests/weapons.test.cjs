@@ -61,6 +61,7 @@ test('catalog preserves agent roles, descriptions, abilities, and hotkey metadat
             displayName: 'Jett',
             description: 'Representing her home country of South Korea.',
             isPlayableCharacter: true,
+            isBaseContent: true,
             displayIcon: 'https://media.valorant-api.com/agents/jett-icon.png',
             fullPortrait: 'https://media.valorant-api.com/agents/jett-full.png',
             role: {
@@ -81,6 +82,7 @@ test('catalog preserves agent roles, descriptions, abilities, and hotkey metadat
     }),
     jett = catalog.items[agentId];
   assert.equal(jett.role, 'Duelist');
+  assert.equal(jett.isDefault, true);
   assert.equal(jett.abilities[0].slot, 'Ability1');
   assert.equal(jett.abilities[0].name, 'Updraft');
   assert.match(jett.abilities[0].description, /propel/);

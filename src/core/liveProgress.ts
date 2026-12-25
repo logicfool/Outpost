@@ -6,7 +6,7 @@ import { object, text } from './validation';
 import { presenceFields } from './presenceState';
 import { isRoundQueue } from './queues';
 
-export const LIVE_SCORE_MAX_AGE = 180000;
+export const LIVE_SCORE_MAX_AGE = 120000;
 export const liveMapKey = (value: unknown) =>
   typeof value === 'string'
     ? value
@@ -39,6 +39,7 @@ export function presenceProgress(
   raw: unknown,
   inGame: boolean,
   now = Date.now(),
+  trustPartyOwner = false,
 ): MatchProgress | undefined {
   if (!inGame) return;
   const { root, match, party } = presenceFields(raw);
@@ -50,10 +51,16 @@ export function presenceProgress(
   const ownerMatchId = identityKey(party.partyOwnerMatchId) || identityKey(party.partyOwnerMatchID);
   const sameOwnerMatch = !!matchId && ownerMatchId.toLowerCase() === matchId.toLowerCase();
   const ownerConflict = !!matchId && !!ownerMatchId && !sameOwnerMatch;
+  const ownerInGame =
+    text(party.partyOwnerSessionLoopState).replace(/[_ -]/g, '').toUpperCase() === 'INGAME';
+  const ownerMap = text(party.partyOwnerMatchMap),
+    ownMap = text(match.matchMap),
+    compatibleOwnerMap = !ownerMap || !ownMap || sameMap(ownerMap, ownMap);
   if (
     (ally === undefined || enemy === undefined) &&
     !ownerConflict &&
-    (party.isPartyOwner === true || sameOwnerMatch)
+    compatibleOwnerMap &&
+    (trustPartyOwner || party.isPartyOwner === true || sameOwnerMatch || ownerInGame)
   ) {
     ally = count(party.partyOwnerMatchScoreAllyTeam);
     enemy = count(party.partyOwnerMatchScoreEnemyTeam);
@@ -69,6 +76,10 @@ export function presenceProgress(
       ? explicitRound
       : undefined;
   if (ally === undefined || enemy === undefined)
+    return validRound ? { roundNumber: validRound, source, observedAt: now, matchId } : undefined;
+  // Presence keeps an uninitialised 0 - 0 value before the first completed round.
+  // ValBuddy treats that sentinel as unknown rather than reporting a false score.
+  if (ally === 0 && enemy === 0)
     return validRound ? { roundNumber: validRound, source, observedAt: now, matchId } : undefined;
   const completedRounds = rounds ? ally + enemy : undefined;
   return {
@@ -221,7 +232,9 @@ export function ownLiveProgress(
         if (!game.matchId || ids.some((id) => !sameId(id, game.matchId!))) return;
       } else {
         if (game.presenceNotBefore && progress.observedAt < game.presenceNotBefore) return;
-        if (!sameMap(presence.mapId, game.mapId)) return;
+        if (teammate && !sameMap(presence.mapId, game.mapId)) return;
+        if (!teammate && presence.mapId && game.mapId && !sameMap(presence.mapId, game.mapId))
+          return;
         if (
           game.queue &&
           presence.queue &&
@@ -274,13 +287,30 @@ export function matchProgress(
   now = Date.now(),
 ): MatchProgress | undefined {
   const r = object(raw),
-    rows = Array.isArray(r.Teams) ? r.Teams.map(object) : [];
-  if (new Set(rows.map((t) => text(t.TeamID)).filter(Boolean)).size > 2) return;
-  const own = rows.find((t) => t.TeamID === teamId),
-    other = rows.find((t) => t.TeamID !== teamId);
-  const ally = count(own?.RoundsWon),
-    enemy = count(other?.RoundsWon),
-    n = count(r.CurrentRound);
+    rows = (Array.isArray(r.Teams) ? r.Teams : Array.isArray(r.teams) ? r.teams : []).map(object);
+  const rowTeam = (row: Record<string, unknown>) => text(row.TeamID) || text(row.teamId);
+  if (new Set(rows.map(rowTeam).filter(Boolean)).size > 2) return;
+  const ours = teamId.toLowerCase(),
+    own = rows.find((t) => rowTeam(t).toLowerCase() === ours),
+    other = rows.find((t) => {
+      const id = rowTeam(t).toLowerCase();
+      return !!id && id !== ours;
+    });
+  const score = (row?: Record<string, unknown>) =>
+    row &&
+    count(
+      first(
+        row.RoundsWon,
+        row.roundsWon,
+        row.NumPoints,
+        row.numPoints,
+        row.Score,
+        row.score,
+      ),
+    );
+  const ally = score(own),
+    enemy = score(other),
+    n = count(first(r.CurrentRound, r.currentRound, r.RoundNumber, r.roundNumber));
   const roundNumber = isRoundQueue(queue) && n !== undefined && n > 0 && n <= 200 ? n : undefined;
   if ((ally === undefined || enemy === undefined) && roundNumber === undefined) return;
   return {
@@ -288,6 +318,6 @@ export function matchProgress(
     roundNumber,
     source: 'match',
     observedAt: now,
-    matchId: text(r.MatchID) || undefined,
+    matchId: text(r.MatchID) || text(r.matchId) || undefined,
   };
 }

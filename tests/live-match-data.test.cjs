@@ -212,3 +212,56 @@ for (const os of ['android', 'ios'])
     );
     assert.equal(result.data.data.players[0].subject, OTHER);
   });
+test('hidden live players are still rank-checked when Riot exposes their MMR', async (t) => {
+  const h = harness(),
+    hooks = h.load('src/state/useLiveMatchData.ts'),
+    view = new LiveMatchMemory().forMatch(ID, MATCH);
+  const checked = [];
+  let result, tree;
+  const model = {
+    ...base(),
+    playerRank: async (player) => {
+      checked.push(player.subject);
+      return { tier: 12, name: 'Gold 3', currentSeason: true };
+    },
+  };
+  function Probe() {
+    result = hooks.useLiveRanks(
+      model,
+      [
+        { subject: OTHER, name: 'Resolved Private', hidden: true, tier: 0 },
+        { subject: ID, name: 'Known', tier: 18 },
+      ],
+      view,
+    );
+    return null;
+  }
+  await act(async () => {
+    tree = Renderer.create(React.createElement(Probe));
+    await flush();
+  });
+  t.after(() => act(() => tree.unmount()));
+  assert.deepEqual(checked, [OTHER]);
+  assert.equal(result.ranks[OTHER].name, 'Gold 3');
+});
+test('an in-game roster without a score force-refreshes XMPP presence', async (t) => {
+  const h = harness(),
+    hooks = h.load('src/state/useLiveMatchData.ts'),
+    view = new LiveMatchMemory().forMatch(ID, MATCH);
+  let calls = 0, tree;
+  const model = {
+    ...base(),
+    refreshPresence: () => {
+      calls++;
+    },
+  };
+  function Probe() {
+    hooks.useLiveScore(model, view);
+    return null;
+  }
+  await act(() => {
+    tree = Renderer.create(React.createElement(Probe));
+  });
+  t.after(() => act(() => tree.unmount()));
+  assert.equal(calls, 1);
+});

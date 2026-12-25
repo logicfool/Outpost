@@ -116,3 +116,40 @@ test('foreign or non-pregame matches are rejected before a mutation request', as
   await assert.rejects(client.quitPregame(MATCH), code('MATCH_SCOPE'));
   assert.equal(calls.filter((call) => call.method === 'POST').length, 0);
 });
+
+test('ownership endpoint returns canonical lowercase agent ids', async () => {
+  const AGENT = 'cc8b64c8-4b25-4ff9-6e7f-37b4da43d235';
+  const { client, calls } = fixture((url) => {
+    if (url.includes('/store/v1/entitlements/'))
+      return response({ Entitlements: [{ ItemID: AGENT.toUpperCase() }] });
+    return response({}, 404);
+  });
+  const { ITEM_TYPES } = require('../.test-build/normalize.js');
+  const owned = await client.ownedIds(ITEM_TYPES.agent);
+  assert.equal(owned.has(AGENT), true);
+  assert.match(calls[0].url, new RegExp(`/store/v1/entitlements/${ID}/${ITEM_TYPES.agent}$`));
+});
+
+test('ownership and ally-lock rules decide agent availability independently', () => {
+  const { agentLocked, lockedAgentIds } = require('../.test-build/agentSelect.js');
+  const SAGE = '569fdd95-4d10-43ab-ca70-79becc718b46',
+    JETT = 'add6443a-41bd-e414-f6ad-e58d267f4e95',
+    DEADLOCK = 'cc8b64c8-4b25-4ff9-6e7f-37b4da43d235';
+  const sage = { id: 'instance-entry', canonicalId: SAGE, name: 'Sage', kind: 'agent' },
+    jett = { id: JETT, canonicalId: JETT, name: 'Jett', kind: 'agent' },
+    deadlock = { id: DEADLOCK, canonicalId: DEADLOCK, name: 'Deadlock', kind: 'agent' };
+  assert.equal(agentLocked(sage, new Set(), new Set()), false, 'starter Sage is always owned');
+  assert.equal(agentLocked(jett, new Set(), new Set()), false, 'starter Jett is always owned');
+  assert.equal(agentLocked(deadlock, new Set([DEADLOCK]), new Set()), false);
+  assert.equal(agentLocked(deadlock, new Set(), new Set()), true);
+  assert.equal(agentLocked(sage, new Set(), new Set([SAGE])), true, 'an ally lock still wins');
+  const self = { self: true, teamId: 'Blue' };
+  assert.deepEqual(
+    [...lockedAgentIds([
+      self,
+      { self: false, teamId: 'Blue', selection: 'locked', agentId: SAGE },
+      { self: false, teamId: 'Red', selection: 'locked', agentId: DEADLOCK },
+    ], self)],
+    [SAGE],
+  );
+});

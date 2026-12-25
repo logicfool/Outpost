@@ -412,6 +412,11 @@ export function useSocial(account: Account | null, catalog: Catalog, backgroundE
       void connectRef.current();
     }
   }, []);
+  const refreshPresence = useCallback((force = false) => {
+    if (session.current && latest.current.state.status === 'ready')
+      session.current.refreshPresence(force);
+    else void connectRef.current();
+  }, []);
   const disconnectChat = useCallback(() => {
     const closing = session.current,
       a = active.current;
@@ -907,6 +912,7 @@ export function useSocial(account: Account | null, catalog: Catalog, backgroundE
     resumeChat,
     connectChat,
     disconnectChat,
+    refreshPresence,
     prepareChatRemoval,
     sendChat,
     markChatRead,

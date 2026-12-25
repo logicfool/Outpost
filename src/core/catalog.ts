@@ -242,6 +242,7 @@ function* catalogSteps(
         ].filter((u): u is string => !!u),
         wallpaper: safeImage(entry.largeArt) ?? safeImage(entry.fullPortrait),
         wideArt: safeImage(entry.wideArt),
+        ...(kind === 'agent' && entry.isBaseContent === true ? { isDefault: true } : {}),
       };
       if (kind === 'agent') {
         const role = object(entry.role),

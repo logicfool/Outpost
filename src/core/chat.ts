@@ -86,6 +86,8 @@ export class RiotChat {
   private friendTimes = new Map<string, number>();
   private lastFriendWrite = -Infinity;
   private resources = new Map<string, Map<string, Partial<Friend>>>();
+  private lastPresenceRefresh = -Infinity;
+  private lastRosterRefresh = -Infinity;
   private state: ChatState = { status: 'disconnected', unread: {}, friends: [], messages: {} };
   constructor(
     private transport: ChatTransport,
@@ -97,6 +99,22 @@ export class RiotChat {
   ) {}
   get snapshot() {
     return this.state;
+  }
+  refreshPresence(force = false): boolean {
+    if (this.phase !== 'ready' || !this.credentials) return false;
+    const now = this.now();
+    if (!force && now - this.lastPresenceRefresh < 15000) return false;
+    this.lastPresenceRefresh = now;
+    if (force || now - this.lastRosterRefresh >= 60000) {
+      this.lastRosterRefresh = now;
+      this.sendRaw(
+        `<iq id="outpost-refresh-presence-${++this.counter}" type="get"><query xmlns="jabber:iq:riotgames:roster" last_state="true"/></iq>`,
+      );
+    }
+    this.sendRaw(
+      `<presence type="probe" to="${xml(`${this.credentials.subject}@${this.credentials.domain}`)}"/>`,
+    );
+    return true;
   }
   restoreMessages(previous: ChatState) {
     if (this.phase === 'closed') {
@@ -330,7 +348,10 @@ export class RiotChat {
       const query = child(node, 'query');
       if (
         query?.ns === NS.roster &&
-        ((type === 'result' && (id === 'outpost-roster' || (!!id && this.friendChecks.has(id)))) ||
+        ((type === 'result' &&
+          (id === 'outpost-roster' ||
+            id?.startsWith('outpost-refresh-presence-') ||
+            (!!id && this.friendChecks.has(id)))) ||
           type === 'set')
       ) {
         if (
@@ -480,7 +501,7 @@ export class RiotChat {
       if (resources.size >= 12 && !resources.has(jid.resource))
         resources.delete(resources.keys().next().value!);
       resources.delete(jid.resource);
-      resources.set(jid.resource, friendPresence(node, this.catalog, this.now()));
+      resources.set(jid.resource, friendPresence(node, this.catalog, this.now(), own));
     }
     this.resources.set(jid.subject, resources);
     const active = [...resources.values()]
@@ -501,7 +522,7 @@ export class RiotChat {
         partyProgress: undefined,
         matchId: undefined,
       }),
-      updatedAt: this.now(),
+      updatedAt: active?.updatedAt ?? this.now(),
     };
     if (own) {
       this.update({ selfPresence: next });

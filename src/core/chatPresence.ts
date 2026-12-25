@@ -8,28 +8,74 @@ import { catalogItem } from './catalog';
 import { nullableNumber, object, text } from './validation';
 import { child, type XmlNode } from './xmppXml';
 
-export function friendPresence(node: XmlNode, catalog: Catalog, now = Date.now()): Partial<Friend> {
+function presenceJson(payload: string): Record<string, unknown> {
+  const parse = (value: string) => {
+    try {
+      return object(JSON.parse(value));
+    } catch {
+      return undefined;
+    }
+  };
+  const decode = (value: string) =>
+    Buffer.from(value.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8');
+  const clean = payload.trim();
+  if (clean.startsWith('{')) return parse(clean) ?? {};
+  try {
+    const decoded = decode(clean),
+      direct = parse(decoded);
+    if (direct) return direct;
+    const jwt = decoded.trim().startsWith('eyJ') ? decoded.trim() : clean,
+      parts = jwt.split('.');
+    if (parts.length >= 2) return parse(decode(parts[1]!)) ?? {};
+  } catch {}
+  return {};
+}
+
+export function riotPresenceTime(value: unknown, now = Date.now()): number | undefined {
+  const raw = text(value).trim();
+  if (!raw) return;
+  let at: number | undefined;
+  if (/^\d{10,13}$/.test(raw)) at = Number(raw) * (raw.length === 10 ? 1000 : 1);
+  else {
+    const dotted =
+      /^(\d{4})\.(\d{2})\.(\d{2})-(\d{2})\.(\d{2})\.(\d{2})(?:\.(\d{1,3}))?$/.exec(raw);
+    if (dotted)
+      at = Date.UTC(
+        Number(dotted[1]),
+        Number(dotted[2]) - 1,
+        Number(dotted[3]),
+        Number(dotted[4]),
+        Number(dotted[5]),
+        Number(dotted[6]),
+        Number((dotted[7] ?? '0').padEnd(3, '0')),
+      );
+    else {
+      let iso = raw.replace(' ', 'T');
+      if (!/(z|[+-]\d{2}:?\d{2})$/i.test(iso)) iso += 'Z';
+      const parsed = Date.parse(iso);
+      if (Number.isFinite(parsed)) at = parsed;
+    }
+  }
+  if (!at || at > now + 60000) return;
+  return at;
+}
+
+export function friendPresence(
+  node: XmlNode,
+  catalog: Catalog,
+  now = Date.now(),
+  own = false,
+): Partial<Friend> {
   if (node.attrs.type === 'unavailable') return { presence: 'offline', updatedAt: now };
   const show = child(node, 'show')?.text,
     games = child(node, 'games'),
     valorant = games && child(games, 'valorant');
   const payload = valorant && child(valorant, 'p')?.text;
-  let data: Record<string, unknown> = {};
-  if (payload && payload.length < 64000) {
-    try {
-      data = object(
-        JSON.parse(
-          payload.trim().startsWith('{')
-            ? payload
-            : Buffer.from(payload, 'base64').toString('utf8'),
-        ),
-      );
-    } catch {}
-  }
+  const data = payload && payload.length < 64000 ? presenceJson(payload) : {};
   const { player, party, match } = presenceFields(data);
   const valOnline =
     !!valorant && data.isValid !== false && child(valorant, 'st')?.text !== 'offline';
-  const activityData = valorantActivity(data);
+  const activityData = valorantActivity(data, own);
   const loop = valOnline ? text(data.sessionLoopState) : '';
   const gameNames: Record<string, string> = {
     league_of_legends: 'League of Legends',
@@ -68,14 +114,13 @@ export function friendPresence(node: XmlNode, catalog: Catalog, now = Date.now()
     titleId = text(player.playerTitleId),
     mapId = valOnline ? activityData.mapId : '';
   const hideLevel = player.hideAccountLevel === true;
-  const stamp = Number(valorant && child(valorant, 's.t')?.text);
-
-  const updatedAt = now;
+  const stamp = riotPresenceTime(valorant && child(valorant, 's.t')?.text, now);
+  const updatedAt = stamp ?? now;
   return {
     presence: state,
     updatedAt,
-    progress: presenceProgress(data, state === 'in_game', now),
-    partyProgress: sharedPartyProgress(data, state === 'in_game', now),
+    progress: presenceProgress(data, state === 'in_game', updatedAt, own),
+    partyProgress: sharedPartyProgress(data, state === 'in_game', updatedAt),
     matchId: valOnline ? text(match.matchId) || text(match.matchID) || undefined : undefined,
     game,
     activity,
