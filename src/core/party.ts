@@ -27,6 +27,15 @@ const QUEUE_ID = /^[a-z0-9]{2}[a-z0-9-]{0,30}$/;
 
 const INVITE_CODE = /^[a-z0-9]{4,16}$/i;
 
+export function valorantClientRunning(
+  presence?: Pick<Friend, 'game' | 'presence' | 'presenceSource'>,
+): boolean | undefined {
+  if (!presence) return undefined;
+  if (presence.game === 'VALORANT' || presence.presenceSource === 'valorant') return true;
+  if (presence.presenceSource === 'riot' || presence.presence === 'offline') return false;
+  return undefined;
+}
+
 export function validateQueueId(value: unknown): string {
   const id = text(value).trim().toLowerCase();
   if (!QUEUE_ID.test(id)) throw new AppError('QUEUE_INVALID', 'Select a queue from the list.');

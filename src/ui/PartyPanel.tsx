@@ -22,7 +22,6 @@ import {
   SectionHeader,
   Toggle,
 } from './components';
-import { Bone, SkeletonGroup } from './Skeleton';
 import { useTheme } from './theme';
 import { queueName } from '../core/normalize';
 import { invitableFriends } from '../core/party';
@@ -1021,12 +1020,14 @@ export function PartyPanel({
 }) {
   const { C, S } = useTheme();
   const party = useParty(model, true);
+  const gameOffline = party.gameOffline;
   const [code, setCode] = useState('');
   const friends = useMemo(
     () => (model.active?.demo ? demoPartyFriends(Date.now()) : model.chat.friends),
     [model.active?.demo, model.chat.friends],
   );
   const section = party.section;
+  const errorSection = section?.status === 'error' ? section : undefined;
   const detail =
     section?.status === 'ready'
       ? [
@@ -1070,15 +1071,25 @@ export function PartyPanel({
           />
         }
       >
-        {!section && party.busy ? (
-          <SkeletonGroup label="Loading your party">
-            <Bone height={150} radius={18} />
-            <Bone height={150} radius={16} />
-            <Bone height={216} radius={16} />
-          </SkeletonGroup>
+        {!gameOffline && !section && party.busy ? (
+          <View
+            testID="party-loading"
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              backgroundColor: C.surface,
+              borderRadius: 16,
+              paddingHorizontal: 14,
+              paddingVertical: 13,
+            }}
+          >
+            <ActivityIndicator color={C.accent} />
+            <Text style={[S.small, { color: C.ink }]}>Checking party...</Text>
+          </View>
         ) : null}
 
-        {section?.status === 'ready' && (
+        {!gameOffline && section?.status === 'ready' && (
           <PartyBody
             party={section.data}
             model={model}
@@ -1104,19 +1115,29 @@ export function PartyPanel({
           />
         )}
 
-        {section?.status === 'error' && (
+        {(gameOffline || errorSection) && (
           <Empty
-            icon={section.code === 'PARTY_ABSENT' ? 'users' : 'alert-circle'}
-            title={section.code === 'PARTY_ABSENT' ? 'No party is open' : 'Party unavailable'}
+            icon={
+              gameOffline || errorSection?.code === 'PARTY_ABSENT' ? 'users' : 'alert-circle'
+            }
+            title={
+              gameOffline
+                ? 'VALORANT is not running'
+                : errorSection?.code === 'PARTY_ABSENT'
+                  ? 'No party is open'
+                  : 'Party unavailable'
+            }
             detail={
-              section.code === 'PARTY_ABSENT'
-                ? 'Riot creates a party when VALORANT is running on your computer. Open the game, then pull down to refresh.'
-                : section.message
+              gameOffline
+                ? 'Open VALORANT on your computer. Party controls will load automatically when the game reports that it is running.'
+                : errorSection?.code === 'PARTY_ABSENT'
+                  ? 'Riot creates a party when VALORANT is running on your computer. Open the game, then pull down to refresh.'
+                  : errorSection?.message
             }
           />
         )}
 
-        {section?.status === 'ready' ? null : (
+        {!gameOffline && section?.status === 'ready' ? null : (
           <>
             <SectionHeader title="Join a party" />
             {joinField}

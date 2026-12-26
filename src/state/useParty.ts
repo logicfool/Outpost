@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { demoParty } from '../core/demo';
+import { valorantClientRunning } from '../core/party';
 import type { Party } from '../core/partyTypes';
 import type { RiotClient } from '../core/riot';
 import type { Section } from '../core/types';
@@ -15,6 +16,7 @@ export interface PartyModel {
   busy: boolean;
   working: string | null;
   error: string | null;
+  gameOffline: boolean;
   refresh(): void;
   run(action: string, command: (client: RiotClient) => Promise<Party>): Promise<boolean>;
   dismissError(): void;
@@ -29,6 +31,10 @@ export function useParty(model: AppModel, active: boolean): PartyModel {
     [error, setError] = useState<string | null>(null);
   const generation = useRef(0),
     inFlight = useRef(false);
+  const valorantRunning = demo ? true : valorantClientRunning(model.chat.selfPresence);
+  const gameOffline = valorantRunning === false;
+  const sectionRef = useRef(section);
+  sectionRef.current = section;
 
   useEffect(() => {
     generation.current++;
@@ -61,14 +67,22 @@ export function useParty(model: AppModel, active: boolean): PartyModel {
   );
 
   useEffect(() => {
-    if (!active || !accountId) return;
+    if (!active || !accountId || gameOffline) return;
     void load(false);
 
     const timer = setInterval(() => {
-      if (AppState.currentState === 'active') void load(false);
+      if (AppState.currentState !== 'active') return;
+      const current = sectionRef.current;
+      if (
+        current?.status === 'error' &&
+        current.code === 'PARTY_ABSENT' &&
+        valorantRunning !== true
+      )
+        return;
+      void load(false);
     }, PARTY_POLL_MS);
     return () => clearInterval(timer);
-  }, [active, accountId, load]);
+  }, [active, accountId, load, gameOffline, valorantRunning]);
 
   const refresh = useCallback(() => {
     void load(true);
@@ -99,6 +113,7 @@ export function useParty(model: AppModel, active: boolean): PartyModel {
 
   return {
     section,
+    gameOffline,
     busy,
     working,
     error,

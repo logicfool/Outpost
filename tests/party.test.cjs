@@ -15,6 +15,7 @@ const {
   validateQueueId,
   invitableFriends,
   partyInviteBlock,
+  valorantClientRunning,
 } = require('../.test-build/party.js');
 const { RiotClient } = require('../.test-build/riot.js'),
   { HttpClient } = require('../.test-build/http.js');
@@ -67,6 +68,18 @@ const raw = (extra = {}) => ({
   ...extra,
 });
 const party = (extra = {}, self = ID) => normalizeParty(raw(extra), PARTY, self, catalog(), 1000);
+
+test('party loading is gated only by definite Valorant presence evidence', () => {
+  assert.equal(valorantClientRunning(undefined), undefined);
+  assert.equal(
+    valorantClientRunning({ presence: 'online', presenceSource: 'valorant', game: 'VALORANT' }),
+    true,
+  );
+  assert.equal(valorantClientRunning({ presence: 'online', presenceSource: 'valorant' }), true);
+  assert.equal(valorantClientRunning({ presence: 'online', presenceSource: 'riot' }), false);
+  assert.equal(valorantClientRunning({ presence: 'offline' }), false);
+  assert.equal(valorantClientRunning({ presence: 'online' }), undefined);
+});
 
 test('party player response maps the account to its current party', () => {
   assert.equal(

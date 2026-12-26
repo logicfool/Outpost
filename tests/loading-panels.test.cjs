@@ -100,3 +100,60 @@ test('live cosmetics first load is a skeleton and a failed refresh preserves kno
   assert.equal(tree.root.findByType('List').props.data[0].weapon, 'Vandal');
   assert.equal(calls, 2);
 });
+test('party screen skips automatic loading only when presence proves Valorant is closed', async (t) => {
+  let calls = 0;
+  const runtime = {
+      getRuntime: async () => ({
+        party: async () => {
+          calls++;
+          return { status: 'error', code: 'PARTY_ABSENT', message: 'No party is open.' };
+        },
+        partyCommand: async () => {
+          throw new Error('fixture party command unavailable');
+        },
+      }),
+    },
+    h = harness({ overrides: { '../platform/runtime': runtime } }),
+    { PartyPanel } = h.load('src/ui/PartyPanel.tsx');
+  const model = (selfPresence) => ({
+    active: { puuid: ID },
+    catalog: { items: {}, bundles: {}, maps: {}, tiers: {}, contracts: {} },
+    chat: { status: 'ready', friends: [], unread: {}, messages: {}, selfPresence },
+  });
+  const render = async (selfPresence) => {
+    let tree;
+    await act(async () => {
+      tree = Renderer.create(
+        React.createElement(PartyPanel, {
+          model: model(selfPresence),
+          onBack() {},
+          onNavigate() {},
+        }),
+      );
+      await settle();
+      await settle();
+    });
+    return tree;
+  };
+  const labels = (tree) =>
+    tree.root
+      .findAllByType('Text')
+      .map((node) => node.children.join(''))
+      .filter(Boolean);
+
+  const offline = await render({ subject: ID, presence: 'online', presenceSource: 'riot' });
+  t.after(async () => act(() => offline.unmount()));
+  assert.equal(calls, 0);
+  assert.ok(labels(offline).includes('VALORANT is not running'));
+  assert.equal(offline.root.findAllByProps({ testID: 'party-loading' }).length, 0);
+
+  const online = await render({
+    subject: ID,
+    presence: 'online',
+    presenceSource: 'valorant',
+    game: 'VALORANT',
+  });
+  t.after(async () => act(() => online.unmount()));
+  assert.equal(calls, 1);
+  assert.ok(labels(online).includes('No party is open'));
+});
