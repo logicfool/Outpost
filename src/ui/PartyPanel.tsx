@@ -23,6 +23,7 @@ import {
   Toggle,
 } from './components';
 import { useTheme } from './theme';
+import { PenaltyCard } from './PenaltyCard';
 import { queueName } from '../core/normalize';
 import { invitableFriends } from '../core/party';
 import type { Party, PartyMember } from '../core/partyTypes';
@@ -746,6 +747,7 @@ function PartyBody({
   onNavigate,
   handlers,
   joinField,
+  safeMode,
 }: {
   party: Party;
   model: AppModel;
@@ -754,6 +756,7 @@ function PartyBody({
   onNavigate: Navigate;
   handlers: PartyHandlers;
   joinField: React.ReactNode;
+  safeMode: boolean;
 }) {
   const { C, S } = useTheme();
   const [editing, setEditing] = useState(false);
@@ -767,6 +770,7 @@ function PartyBody({
   const full = !!party.maxSize && party.members.length >= party.maxSize;
   const actionStyle = [S.small, { color: C.accent, fontWeight: '700' as const, fontSize: 13 }];
   const invitable = invitableFriends(friends, party);
+  const queueControlLock = safeMode ? 'safe-mode' : working;
 
   useEffect(() => {
     if (!canEdit) setEditing(false);
@@ -774,10 +778,30 @@ function PartyBody({
 
   return (
     <View style={{ gap: 14 }}>
+      <PenaltyCard model={model} />
       <PartyHero party={party} />
+      {safeMode ? (
+        <View
+          testID="party-safe-mode"
+          style={{
+            flexDirection: 'row',
+            gap: 10,
+            alignItems: 'center',
+            backgroundColor: C.surface,
+            borderRadius: 14,
+            paddingHorizontal: 14,
+            paddingVertical: 11,
+          }}
+        >
+          <Feather name="shield" size={17} color={C.accent} />
+          <Text style={[S.small, { flex: 1, color: C.ink }]}>
+            Safe Mode is on. Queue controls are read-only until you turn it off in Settings.
+          </Text>
+        </View>
+      ) : null}
       <QueueCard
         party={party}
-        working={working}
+        working={queueControlLock}
         onStart={handlers.startQueue}
         onStop={handlers.stopQueue}
         onReady={handlers.setReady}
@@ -856,7 +880,7 @@ function PartyBody({
             <Feather name="crosshair" size={18} color={C.muted} />
             <Text style={[S.h3, { flex: 1, fontSize: 14 }]}>Queue type</Text>
           </View>
-          <QueueChips party={party} working={working} onChange={handlers.changeQueue} />
+          <QueueChips party={party} working={queueControlLock} onChange={handlers.changeQueue} />
         </View>
         <Row>
           <Feather
@@ -1096,6 +1120,7 @@ export function PartyPanel({
             friends={friends}
             joinField={joinField}
             working={party.working}
+            safeMode={!model.active?.demo && model.settings?.safeMode === true}
             onNavigate={onNavigate}
             handlers={{
               setReady: (ready) => void party.run('ready', (c) => c.setReady(ready)),

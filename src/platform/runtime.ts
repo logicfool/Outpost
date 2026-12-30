@@ -1423,6 +1423,10 @@ export class Runtime {
     return this.liveAction(id, (client) => client.quitPregame(matchId));
   }
 
+  async quitMatch(id: string, matchId: string): Promise<LiveGame> {
+    return this.liveAction(id, (client) => client.quitMatch(matchId));
+  }
+
   async party(id: string, fresh = false): Promise<Section<import('../core/partyTypes').Party>> {
     id = uuid(id);
     const generation = this.generations.get(id) ?? 0;

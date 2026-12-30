@@ -76,10 +76,12 @@ export function useApp() {
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState<string | null>(null);
   const activeRef = useRef(active),
+    settingsRef = useRef(settings),
     epoch = useRef(0),
     demoWishes = useRef<string[]>([]),
     demoLoadout = useRef<Loadout | null>(null);
   activeRef.current = active;
+  settingsRef.current = settings;
   const appFocused = useRef(true);
   const snapshotRef = useRef(snapshot);
   snapshotRef.current = snapshot;
@@ -1091,6 +1093,11 @@ export function useApp() {
     async (matchId: string, agentId: string, lock = false): Promise<LiveGame> => {
       const account = activeRef.current;
       if (!account) throw new AppError('NO_ACCOUNT', 'Select an account.');
+      if (!account.demo && settingsRef.current.safeMode !== false)
+        throw new AppError(
+          'SAFE_MODE',
+          'Safe Mode is on. Turn it off in Settings before changing agent select.',
+        );
       const stamp = epoch.current;
       let data: LiveGame;
       if (account.demo) {
@@ -1137,9 +1144,14 @@ export function useApp() {
     },
     [catalog.items],
   );
-  const quitPregame = useCallback(async (matchId: string): Promise<LiveGame> => {
+  const quitMatch = useCallback(async (matchId: string): Promise<LiveGame> => {
     const account = activeRef.current;
     if (!account) throw new AppError('NO_ACCOUNT', 'Select an account.');
+    if (!account.demo && settingsRef.current.safeMode !== false)
+      throw new AppError(
+        'SAFE_MODE',
+        'Safe Mode is on. Turn it off in Settings before leaving a match.',
+      );
     const stamp = epoch.current;
     let data: LiveGame;
     if (account.demo) {
@@ -1147,12 +1159,12 @@ export function useApp() {
       if (
         section?.status !== 'ready' ||
         section.data.matchId !== matchId ||
-        section.data.state !== 'agent_select'
+        !['agent_select', 'in_game'].includes(section.data.state)
       )
-        throw new AppError('MATCH_SCOPE', 'Only the current agent select can be left.');
+        throw new AppError('MATCH_SCOPE', 'Only the current match can be left.');
       data = { state: 'idle', observedAt: Date.now() };
     } else {
-      data = await (await getRuntime()).quitPregame(account.puuid, matchId);
+      data = await (await getRuntime()).quitMatch(account.puuid, matchId);
     }
     if (epoch.current !== stamp || activeRef.current?.puuid !== account.puuid)
       throw new AppError('ACCOUNT_CHANGED', 'The selected account changed.');
@@ -1161,6 +1173,20 @@ export function useApp() {
         ? { ...previous, liveGame: { status: 'ready', data, fetchedAt: Date.now() } }
         : previous,
     );
+    return data;
+  }, []);
+  const quitPregame = useCallback(
+    async (matchId: string): Promise<LiveGame> => quitMatch(matchId),
+    [quitMatch],
+  );
+  const penalties = useCallback(async () => {
+    const account = activeRef.current;
+    if (!account) throw new AppError('NO_ACCOUNT', 'Select an account.');
+    if (account.demo) return { penalties: [] };
+    const stamp = epoch.current;
+    const data = await (await (await getRuntime()).client(account.puuid)).penalties();
+    if (epoch.current !== stamp || activeRef.current?.puuid !== account.puuid)
+      throw new AppError('ACCOUNT_CHANGED', 'The selected account changed.');
     return data;
   }, []);
   const freshLoadout = useCallback(async (): Promise<Loadout> => {
@@ -1433,7 +1459,9 @@ export function useApp() {
     refreshFriendPortrait,
     liveEquipment,
     selectAgent,
+    quitMatch,
     quitPregame,
+    penalties,
     freshLoadout,
     saveIdentity,
   };

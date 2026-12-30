@@ -96,6 +96,7 @@ import {
 } from './validation';
 import { normalizeMapRatings } from './mapRatings';
 import { normalizePremierPlayer, normalizePremierRoster, type PremierOverview } from './premier';
+import { normalizePenalties, type PenaltyReport } from './penalties';
 import {
   ITEM_TYPES,
   normalizeCollection,
@@ -574,6 +575,37 @@ export class RiotClient {
     const idle: LiveGame = { state: 'idle', observedAt: Date.now() };
     this.lastLive = idle;
     return idle;
+  }
+
+  /** Leaves the current live match after explicit user confirmation, using the phase-specific Riot mutation. */
+  async quitMatch(matchId: string): Promise<LiveGame> {
+    const match = uuid(matchId),
+      self = this.session.account.puuid,
+      current = await this.liveGame(true);
+    if (current.matchId !== match || !['agent_select', 'in_game'].includes(current.state))
+      throw new AppError('MATCH_SCOPE', 'Only your current match can be left from Outpost.');
+    const path =
+      current.state === 'agent_select'
+        ? `/pregame/v1/matches/${match}/quit`
+        : `/core-game/v1/players/${self}/disassociate/${match}`;
+    await this.read(
+      path,
+      0,
+      'POST',
+      {},
+      self,
+      'glz',
+      { allowEmptyJson: true },
+    );
+    const idle: LiveGame = { state: 'idle', observedAt: Date.now() };
+    this.lastLive = idle;
+    return idle;
+  }
+
+  /** Reads active account restrictions and queue penalties. */
+  async penalties(): Promise<PenaltyReport> {
+    const result = await this.read('/restrictions/v3/penalties', 60000);
+    return normalizePenalties(result.data);
   }
 
   async liveEquipment(matchId: string) {

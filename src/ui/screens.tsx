@@ -2350,6 +2350,36 @@ export function AccountScreen({ model, onLink, onBackToProfile, onOpenAccounts }
           {accentRow}
           <ListRow icon="monitor" title="Platform" value="PC" last />
         </View>
+        <SectionHeader small title="Gameplay" />
+        <ListGroup>
+          <Setting
+            title="Safe Mode"
+            detail="Block agent-select, queue, and quit actions until explicitly disabled."
+            value={model.settings.safeMode !== false}
+            onChange={(value) => void model.saveSettings({ ...model.settings, safeMode: value })}
+          />
+          <Setting
+            title="Auto-detect game & party"
+            detail="Poll Riot for live game and party state while Outpost is open."
+            value={model.settings.autoDetect !== false}
+            onChange={(value) => void model.saveSettings({ ...model.settings, autoDetect: value })}
+          />
+          <Setting
+            title="Auto-open live match"
+            detail="Open Game Details when a new agent select or match is detected."
+            value={model.settings.autoOpenLive !== false}
+            onChange={(value) => void model.saveSettings({ ...model.settings, autoOpenLive: value })}
+          />
+          <Setting
+            title="Live match alerts"
+            detail="Show the live score in Dynamic Island, Live Activities, and the Android ongoing notification."
+            value={model.settings.liveMatchAlerts !== false}
+            onChange={(value) =>
+              void model.saveSettings({ ...model.settings, liveMatchAlerts: value })
+            }
+            last
+          />
+        </ListGroup>
         <SectionHeader small title="Video" />
         <ListGroup>
           <Setting

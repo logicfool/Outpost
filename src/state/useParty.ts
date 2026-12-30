@@ -33,6 +33,7 @@ export function useParty(model: AppModel, active: boolean): PartyModel {
     inFlight = useRef(false);
   const valorantRunning = demo ? true : valorantClientRunning(model.chat.selfPresence);
   const gameOffline = valorantRunning === false;
+  const autoDetect = model.settings?.autoDetect !== false;
   const sectionRef = useRef(section);
   sectionRef.current = section;
 
@@ -67,7 +68,7 @@ export function useParty(model: AppModel, active: boolean): PartyModel {
   );
 
   useEffect(() => {
-    if (!active || !accountId || gameOffline) return;
+    if (!active || !accountId || gameOffline || !autoDetect) return;
     void load(false);
 
     const timer = setInterval(() => {
@@ -82,7 +83,7 @@ export function useParty(model: AppModel, active: boolean): PartyModel {
       void load(false);
     }, PARTY_POLL_MS);
     return () => clearInterval(timer);
-  }, [active, accountId, load, gameOffline, valorantRunning]);
+  }, [active, accountId, load, gameOffline, valorantRunning, autoDetect]);
 
   const refresh = useCallback(() => {
     void load(true);
@@ -95,6 +96,16 @@ export function useParty(model: AppModel, active: boolean): PartyModel {
       setWorking(action);
       setError(null);
       try {
+        const queueMutation =
+          action === 'ready' ||
+          action === 'start' ||
+          action === 'stop' ||
+          action.startsWith('queue:');
+        if (queueMutation && !demo && model.settings?.safeMode === true)
+          throw new AppError(
+            'SAFE_MODE',
+            'Safe Mode is on. Turn it off in Settings before changing the queue.',
+          );
         if (demo) throw new AppError('DEMO_ONLY', 'Demo parties never contact Riot.');
         const data = await (await getRuntime()).partyCommand(accountId, command);
         if (stamp === generation.current)
@@ -108,7 +119,7 @@ export function useParty(model: AppModel, active: boolean): PartyModel {
         if (stamp === generation.current) setWorking(null);
       }
     },
-    [accountId, demo, working, load],
+    [accountId, demo, working, load, model.settings?.safeMode],
   );
 
   return {

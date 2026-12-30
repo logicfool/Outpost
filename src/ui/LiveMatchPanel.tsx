@@ -4,13 +4,62 @@ import { Feather } from '@expo/vector-icons';
 import type { AppModel } from '../state/useApp';
 import type { Navigate } from './explorerTypes';
 import type { LiveViewState } from '../core/livePresentation';
+import type { LiveGame } from '../core/types';
 import { liveTeams } from '../core/livePresentation';
 import { useLivePolling } from '../state/useLivePolling';
 import { useLiveRanks, useLiveScore } from '../state/useLiveMatchData';
 import { LiveMatchHero, LiveRoster } from './LiveMatchView';
-import { Empty, ModalHeader, ModalPage, Resource, Tabs } from './components';
+import { Button, Empty, ModalHeader, ModalPage, Resource, Tabs } from './components';
 import { AgentSelectPanel } from './AgentSelectPanel';
 import { useTheme } from './theme';
+import { safeError } from '../core/validation';
+import { PenaltyCard } from './PenaltyCard';
+
+function LiveQuitCard({ model, game }: { model: AppModel; game: LiveGame }) {
+  const { C, S } = useTheme();
+  const [confirming, setConfirming] = useState(false),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState('');
+  const safeMode = !model.active?.demo && model.settings?.safeMode === true;
+  if (game.state !== 'in_game' || !game.matchId) return null;
+  const quit = async () => {
+    if (busy || safeMode) return;
+    if (!confirming) {
+      setConfirming(true);
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await model.quitMatch(game.matchId!);
+    } catch (reason) {
+      setError(safeError(reason).message);
+      setConfirming(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <View testID="live-quit-card" style={[S.card, { gap: 8 }]}>
+      <Text style={S.h3}>Leave this match?</Text>
+      <Text style={[S.small, { color: safeMode ? C.subtle : C.gold }]}>
+        {safeMode
+          ? 'Safe Mode is on. Turn it off in Settings before leaving a running match.'
+          : 'Leaving a running match can cause a queue restriction, RR loss, or other penalties.'}
+      </Text>
+      <Button
+        title={busy ? 'Leaving match...' : confirming ? 'Confirm leave match' : 'Leave match'}
+        label={confirming ? 'Confirm leaving this running match' : 'Leave this running match'}
+        secondary={!confirming}
+        icon="log-out"
+        disabled={busy || safeMode}
+        onPress={() => void quit()}
+      />
+      {error ? <Text style={[S.small, { color: C.accent }]}>{error}</Text> : null}
+    </View>
+  );
+}
+
 export function LiveMatchPanel({
   model,
   onBack,
@@ -62,6 +111,7 @@ export function LiveMatchPanel({
         >
           {(value) => (
             <>
+              <PenaltyCard model={model} />
               {['idle', 'offline'].includes(value.state) ? (
                 <Empty
                   title="No current match"
@@ -136,8 +186,12 @@ export function LiveMatchPanel({
                       }
                     />
                   )}
+                  <LiveQuitCard model={model} game={value} />
                 </>
               )}
+              {value.state === 'in_game' && !value.players?.length && !value.gauntlet?.teams.length ? (
+                <LiveQuitCard model={model} game={value} />
+              ) : null}
             </>
           )}
         </Resource>

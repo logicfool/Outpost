@@ -26,6 +26,7 @@ export function AgentSelectPanel({ model, game }: { model: AppModel; game: LiveG
     [gridWidth, setGridWidth] = useState(0);
   const self = game.players?.find((player) => player.self);
   const lockedIn = self?.selection === 'locked';
+  const safeMode = !model.active?.demo && model.settings?.safeMode === true;
   const collection =
     !model.active?.demo && model.snapshot?.collection.status === 'ready'
       ? model.snapshot.collection.data
@@ -82,7 +83,7 @@ export function AgentSelectPanel({ model, game }: { model: AppModel; game: LiveG
   );
   const selected = choices.find((choice) => sameAgent(choice.item, self?.agentId, self?.agent));
   const choose = async (choice: Choice, lock: boolean) => {
-    if (!game.matchId || busy || lockedIn || choice.locked) return;
+    if (!game.matchId || busy || lockedIn || choice.locked || safeMode) return;
     const key = `${choice.item.id}:${lock ? 'lock' : 'select'}`;
     setBusy(key);
     setError(null);
@@ -96,7 +97,7 @@ export function AgentSelectPanel({ model, game }: { model: AppModel; game: LiveG
     }
   };
   const quit = async () => {
-    if (!game.matchId || busy) return;
+    if (!game.matchId || busy || safeMode) return;
     if (!confirmQuit) {
       setConfirmQuit(true);
       return;
@@ -104,7 +105,7 @@ export function AgentSelectPanel({ model, game }: { model: AppModel; game: LiveG
     setBusy('quit');
     setError(null);
     try {
-      await model.quitPregame(game.matchId);
+      await model.quitMatch(game.matchId);
     } catch (reason) {
       setError(safeError(reason).message);
       setConfirmQuit(false);
@@ -123,8 +124,9 @@ export function AgentSelectPanel({ model, game }: { model: AppModel; game: LiveG
       />
       <View style={[S.card, { gap: 12 }]}>
         <Text style={[S.small, { fontSize: 11 }]}>
-          Tap an agent to hover. Use the confirmation button, or press and hold an agent, to lock
-          in. Outpost never selects or locks automatically.
+          {safeMode
+            ? 'Safe Mode is on. Agent changes and quitting are read-only until you turn it off in Settings.'
+            : 'Tap an agent to hover. Use the confirmation button, or press and hold an agent, to lock in. Outpost never selects or locks automatically.'}
         </Text>
         <View
           onLayout={(event) => setGridWidth(event.nativeEvent.layout.width)}
@@ -134,7 +136,7 @@ export function AgentSelectPanel({ model, game }: { model: AppModel; game: LiveG
             const current = sameAgent(choice.item, self?.agentId, self?.agent),
               selectedState = current && self?.selection === 'selected',
               lockedState = current && lockedIn,
-              disabled = lockedIn || choice.locked || !!busy,
+              disabled = lockedIn || choice.locked || !!busy || safeMode,
               key = `${choice.item.id}:select`;
             return (
               <Pressable
@@ -207,7 +209,7 @@ export function AgentSelectPanel({ model, game }: { model: AppModel; game: LiveG
                 : `Prepare to lock ${selected.item.name}`
             }
             icon="check-circle"
-            disabled={!!busy || selected.locked}
+            disabled={!!busy || selected.locked || safeMode}
             onPress={() => {
               if (!armLock) {
                 setArmLock(true);
@@ -229,7 +231,7 @@ export function AgentSelectPanel({ model, game }: { model: AppModel; game: LiveG
           label={confirmQuit ? 'Confirm leaving this agent select' : 'Leave this agent select'}
           secondary={!confirmQuit}
           icon="log-out"
-          disabled={!!busy}
+          disabled={!!busy || safeMode}
           onPress={() => void quit()}
         />
         {confirmQuit ? (

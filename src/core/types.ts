@@ -343,6 +343,10 @@ export interface Settings {
   chatAlerts?: boolean;
   notificationPreviews?: boolean;
   allowPurchases?: boolean;
+  safeMode?: boolean;
+  autoDetect?: boolean;
+  autoOpenLive?: boolean;
+  liveMatchAlerts?: boolean;
   theme?: import('./theme').ThemePreference;
   accent?: import('./theme').AccentPreference;
   autoChatHistory?: boolean;
@@ -360,6 +364,10 @@ export const DEFAULT_SETTINGS: Settings = {
   chatAlerts: true,
   notificationPreviews: true,
   allowPurchases: false,
+  safeMode: true,
+  autoDetect: true,
+  autoOpenLive: true,
+  liveMatchAlerts: true,
   theme: 'navy',
   autoChatHistory: true,
   backgroundChatHistory: true,

@@ -22,6 +22,10 @@ export function preferences(raw: unknown): Settings {
     'backgroundChatHistory',
     'autoplayVideos',
     'allowPurchases',
+    'safeMode',
+    'autoDetect',
+    'autoOpenLive',
+    'liveMatchAlerts',
   ] as const) {
     if (migrated && typeof value[key] === 'boolean') merged[key] = value[key];
   }

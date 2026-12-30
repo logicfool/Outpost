@@ -62,12 +62,12 @@ async function clearAndroid() {
  * Dynamic Island / lock-screen Live Activity and an ongoing Android
  * notification (presented as a live-update pill on Android 16+).
  */
-export function useLiveNotifier(game: LiveGame | undefined, mapName?: string) {
+export function useLiveNotifier(game: LiveGame | undefined, mapName?: string, enabled = true) {
   const activity = useRef<string | undefined>(undefined),
     lastKey = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (Platform.OS !== 'ios' && Platform.OS !== 'android') return;
-    const view = liveNotifyView(game, mapName);
+    const view = enabled ? liveNotifyView(game, mapName) : undefined;
     if (!view) {
       if (lastKey.current !== undefined) {
         lastKey.current = undefined;
@@ -113,5 +113,5 @@ export function useLiveNotifier(game: LiveGame | undefined, mapName?: string) {
       return;
     }
     void postAndroid(view.title, view.subtitle).catch(() => {});
-  }, [game, mapName]);
+  }, [game, mapName, enabled]);
 }

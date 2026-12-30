@@ -7,6 +7,7 @@ type Lane = 'live' | 'profile';
 
 export function useLivePolling(model: AppModel) {
   const enabled = useContext(LivePollingContext),
+    autoDetect = model.settings?.autoDetect !== false,
     [busy, setBusy] = useState(false),
     [refreshing, setRefreshing] = useState(false),
     manual = useRef<() => void>(() => {});
@@ -71,7 +72,7 @@ export function useLivePolling(model: AppModel) {
       return promise;
     };
     const resume = () => {
-      if (queued) return;
+      if (!autoDetect || queued) return;
       queued = true;
       void Promise.resolve().then(() => {
         queued = false;
@@ -121,6 +122,6 @@ export function useLivePolling(model: AppModel) {
       focus?.remove();
       manual.current = () => {};
     };
-  }, [enabled, model.active?.puuid, model.refreshLive, model.refreshProfile]);
+  }, [enabled, autoDetect, model.active?.puuid, model.refreshLive, model.refreshProfile]);
   return { busy, refreshing, refresh: useCallback(() => manual.current(), []) };
 }

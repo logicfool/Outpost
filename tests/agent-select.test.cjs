@@ -62,7 +62,7 @@ function fixture(routes) {
 }
 function initialRoutes(action, updated = pregame()) {
   return (url, method) => {
-    if (url.includes('/core-game/v1/players/')) return response({}, 404);
+    if (method === 'GET' && url.includes('/core-game/v1/players/')) return response({}, 404);
     if (url.includes('/pregame/v1/players/')) return response({ MatchID: MATCH });
     if (method === 'GET' && url.includes(`/pregame/v1/matches/${MATCH}`))
       return response(pregame());
@@ -106,6 +106,15 @@ test('pregame quit posts to the quit endpoint, accepts an empty response, and be
   const result = await client.quitPregame(MATCH);
   const post = calls.find((call) => call.method === 'POST');
   assert.match(post.url, new RegExp(`/pregame/v1/matches/${MATCH}/quit$`));
+  assert.equal(result.state, 'idle');
+});
+
+test('running-match quit uses the core-game disassociate endpoint and becomes idle', async () => {
+  const { client, calls } = fixture(initialRoutes(() => new Response(null, { status: 204 })));
+  client.liveGame = async () => ({ state: 'in_game', matchId: MATCH, players: [] });
+  const result = await client.quitMatch(MATCH);
+  const post = calls.find((call) => call.method === 'POST');
+  assert.match(post.url, new RegExp(`/core-game/v1/players/${ID}/disassociate/${MATCH}$`));
   assert.equal(result.state, 'idle');
 });
 

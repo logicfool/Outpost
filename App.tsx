@@ -20,7 +20,7 @@ import { FriendsScreen } from './src/ui/FriendsScreen';
 import { PlayerAvatar } from './src/ui/PlayerAvatar';
 import { ExplorerModal } from './src/ui/Explorer';
 import type { ExplorerRoute } from './src/ui/explorerTypes';
-import React, { memo, useCallback, useEffect, useState } from 'react';
+import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Appearance,
@@ -192,6 +192,8 @@ function Main() {
   const model = useApp();
   useLiveNotifier(
     model.snapshot?.liveGame.status === 'ready' ? model.snapshot.liveGame.data : undefined,
+    undefined,
+    model.settings.liveMatchAlerts !== false,
   );
   return (
     <ThemeProvider preference={model.settings.theme} accent={model.settings.accent}>
@@ -245,6 +247,63 @@ function AppContent({ model }: { model: AppModel }) {
       ),
     [],
   );
+  const autoOpenedLive = useRef<string | null>(null);
+  const previousLive = useRef<{ account?: string; matchId?: string; state?: string }>({});
+  const endedLiveMatch = useRef<{ account?: string; id: string; at: number } | null>(null);
+  const autoOpenedFinal = useRef<string | null>(null);
+  useEffect(() => {
+    const section = model.snapshot?.liveGame,
+      account = model.active?.puuid;
+    if (section?.status !== 'ready') return;
+    const game = section.data,
+      previous = previousLive.current;
+    if (
+      previous.account === account &&
+      previous.state === 'in_game' &&
+      previous.matchId &&
+      (game.state !== 'in_game' || game.matchId !== previous.matchId)
+    )
+      endedLiveMatch.current = { account, id: previous.matchId, at: Date.now() };
+    previousLive.current = { account, matchId: game.matchId, state: game.state };
+  }, [model.active?.puuid, model.snapshot?.liveGame]);
+  useEffect(() => {
+    if (model.settings.autoOpenLive === false || model.active?.demo) return;
+    const ended = endedLiveMatch.current;
+    if (!ended || ended.account !== model.active?.puuid || Date.now() - ended.at > 10 * 60000)
+      return;
+    const matches =
+      model.snapshot?.matches.status === 'ready' ? model.snapshot.matches.data : undefined;
+    if (!matches?.some((match) => match.id === ended.id)) return;
+    if (autoOpenedFinal.current === ended.id) return;
+    autoOpenedFinal.current = ended.id;
+    endedLiveMatch.current = null;
+    onNavigate({ type: 'match', id: ended.id });
+  }, [
+    model.settings.autoOpenLive,
+    model.active?.demo,
+    model.active?.puuid,
+    model.snapshot?.matches,
+    onNavigate,
+  ]);
+  useEffect(() => {
+    if (model.settings.autoOpenLive === false || model.active?.demo) return;
+    const section = model.snapshot?.liveGame;
+    if (section?.status !== 'ready') return;
+    const game = section.data;
+    if (!game.matchId || !['agent_select', 'in_game'].includes(game.state)) return;
+    const key = `${model.active?.puuid}:${game.matchId}:${game.state}`;
+    if (autoOpenedLive.current === key) return;
+    autoOpenedLive.current = key;
+    const top = explorer?.routes.at(-1);
+    if (top?.type !== 'live') onNavigate({ type: 'live' });
+  }, [
+    model.settings.autoOpenLive,
+    model.active?.demo,
+    model.active?.puuid,
+    model.snapshot?.liveGame,
+    explorer,
+    onNavigate,
+  ]);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30000);
