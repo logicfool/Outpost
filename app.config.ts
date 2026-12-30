@@ -142,6 +142,7 @@ const config: ExpoConfig = {
     'expo-status-bar',
     'expo-video',
     'react-native-bottom-tabs',
+    './plugins/with-home-widgets.cjs',
     './plugins/with-history-sync.cjs',
   ],
   web: { bundler: 'metro', name: 'Outpost demo' },

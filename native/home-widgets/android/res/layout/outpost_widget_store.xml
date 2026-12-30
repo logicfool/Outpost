@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/widget_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:orientation="vertical"
+  android:padding="12dp"
+  android:background="@drawable/outpost_widget_background">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+    <TextView
+      android:id="@+id/widget_title"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:text="DAILY SHOP"
+      android:textColor="#FF4655"
+      android:textSize="10sp"
+      android:textStyle="bold" />
+    <TextView
+      android:layout_width="0dp"
+      android:layout_height="1dp"
+      android:layout_weight="1" />
+    <TextView
+      android:id="@+id/widget_account"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxWidth="110dp"
+      android:singleLine="true"
+      android:textColor="#8D939E"
+      android:textSize="9sp" />
+  </LinearLayout>
+
+  <TextView
+    android:id="@+id/widget_empty"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="12dp"
+    android:gravity="center"
+    android:text="Sign in to see the daily shop"
+    android:textColor="#9AA0AA"
+    android:textSize="12sp"
+    android:visibility="gone" />
+
+  <LinearLayout
+    android:id="@+id/widget_offers"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_marginTop="7dp"
+    android:layout_weight="1"
+    android:orientation="vertical">
+
+    <LinearLayout android:id="@+id/offer1_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center_vertical" android:orientation="horizontal">
+      <ImageView android:id="@+id/offer1_image" android:layout_width="44dp" android:layout_height="24dp" android:scaleType="fitCenter" />
+      <TextView android:id="@+id/offer1_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="7dp" android:layout_weight="1" android:ellipsize="end" android:singleLine="true" android:textColor="#FFFFFF" android:textSize="12sp" />
+      <TextView android:id="@+id/offer1_price" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:singleLine="true" android:textColor="#FF8B95" android:textSize="11sp" android:textStyle="bold" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/offer2_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center_vertical" android:orientation="horizontal">
+      <ImageView android:id="@+id/offer2_image" android:layout_width="44dp" android:layout_height="24dp" android:scaleType="fitCenter" />
+      <TextView android:id="@+id/offer2_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="7dp" android:layout_weight="1" android:ellipsize="end" android:singleLine="true" android:textColor="#FFFFFF" android:textSize="12sp" />
+      <TextView android:id="@+id/offer2_price" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:singleLine="true" android:textColor="#FF8B95" android:textSize="11sp" android:textStyle="bold" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/offer3_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center_vertical" android:orientation="horizontal">
+      <ImageView android:id="@+id/offer3_image" android:layout_width="44dp" android:layout_height="24dp" android:scaleType="fitCenter" />
+      <TextView android:id="@+id/offer3_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="7dp" android:layout_weight="1" android:ellipsize="end" android:singleLine="true" android:textColor="#FFFFFF" android:textSize="12sp" />
+      <TextView android:id="@+id/offer3_price" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:singleLine="true" android:textColor="#FF8B95" android:textSize="11sp" android:textStyle="bold" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/offer4_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center_vertical" android:orientation="horizontal">
+      <ImageView android:id="@+id/offer4_image" android:layout_width="44dp" android:layout_height="24dp" android:scaleType="fitCenter" />
+      <TextView android:id="@+id/offer4_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="7dp" android:layout_weight="1" android:ellipsize="end" android:singleLine="true" android:textColor="#FFFFFF" android:textSize="12sp" />
+      <TextView android:id="@+id/offer4_price" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:singleLine="true" android:textColor="#FF8B95" android:textSize="11sp" android:textStyle="bold" />
+    </LinearLayout>
+  </LinearLayout>
+
+  <TextView
+    android:id="@+id/widget_reset"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="6dp"
+    android:ellipsize="end"
+    android:singleLine="true"
+    android:textColor="#AEB4BF"
+    android:textSize="9sp" />
+</LinearLayout>

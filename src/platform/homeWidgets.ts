@@ -1,11 +1,12 @@
-import { Platform } from 'react-native';
-import { Directory, File } from 'expo-file-system';
+import { NativeModules, Platform } from 'react-native';
+import { Directory, File, Paths } from 'expo-file-system';
 import type { Account, Snapshot } from '../core/types';
 import { buildHomeWidgetPayload } from '../core/homeWidgets';
 
 const downloads = new Map<string, Promise<string | undefined>>();
 let lastStorePayload = '',
-  lastRankPayload = '';
+  lastRankPayload = '',
+  lastAndroidPayload = '';
 
 function hash(value: string): string {
   let h = 2166136261;
@@ -49,10 +50,15 @@ async function cacheImage(url?: string): Promise<string | undefined> {
   if (existing) return existing;
   const work = (async () => {
     const module = expoWidgets(),
-      root = module?.widgetsDirectory;
+      root =
+        Platform.OS === 'ios' && module?.widgetsDirectory
+          ? new Directory(module.widgetsDirectory)
+          : Platform.OS === 'android'
+            ? new Directory(Paths.cache, 'outpost-widgets')
+            : undefined;
     if (!root) return;
     try {
-      const directory = new Directory(root);
+      const directory = root;
       if (!directory.exists) directory.create({ intermediates: true, idempotent: true });
       const extension = /\.(png|jpe?g|webp)(?:[?#]|$)/i.exec(url)?.[1]?.toLowerCase() ?? 'png';
       const file = new File(directory, `outpost-${hash(url)}.${extension === 'jpeg' ? 'jpg' : extension}`);
@@ -76,7 +82,10 @@ function widgetImageUrls(
   snapshots: Record<string, Snapshot | null>,
 ): string[] {
   const urls = new Set<string>();
-  for (const account of accounts.slice(0, 10)) {
+  for (const account of accounts
+    .slice()
+    .sort((a, b) => (a.addedAt ?? 0) - (b.addedAt ?? 0))
+    .slice(0, 10)) {
     const snapshot = snapshots[account.puuid];
     if (snapshot?.rank.status === 'ready' && snapshot.rank.data.image) urls.add(snapshot.rank.data.image);
     if (snapshot?.store.status === 'ready')
@@ -86,16 +95,12 @@ function widgetImageUrls(
   return [...urls];
 }
 
-/** Pushes current shop/rank data and locally cached artwork into the iOS home-screen widgets. */
+/** Pushes current shop/rank data and locally cached artwork into the platform home-screen widgets. */
 export async function syncHomeWidgets(
   accounts: Account[],
   snapshots: Record<string, Snapshot | null>,
   activeId?: string,
 ): Promise<void> {
-  const module = expoWidgets(),
-    store = storeWidget(),
-    rank = rankWidget();
-  if (!module?.widgetsDirectory || !store || !rank) return;
   const entries = await Promise.all(
     widgetImageUrls(accounts, snapshots).map(async (url) => [url, await cacheImage(url)] as const),
   );
@@ -106,13 +111,28 @@ export async function syncHomeWidgets(
       activeSlot: payload.activeSlot,
       accounts: payload.accounts,
     });
-  if (serialized !== lastStorePayload) {
-    store.updateSnapshot(payload);
-    lastStorePayload = serialized;
+  if (Platform.OS === 'ios') {
+    const module = expoWidgets(),
+      store = storeWidget(),
+      rank = rankWidget();
+    if (!module?.widgetsDirectory || !store || !rank) return;
+    if (serialized !== lastStorePayload) {
+      store.updateSnapshot(payload);
+      lastStorePayload = serialized;
+    }
+    if (serialized !== lastRankPayload) {
+      rank.updateSnapshot(payload);
+      lastRankPayload = serialized;
+    }
+    return;
   }
-  if (serialized !== lastRankPayload) {
-    rank.updateSnapshot(payload);
-    lastRankPayload = serialized;
+  if (Platform.OS === 'android' && serialized !== lastAndroidPayload) {
+    const native = NativeModules.OutpostHomeWidgets as
+      | { updateWidgets?: (payload: string) => Promise<boolean> }
+      | undefined;
+    if (!native?.updateWidgets) return;
+    const updated = await native.updateWidgets(JSON.stringify(payload)).catch(() => false);
+    if (updated) lastAndroidPayload = serialized;
   }
 }
 
@@ -120,4 +140,5 @@ export async function syncHomeWidgets(
 export function resetHomeWidgetSyncForTests() {
   lastStorePayload = '';
   lastRankPayload = '';
+  lastAndroidPayload = '';
 }

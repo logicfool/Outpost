@@ -126,6 +126,29 @@ if (fs.existsSync(liveActivityModule)) {
   }
 }
 
+const liveActivityAttributes = path.join(
+  __dirname,
+  '..',
+  'node_modules',
+  'expo-live-activity',
+  'ios',
+  'LiveActivityAttributes.swift',
+);
+if (fs.existsSync(liveActivityAttributes)) {
+  let source = fs.readFileSync(liveActivityAttributes, 'utf8');
+  if (!source.includes('timerStartDateInMilliseconds')) {
+    source = replaceExactly(
+      source,
+      '    var timerEndDateInMilliseconds: Double?\n',
+      '    var timerEndDateInMilliseconds: Double?\n    var timerStartDateInMilliseconds: Double?\n',
+      1,
+      'live activity attribute shape',
+    );
+    fs.writeFileSync(liveActivityAttributes, source);
+    console.log('Applied Outpost Live Activity elapsed-time attributes');
+  }
+}
+
 const liveActivityHelpers = path.join(
   __dirname,
   '..',

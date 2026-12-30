@@ -68,3 +68,12 @@ test('home widget payload caps widget account slots at ten', () => {
   assert.equal(payload.accounts.at(-1).slot, 'account10');
   assert.equal(payload.activeSlot, 'account10');
 });
+
+test('home widget account slots follow account addition order rather than input order', () => {
+  const firstAdded = { ...account('z-first-added', 'First added'), addedAt: 10 };
+  const secondAdded = { ...account('a-second-added', 'Second added'), addedAt: 20 };
+  const payload = buildHomeWidgetPayload([secondAdded, firstAdded], { 'z-first-added': snapshot }, 'z-first-added');
+  assert.equal(payload.accounts[0].accountId, 'z-first-added');
+  assert.equal(payload.accounts[1].accountId, 'a-second-added');
+  assert.equal(payload.activeSlot, 'account1');
+});

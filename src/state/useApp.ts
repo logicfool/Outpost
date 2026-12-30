@@ -473,7 +473,7 @@ export function useApp() {
   const widgetStoreFetchedAt = snapshot?.store.status === 'ready' ? snapshot.store.fetchedAt : 0,
     widgetRankFetchedAt = snapshot?.rank.status === 'ready' ? snapshot.rank.fetchedAt : 0;
   useEffect(() => {
-    if (Platform.OS !== 'ios' || !accounts.length) return;
+    if (!['ios', 'android'].includes(Platform.OS) || !accounts.length) return;
     let cancelled = false;
     void (async () => {
       const runtime = await getRuntime();
