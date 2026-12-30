@@ -3,6 +3,7 @@ import { mapMetadata } from './maps';
 import { bundleMeta, bundleArtwork } from './bundles';
 import { bundleMetadata } from './bundleMetadata';
 import type {
+  AccountXp,
   ActStat,
   Bundle,
   Catalog,
@@ -245,6 +246,46 @@ export function normalizeLoadout(raw: unknown, catalog: Catalog): Loadout {
       : undefined,
   };
 }
+export function normalizeAccountXp(raw: unknown): AccountXp {
+  const root = object(raw),
+    progress = object(root.Progress);
+  const level = requiredNumber(progress.Level, 'account level'),
+    xp = requiredNumber(progress.XP, 'account XP');
+  const history = array(root.History)
+    .map((value) => {
+      const match = object(value),
+        start = object(match.StartProgress),
+        end = object(match.EndProgress),
+        startLevel = nullableNumber(start.Level) ?? undefined,
+        endLevel = nullableNumber(end.Level) ?? undefined;
+      return {
+        id: text(match.ID).toLowerCase(),
+        ...(timestamp(match.MatchStart) ? { startedAt: timestamp(match.MatchStart) } : {}),
+        xpDelta: nullableNumber(match.XPDelta) ?? 0,
+        sources: array(match.XPSources).flatMap((source) => {
+          const row = object(source),
+            amount = nullableNumber(row.Amount);
+          return amount === null ? [] : [{ id: text(row.ID, 'xp'), amount }];
+        }),
+        ...(startLevel !== undefined ? { startLevel } : {}),
+        ...(nullableNumber(start.XP) !== null ? { startXp: nullableNumber(start.XP)! } : {}),
+        ...(endLevel !== undefined ? { endLevel } : {}),
+        ...(nullableNumber(end.XP) !== null ? { endXp: nullableNumber(end.XP)! } : {}),
+        levelUps:
+          startLevel !== undefined && endLevel !== undefined ? Math.max(0, endLevel - startLevel) : 0,
+      };
+    })
+    .filter((match) => !!match.id);
+  return {
+    level,
+    xp,
+    ...(history.length ? { history } : {}),
+    ...(timestamp(root.NextTimeFirstWinAvailable)
+      ? { nextFirstWinAt: timestamp(root.NextTimeFirstWinAvailable) }
+      : {}),
+  };
+}
+
 export function normalizeProgression(raw: unknown, catalog: Catalog): Progression {
   const r = object(raw);
   const contracts = requiredArray(r.Contracts, 'progression')

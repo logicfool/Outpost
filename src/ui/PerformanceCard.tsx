@@ -142,7 +142,8 @@ export function PerformanceCard({
           {performance.medals.mvps ||
           performance.medals.topFrags ||
           performance.medals.aces ||
-          performance.medals.firstBloods ? (
+          performance.medals.firstBloods ||
+          performance.medals.clutches ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
               {(
                 [
@@ -150,6 +151,7 @@ export function PerformanceCard({
                   ['Top frag', performance.medals.topFrags, 'target'],
                   ['Ace', performance.medals.aces, 'zap'],
                   ['First blood', performance.medals.firstBloods, 'crosshair'],
+                  ['Clutch', performance.medals.clutches, 'shield'],
                 ] as const
               )
                 .filter(([, count]) => count > 0)

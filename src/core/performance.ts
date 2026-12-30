@@ -29,6 +29,7 @@ export interface PerformanceMedals {
   topFrags: number;
   aces: number;
   firstBloods: number;
+  clutches: number;
 }
 export interface PerformanceSummary {
   games: number;
@@ -127,7 +128,7 @@ export function performanceSummary(
   const agents = new Map<string, AgentPerformance>(),
     weapons = new Map<string, WeaponPerformance>(),
     maps = new Map<string, MapPerformance>(),
-    medals: PerformanceMedals = { mvps: 0, topFrags: 0, aces: 0, firstBloods: 0 },
+    medals: PerformanceMedals = { mvps: 0, topFrags: 0, aces: 0, firstBloods: 0, clutches: 0 },
     form: PerformanceSummary['form'] = [];
   let games = 0,
     wins = 0,
@@ -241,6 +242,7 @@ export function performanceSummary(
       }
       for (const event of firstKills.values()) if (event.actor === subject) medals.firstBloods++;
       for (const victims of aceVictims.values()) if (victims.size >= 5) medals.aces++;
+      medals.clutches += matchAccolades(detail).get(subject)?.clutches ?? 0;
     }
     for (const event of detail?.analysis?.events ?? []) {
       if (event.kind !== 'kill' || event.actor !== subject) continue;
@@ -288,10 +290,12 @@ export interface MatchAccolades {
   topFrag: boolean;
   aces: number;
   firstBloods: number;
+  clutches: number;
 }
 
 export function matchAccolades(detail: {
-  players: { subject: string; score: number | null; kills: number | null }[];
+  players: { subject: string; teamId?: string; score: number | null; kills: number | null }[];
+  rounds?: { number: number; winningTeam: string }[];
   analysis?: import('./matchTypes').MatchAnalysis;
 }): Map<string, MatchAccolades> {
   const result = new Map<string, MatchAccolades>();
@@ -301,16 +305,56 @@ export function matchAccolades(detail: {
   const topScore = scores.length > 1 ? Math.max(...scores) : undefined;
   const topKills = kills.length > 1 ? Math.max(...kills) : undefined;
   const firstKills = new Map<number, import('./matchTypes').MatchEvent>(),
-    aceVictims = new Map<string, Map<number, Set<string>>>();
+    aceVictims = new Map<string, Map<number, Set<string>>>(),
+    roundKills = new Map<number, import('./matchTypes').MatchEvent[]>();
   for (const event of detail.analysis?.events ?? []) {
     if (event.kind !== 'kill') continue;
     if (!firstKills.has(event.round)) firstKills.set(event.round, event);
+    const kills = roundKills.get(event.round) ?? [];
+    kills.push(event);
+    roundKills.set(event.round, kills);
     if (event.actor && event.victim) {
       const perPlayer = aceVictims.get(event.actor) ?? new Map();
       const victims = perPlayer.get(event.round) ?? new Set<string>();
       victims.add(event.victim);
       perPlayer.set(event.round, victims);
       aceVictims.set(event.actor, perPlayer);
+    }
+  }
+  const teams = new Map<string, string>();
+  for (const player of players) if (player.teamId) teams.set(player.subject, player.teamId);
+  const roundWinners = new Map((detail.rounds ?? []).map((round) => [round.number, round.winningTeam]));
+  const clutchCounts = new Map<string, number>();
+  for (const [round, events] of roundKills) {
+    events.sort(
+      (a, b) =>
+        (a.gameMs ?? a.atMs ?? 0) - (b.gameMs ?? b.atMs ?? 0) ||
+        (a.atMs ?? 0) - (b.atMs ?? 0),
+    );
+    for (const player of players) {
+      const team = teams.get(player.subject);
+      if (!team || roundWinners.get(round) !== team) continue;
+      const teammates = players.filter((row) => teams.get(row.subject) === team);
+      if (teammates.length < 3) continue;
+      const ownKills = events.filter((event) => event.actor === player.subject);
+      if (ownKills.length < 2) continue;
+      const firstOwn = ownKills[0];
+      if (!firstOwn) continue;
+      const firstAt = firstOwn.gameMs ?? firstOwn.atMs ?? 0,
+        died = events.some((event) => event.victim === player.subject),
+        deadBefore = new Set(
+          events
+            .filter((event) => (event.gameMs ?? event.atMs ?? 0) < firstAt)
+            .map((event) => event.victim)
+            .filter(Boolean),
+        );
+      if (
+        !died &&
+        teammates.every(
+          (row) => row.subject === player.subject || deadBefore.has(row.subject),
+        )
+      )
+        clutchCounts.set(player.subject, (clutchCounts.get(player.subject) ?? 0) + 1);
     }
   }
   for (const player of players) {
@@ -324,6 +368,7 @@ export function matchAccolades(detail: {
       topFrag: topKills !== undefined && player.kills === topKills,
       aces,
       firstBloods,
+      clutches: clutchCounts.get(player.subject) ?? 0,
     });
   }
   return result;

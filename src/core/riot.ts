@@ -103,6 +103,7 @@ import {
   normalizeLoadout,
   normalizeMatchDetail,
   normalizeMatches,
+  normalizeAccountXp,
   normalizeProgression,
   normalizeRank,
   normalizeStore,
@@ -1447,16 +1448,11 @@ export class RiotClient {
           normalizeWallet((await this.read(`/store/v1/wallet/${id}`)).data),
         ),
         pick(plan.account, previous?.rank, () => this.rank(id, plan.fresh)),
-        pick(plan.account, previous?.xp, async () => {
-          const progress = object(
-            object((await this.read(`/account-xp/v1/players/${id}`, plan.fresh ? 0 : 60000)).data)
-              .Progress,
-          );
-          return {
-            level: requiredNumber(progress.Level, 'account level'),
-            xp: requiredNumber(progress.XP, 'account XP'),
-          };
-        }),
+        pick(plan.account, previous?.xp, async () =>
+          normalizeAccountXp(
+            (await this.read(`/account-xp/v1/players/${id}`, plan.fresh ? 0 : 60000)).data,
+          ),
+        ),
         pick(plan.account, previous?.progression, async () =>
           normalizeProgression(
             (await this.read(`/contracts/v1/contracts/${id}`, plan.fresh ? 0 : 60000)).data,

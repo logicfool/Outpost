@@ -1,7 +1,7 @@
 const test = require('node:test'),
   assert = require('node:assert/strict');
 const { ID, OTHER } = require('./helpers.cjs');
-const { performanceSummary, performanceTrend } = require('../.test-build/performance.js');
+const { performanceSummary, performanceTrend, matchAccolades } = require('../.test-build/performance.js');
 const { battlePassPlan } = require('../.test-build/battlePassPlan.js');
 const { rankUpPlan } = require('../.test-build/rankUp.js');
 
@@ -259,4 +259,37 @@ test('performance derives map breakdowns and match medals conservatively', () =>
   assert.equal(result.medals.topFrags, 1);
   assert.equal(result.medals.aces, 1);
   assert.equal(result.medals.firstBloods, 1);
+});
+
+test('match accolades count only conservative solo clutch rounds', () => {
+  const blue = [ID, 'b1', 'b2', 'b3', 'b4'],
+    red = ['r1', 'r2', 'r3', 'r4', 'r5'],
+    players = [...blue, red[0]].map((subject, index) => ({
+      subject,
+      teamId: blue.includes(subject) ? 'Blue' : 'Red',
+      score: 100 - index,
+      kills: subject === ID ? 2 : 0,
+    })),
+    kill = (round, gameMs, actor, victim) => ({ kind: 'kill', round, gameMs, actor, victim }),
+    accolades = matchAccolades({
+      players,
+      rounds: [{ number: 1, winningTeam: 'Blue' }],
+      analysis: {
+        events: [
+          kill(1, 10, 'r1', 'b1'),
+          kill(1, 11, 'r1', 'b2'),
+          kill(1, 12, 'r1', 'b3'),
+          kill(1, 13, 'r1', 'b4'),
+          kill(1, 20, ID, 'r1'),
+          kill(1, 21, ID, 'r2'),
+        ],
+      },
+    });
+  assert.equal(accolades.get(ID).clutches, 1);
+  const noSolo = matchAccolades({
+    players,
+    rounds: [{ number: 1, winningTeam: 'Blue' }],
+    analysis: { events: [kill(1, 20, ID, 'r1'), kill(1, 21, ID, 'r2')] },
+  });
+  assert.equal(noSolo.get(ID).clutches, 0, 'missing teammate deaths do not prove a clutch');
 });

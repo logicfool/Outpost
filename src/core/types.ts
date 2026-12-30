@@ -48,6 +48,27 @@ export interface LoginTokens {
   expiresAt: number;
   reauthCookies?: Record<string, string>;
 }
+export interface AccountXpSource {
+  id: string;
+  amount: number;
+}
+export interface AccountXpMatch {
+  id: string;
+  startedAt?: number;
+  xpDelta: number;
+  sources: AccountXpSource[];
+  startLevel?: number;
+  startXp?: number;
+  endLevel?: number;
+  endXp?: number;
+  levelUps: number;
+}
+export interface AccountXp {
+  level: number;
+  xp: number;
+  history?: AccountXpMatch[];
+  nextFirstWinAt?: number;
+}
 export interface Money {
   currencyId: string;
   symbol: string;
@@ -322,7 +343,7 @@ export interface Snapshot {
   store: Section<Store>;
   wallet: Section<Money[]>;
   rank: Section<Ranked>;
-  xp: Section<{ level: number; xp: number }>;
+  xp: Section<AccountXp>;
   progression: Section<Progression>;
   collection: Section<CatalogItem[]>;
   loadout: Section<Loadout>;

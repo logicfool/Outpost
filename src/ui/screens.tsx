@@ -1524,7 +1524,7 @@ function PlayerRow({
   }, [expanded, loadRank, ownRank, player, rank]);
 
   const label = playerLabel(player, ownId);
-  const hasMedals = accolades && (accolades.mvp || accolades.topFrag || accolades.aces > 0 || accolades.firstBloods > 0);
+  const hasMedals = accolades && (accolades.mvp || accolades.topFrag || accolades.aces > 0 || accolades.firstBloods > 0 || accolades.clutches > 0);
   const rankTile = (caption: string, name?: string, image?: string, detail?: string) => (
     <View style={styles.playerRankTile}>
       <Text style={[S.small, { fontSize: 11 }]}>{caption}</Text>
@@ -1590,6 +1590,7 @@ function PlayerRow({
                 {accolades.topFrag && <MatchMedal label={`Top Frag · ${player.kills}`} icon="bar-chart-2" />}
                 {accolades.aces > 0 && <MatchMedal label={`Ace · ${accolades.aces}`} icon="star" />}
                 {accolades.firstBloods > 0 && <MatchMedal label={`First Blood · ${accolades.firstBloods}`} icon="droplet" />}
+                {accolades.clutches > 0 && <MatchMedal label={`Clutch · ${accolades.clutches}`} icon="shield" />}
               </View>
             </View>
           ) : null}
@@ -1741,6 +1742,10 @@ export function MatchReport({
                       : null
                   }
                 />
+                <MiniStat
+                  label="ADR"
+                  value={detail.players.find((player) => player.self)?.damagePerRound ?? null}
+                />
               </View>
             </View>
             <Tabs
@@ -1874,7 +1879,11 @@ export function MatchReport({
                   won = own?.roundsWon ?? 0,
                   playedXp = played * 100,
                   wonXp = won * 200,
-                  kc = played * 2 + won * 4;
+                  estimatedXp = playedXp + wonXp,
+                  exact = model.snapshot?.xp.status === 'ready'
+                    ? model.snapshot.xp.data.history?.find((entry) => entry.id === detail.id.toLowerCase())
+                    : undefined,
+                  totalXp = exact?.xpDelta ?? estimatedXp;
                 const line = (label: string, value: string) => (
                   <View style={S.between} key={label}>
                     <Text style={S.small}>{label}</Text>
@@ -1883,25 +1892,48 @@ export function MatchReport({
                     </Text>
                   </View>
                 );
+                const sourceName = (id: string) =>
+                  id
+                    .split('-')
+                    .filter(Boolean)
+                    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+                    .join(' ');
                 return (
                   <View style={S.card}>
                     <View style={S.between}>
                       <View>
                         <Text style={[S.title, { fontSize: 24, fontVariant: ['tabular-nums'] }]}>
-                          {(playedXp + wonXp).toLocaleString()} XP
+                          {totalXp.toLocaleString()} XP
                         </Text>
-                        <Text style={S.small}>XP earned</Text>
+                        <Text style={S.small}>
+                          {exact ? 'XP reported by Riot' : 'Estimated round XP'}
+                        </Text>
                       </View>
                       <View style={{ alignItems: 'flex-end' }}>
                         <Text style={[S.title, { fontSize: 24, fontVariant: ['tabular-nums'] }]}>
-                          {kc.toLocaleString()}
+                          +{won.toLocaleString()}
                         </Text>
-                        <Text style={S.small}>Kingdom Credits</Text>
+                        <Text style={S.small}>Daily checkpoint charges</Text>
                       </View>
                     </View>
                     <View style={S.divider} />
-                    {line('Rounds played', `+${playedXp.toLocaleString()}`)}
-                    {line('Rounds won', `+${wonXp.toLocaleString()}`)}
+                    {exact?.sources.length
+                      ? exact.sources.map((source) =>
+                          line(sourceName(source.id), `+${source.amount.toLocaleString()} XP`),
+                        )
+                      : [
+                          line('Rounds played', `+${playedXp.toLocaleString()} XP`),
+                          line('Rounds won', `+${wonXp.toLocaleString()} XP`),
+                        ]}
+                    {exact && exact.levelUps > 0
+                      ? line(
+                          'Account level',
+                          `${exact.startLevel ?? '?'} → ${exact.endLevel ?? '?'} · +${exact.levelUps}`,
+                        )
+                      : null}
+                    <Text style={[S.small, { fontSize: 11, marginTop: 8 }]}>
+                      Riot does not expose exact Kingdom Credit amounts per completed match; checkpoint progress is based on rounds won.
+                    </Text>
                   </View>
                 );
               })()}
