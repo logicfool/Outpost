@@ -411,6 +411,11 @@ function roundOutcome(round: Record<string, unknown>): RoundOutcome {
             ? 'time'
             : 'other';
 }
+const performanceScoreValue = (value: unknown): number | null => {
+  const score = nullableNumber(value);
+  return score !== null && score >= 0 && score <= 500 ? Math.round(score) : null;
+};
+
 export function normalizeMatchDetail(
   raw: unknown,
   accountId: string,
@@ -481,7 +486,10 @@ export function normalizeMatchDetail(
       const score = nullableNumber(stats.score),
         rounds = nullableNumber(stats.roundsPlayed),
         tier = nullableNumber(p.competitiveTier),
-        tierInfo = tier ? catalog.tiers[String(tier)] : undefined;
+        tierInfo = tier ? catalog.tiers[String(tier)] : undefined,
+        performance = object(p.scores),
+        performanceRatings = object(performance.TempValueL),
+        performanceGrade = text(performanceRatings.TempValueO);
       return {
         subject,
         name: hidden ? 'Hidden player' : text(p.gameName) || 'Player',
@@ -503,16 +511,13 @@ export function normalizeMatchDetail(
         deaths: nullableNumber(stats.deaths),
         assists: nullableNumber(stats.assists),
         score,
-        acs:
-          score !== null && rounds && rounds > 0
-            ? // Since patch 13.06 (2026-09-22) the API reports a 0-500 Performance
-              // Score instead of a cumulative combat-score total. Matches from the
-              // performance era whose raw score fits the 0-500 range already carry
-              // the final per-match score; anything larger is a cumulative total.
-              number(info.gameStartMillis) >= Date.UTC(2026, 8, 22) && score <= 500
-              ? Math.round(score)
-              : Math.round(score / rounds)
-            : null,
+        acs: score !== null && rounds && rounds > 0 ? Math.round(score / rounds) : null,
+        performanceScore: performanceScoreValue(performance.TempValueF),
+        performanceCombat: performanceScoreValue(performance.TempValueG),
+        performanceSupport: performanceScoreValue(performance.TempValueH),
+        performanceGrade: ['pass', 'merit', 'distinction'].includes(performanceGrade)
+          ? (performanceGrade as 'pass' | 'merit' | 'distinction')
+          : undefined,
         headshotPct: headshotPct(subject),
         damage: damageTotals.get(subject) ?? null,
         damagePerRound:
@@ -521,7 +526,7 @@ export function normalizeMatchDetail(
             : null,
       };
     })
-    .sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+    .sort((a, b) => (b.performanceScore ?? b.acs ?? -1) - (a.performanceScore ?? a.acs ?? -1));
   const self = players.find((p) => p.self)!,
     byId = new Map(players.map((p) => [p.subject, p]));
   const completed =
@@ -535,6 +540,11 @@ export function normalizeMatchDetail(
   );
   const tournamentStatus = ownDuo && gauntlet ? duoStatus(ownDuo, gauntlet) : 'unknown';
   const analysis = normalizeAnalysis(raw, catalog, players);
+  const knownSubjects = new Set(players.map((player) => player.subject));
+  const officialMvp = text(r.matchMvp).toLowerCase();
+  const teamMvps = teams
+    .map((team) => text(team.mvp).toLowerCase())
+    .filter((subject) => knownSubjects.has(subject));
   duels.clear();
   for (const event of analysis.events) {
     if (!isEnemyKill(event, players)) continue;
@@ -566,6 +576,7 @@ export function normalizeMatchDetail(
     deaths: self.deaths,
     assists: self.assists,
     acs: self.acs,
+    performanceScore: self.performanceScore ?? null,
     headshotPct: self.headshotPct,
     result: gauntletMode
       ? tournamentStatus === 'winner'
@@ -597,6 +608,8 @@ export function normalizeMatchDetail(
       won: t.won === true,
     })),
     players,
+    ...(knownSubjects.has(officialMvp) ? { mvpSubject: officialMvp } : {}),
+    ...(teamMvps.length ? { teamMvpSubjects: teamMvps } : {}),
     analysis,
     rounds: roundResults.map((round, index) => ({
       number:

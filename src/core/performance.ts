@@ -221,13 +221,15 @@ export function performanceSummary(
     if (detail) {
       const players = detail.players ?? [],
         me = players.find((player) => player.subject === subject),
-        scores = players.map((player) => numeric(player.score)).filter((v) => v !== undefined),
+        scoreOf = (player: { score: number | null; acs?: number | null; performanceScore?: number | null }) =>
+          numeric(player.performanceScore ?? player.acs ?? player.score),
+        scores = players.map(scoreOf).filter((v) => v !== undefined),
         killCounts = players.map((player) => numeric(player.kills)).filter((v) => v !== undefined);
       if (
-        me?.score !== null &&
-        me?.score !== undefined &&
+        me !== undefined &&
+        scoreOf(me) !== undefined &&
         scores.length > 1 &&
-        me.score === Math.max(...scores)
+        scoreOf(me) === Math.max(...scores)
       )
         medals.mvps++;
       if (
@@ -303,13 +305,23 @@ export interface MatchAccolades {
 }
 
 export function matchAccolades(detail: {
-  players: { subject: string; teamId?: string; score: number | null; kills: number | null }[];
+  mvpSubject?: string;
+  players: {
+    subject: string;
+    teamId?: string;
+    score: number | null;
+    acs?: number | null;
+    performanceScore?: number | null;
+    kills: number | null;
+  }[];
   rounds?: { number: number; winningTeam: string }[];
   analysis?: import('./matchTypes').MatchAnalysis;
 }): Map<string, MatchAccolades> {
   const result = new Map<string, MatchAccolades>();
   const players = detail.players ?? [];
-  const scores = players.map((p) => p.score).filter((v): v is number => v !== null);
+  const scoreOf = (p: { score: number | null; acs?: number | null; performanceScore?: number | null }) =>
+    p.performanceScore ?? p.acs ?? p.score;
+  const scores = players.map(scoreOf).filter((v): v is number => v !== null);
   const kills = players.map((p) => p.kills).filter((v): v is number => v !== null);
   const topScore = scores.length > 1 ? Math.max(...scores) : undefined;
   const topKills = kills.length > 1 ? Math.max(...kills) : undefined;
@@ -373,7 +385,9 @@ export function matchAccolades(detail: {
     let firstBloods = 0;
     for (const event of firstKills.values()) if (event.actor === player.subject) firstBloods++;
     result.set(player.subject, {
-      mvp: topScore !== undefined && player.score === topScore,
+      mvp: detail.mvpSubject
+        ? player.subject === detail.mvpSubject
+        : topScore !== undefined && scoreOf(player) === topScore,
       topFrag: topKills !== undefined && player.kills === topKills,
       aces,
       firstBloods,

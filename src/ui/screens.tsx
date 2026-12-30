@@ -1744,7 +1744,7 @@ function PlayerRow({
           </Text>
           {accolades?.mvp && <MatchMedal label="MVP" icon="award" featured />}
         </View>
-        {statCol(player.acs === null ? '–' : String(player.acs), 'SCORE')}
+        {statCol((player.performanceScore ?? player.acs) === null ? '–' : String(player.performanceScore ?? player.acs), player.performanceScore != null ? 'PERF' : 'SCORE')}
         {statCol(`${player.kills ?? '–'}/${player.deaths ?? '–'}/${player.assists ?? '–'}`, 'K/D/A', true)}
         {statCol(player.headshotPct === null ? '–' : `${Math.round(player.headshotPct)}%`, 'HS')}
         <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={C.muted} />
@@ -1777,6 +1777,15 @@ function PlayerRow({
               </View>
             </View>
           ) : null}
+          {player.performanceScore != null && (
+            <View style={styles.playerDetailSection}>
+              <Text style={styles.playerMeta}>
+                Performance {player.performanceScore}
+                {player.performanceCombat != null ? ` · Combat ${player.performanceCombat}` : ''}
+                {player.performanceSupport != null ? ` · Support ${player.performanceSupport}` : ''}
+              </Text>
+            </View>
+          )}
           {player.damagePerRound != null && (
             <View style={styles.playerDetailSection}>
               <Text style={styles.playerMeta}>Damage per round · {player.damagePerRound.toFixed(1)}</Text>
@@ -1917,7 +1926,10 @@ export function MatchReport({
                   label="K/D/A"
                   value={`${detail.kills ?? '-'}/${detail.deaths ?? '-'}/${detail.assists ?? '-'}`}
                 />
-                <MiniStat label="SCORE" value={detail.acs} />
+                <MiniStat
+                  label={detail.performanceScore != null ? 'PERF' : 'SCORE'}
+                  value={detail.performanceScore ?? detail.acs}
+                />
                 <MiniStat
                   label="HS%"
                   value={detail.headshotPct === null ? null : `${detail.headshotPct}%`}

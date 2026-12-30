@@ -270,6 +270,11 @@ export interface MatchPlayer {
   assists: number | null;
   score: number | null;
   acs: number | null;
+  /** Riot performance score (0-500) when exposed for this player; ACS remains in `acs`. */
+  performanceScore?: number | null;
+  performanceCombat?: number | null;
+  performanceSupport?: number | null;
+  performanceGrade?: 'pass' | 'merit' | 'distinction';
   headshotPct: number | null;
   damage?: number | null;
   damagePerRound?: number | null;
@@ -293,6 +298,8 @@ export interface MatchDetail {
   deaths: number | null;
   assists: number | null;
   acs: number | null;
+  /** Signed-in player's Riot performance score (0-500) when available. */
+  performanceScore?: number | null;
   headshotPct: number | null;
   result: 'WIN' | 'LOSS' | 'DRAW' | 'UNKNOWN';
   score: string;
@@ -302,6 +309,9 @@ export interface MatchDetail {
   players: MatchPlayer[];
   rounds: { number: number; winningTeam: string; outcome: RoundOutcome }[];
   duels: { subject: string; name: string; agentImage?: string; kills: number; deaths: number }[];
+  /** Riot-selected match MVP when the post-13.06 payload exposes it. */
+  mvpSubject?: string;
+  teamMvpSubjects?: string[];
 }
 export interface Progression {
   contracts: {

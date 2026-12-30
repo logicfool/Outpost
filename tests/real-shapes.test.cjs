@@ -342,3 +342,90 @@ test('diagnostics record only route categories and format metadata, never IDs or
   assert.equal(requestDiagnostics()[0].service, 'Rank');
   assert.equal(requestDiagnostics()[0].mime, 'plain');
 });
+test('match detail prefers Riot region-index performance score over legacy ACS for the signed-in player', async () => {
+  const season = SKIN,
+    raw = rawMatch();
+  raw.matchInfo.queueID = 'competitive';
+  raw.matchInfo.seasonId = season;
+  raw.hasTempValues = true;
+  raw.players[0].stats = {
+    score: 3920,
+    roundsPlayed: 20,
+    kills: 18,
+    deaths: 15,
+    assists: 5,
+    playtimeMillis: 1800000,
+  };
+  const c = client(async (url) =>
+    url.includes('region-index')
+      ? response({
+          subject: ID,
+          seasonId: season,
+          regionData: {
+            [OTHER]: {
+              regionId: OTHER,
+              values: {
+                winRate: 0.5,
+                attackWinRate: 0.5,
+                defenseWinRate: 0.5,
+                tempValueF: 210,
+                regionIndex: 300,
+                totalGames: 1,
+                computedFromValidSeasons: true,
+              },
+              bestMatch: {
+                matchId: MATCH,
+                agentId: LEVEL,
+                actIndexBefore: 0,
+                actIndexAfter: 300,
+                tempValueF: 215,
+                attackWinRate: 0.5,
+                defenseWinRate: 0.5,
+                outcome: 'Win',
+              },
+              matchHistory: [],
+              topAgents: [],
+              version: 1,
+            },
+          },
+        })
+      : response(raw),
+  );
+  c.scope.allowMatch(ID, MATCH);
+  const detail = await c.matchDetail(MATCH);
+  assert.equal(detail.acs, 196);
+  assert.equal(detail.performanceScore, 215);
+  assert.equal(detail.players.find((p) => p.subject === ID).performanceScore, 215);
+});
+test('match normalization reads Riot performance scores separately from legacy ACS', () => {
+  const raw = rawMatch();
+  raw.players[0].stats = {
+    score: 3920,
+    roundsPlayed: 20,
+    kills: 14,
+    deaths: 15,
+    assists: 7,
+    playtimeMillis: 1800000,
+  };
+  raw.players[0].scores = { TempValueF: 215.4 };
+  raw.players[1].stats = {
+    score: 6060,
+    roundsPlayed: 20,
+    kills: 22,
+    deaths: 10,
+    assists: 10,
+    playtimeMillis: 1800000,
+  };
+  raw.players[1].scores = { TempValueF: 432.2 };
+  raw.matchMvp = OTHER;
+  const detail = normalizeMatchDetail(raw, ID, catalog(), ID),
+    own = detail.players.find((p) => p.subject === ID),
+    other = detail.players.find((p) => p.subject === OTHER);
+  assert.equal(own.acs, 196);
+  assert.equal(own.performanceScore, 215);
+  assert.equal(detail.performanceScore, 215);
+  assert.equal(other.acs, 303);
+  assert.equal(other.performanceScore, 432);
+  assert.equal(detail.mvpSubject, OTHER);
+  assert.equal(detail.players[0].subject, OTHER);
+});

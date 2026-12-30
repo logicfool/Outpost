@@ -887,6 +887,7 @@ export class RiotClient {
       this.catalog,
       this.session.account.puuid,
     );
+    await this.applyPerformanceScore(detail, raw.data, subject, fresh);
     detail.players = await this.resolveNames(detail.players);
     for (const player of detail.players) this.scope.remember(player);
     detail.duels = detail.duels.map((duel) => ({
@@ -894,6 +895,42 @@ export class RiotClient {
       name: detail.players.find((p) => p.subject === duel.subject)?.name ?? duel.name,
     }));
     return detail;
+  }
+  private async applyPerformanceScore(
+    detail: MatchDetail,
+    raw: unknown,
+    subject: string,
+    fresh: boolean,
+  ): Promise<void> {
+    if (subject !== this.session.account.puuid) return;
+    if (detail.performanceScore != null) return;
+    if (object(raw).hasTempValues !== true) return;
+    if (!['competitive', 'premier'].includes(detail.queue)) return;
+    let season: string;
+    try {
+      season = uuid(object(object(raw).matchInfo).seasonId);
+    } catch {
+      return;
+    }
+    try {
+      const ratings = await this.mapRatings(subject, season, fresh);
+      const row = ratings
+        .flatMap((rating) => [rating.bestMatch, ...rating.recentMatches])
+        .find(
+          (match) =>
+            match?.id?.toLowerCase() === detail.id.toLowerCase() &&
+            typeof match.performance === 'number' &&
+            match.performance >= 0 &&
+            match.performance <= 500,
+        );
+      if (!row || typeof row.performance !== 'number') return;
+      const score = Math.round(row.performance);
+      detail.performanceScore = score;
+      const self = detail.players.find((player) => player.subject === subject);
+      if (self) self.performanceScore = score;
+    } catch {
+      // Map ratings are an optional exact-score source; never make a valid match unavailable.
+    }
   }
   private async aimHeaders() {
     const version = await this.publicClient.version();
