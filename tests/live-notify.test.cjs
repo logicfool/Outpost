@@ -61,3 +61,39 @@ test('the dedupe key is stable for repeated identical samples', () => {
   };
   assert.equal(liveNotifyView(game).key, liveNotifyView({ ...game }).key);
 });
+
+test('agent imagery and exact countdown metadata are exposed for the Live Activity', () => {
+  const end = Date.now() + 45000;
+  const view = liveNotifyView({
+    state: 'agent_select',
+    matchId: 'm4',
+    phaseEndAt: end,
+    players: [
+      {
+        subject: 'self',
+        self: true,
+        teamId: 'Blue',
+        name: 'Self',
+        tag: 'T',
+        agent: 'Sage',
+        agentImage: 'https://media.valorant-api.com/agents/sage/displayicon.png',
+      },
+    ],
+  });
+  assert.equal(view.agentName, 'Sage');
+  assert.equal(view.agentImage, 'https://media.valorant-api.com/agents/sage/displayicon.png');
+  assert.equal(view.timerEndAt, end);
+  assert.equal(view.timerStartAt, undefined);
+});
+
+test('in-game matches expose the elapsed-match clock start', () => {
+  const start = Date.now() - 8 * 60000;
+  const view = liveNotifyView({
+    state: 'in_game',
+    matchId: 'm5',
+    startedAt: start,
+    progress: { allyScore: 6, enemyScore: 4, observedAt: Date.now() },
+  });
+  assert.equal(view.timerStartAt, start);
+  assert.equal(view.timerEndAt, undefined);
+});

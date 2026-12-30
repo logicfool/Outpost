@@ -450,6 +450,10 @@ export interface LiveGame {
   mapId?: string;
   progress?: import('./matchTypes').MatchProgress;
   presenceNotBefore?: number;
+  /** Exact agent-select countdown end when Riot exposes it. */
+  phaseEndAt?: number;
+  /** First time Outpost observed this in-game match; used for the elapsed match timer. */
+  startedAt?: number;
   detailError?: { code: string; message: string; retryAt?: number };
 }
 export interface MatchPlayer {

@@ -55,7 +55,88 @@ const config: ExpoConfig = {
     ['expo-secure-store', { configureAndroidBackup: true }],
     ['expo-sqlite', { useSQLCipher: true }],
     'expo-notifications',
+    './plugins/with-live-activity-group.cjs',
     'expo-live-activity',
+    [
+      'expo-widgets',
+      {
+        bundleIdentifier: 'app.outpost.valorant.widgets',
+        groupIdentifier: 'group.app.outpost.valorant',
+        frequentUpdates: true,
+        widgets: [
+          {
+            name: 'OutpostStoreWidget',
+            displayName: 'Daily Shop',
+            description: 'Shows your current Valorant daily shop and reset time.',
+            supportedFamilies: ['systemSmall', 'systemMedium', 'accessoryRectangular'],
+            contentMarginsDisabled: false,
+            ios: {
+              supportedFamilies: ['systemSmall', 'systemMedium', 'accessoryRectangular'],
+              configuration: {
+                title: 'Shop account',
+                description: 'Choose which saved account this widget follows.',
+                parameters: {
+                  account: {
+                    title: 'Account',
+                    type: 'enum',
+                    default: 'active',
+                    values: [
+                      { name: 'Active account', value: 'active' },
+                      { name: 'Account slot 1', value: 'account1' },
+                      { name: 'Account slot 2', value: 'account2' },
+                      { name: 'Account slot 3', value: 'account3' },
+                      { name: 'Account slot 4', value: 'account4' },
+                      { name: 'Account slot 5', value: 'account5' },
+                      { name: 'Account slot 6', value: 'account6' },
+                      { name: 'Account slot 7', value: 'account7' },
+                      { name: 'Account slot 8', value: 'account8' },
+                      { name: 'Account slot 9', value: 'account9' },
+                      { name: 'Account slot 10', value: 'account10' }
+                    ],
+                  },
+                },
+              },
+            },
+            android: null,
+          },
+          {
+            name: 'OutpostRankWidget',
+            displayName: 'Rank',
+            description: 'Shows your current rank, RR, and season record.',
+            supportedFamilies: ['systemSmall', 'systemMedium', 'accessoryCircular'],
+            contentMarginsDisabled: false,
+            ios: {
+              supportedFamilies: ['systemSmall', 'systemMedium', 'accessoryCircular'],
+              configuration: {
+                title: 'Rank account',
+                description: 'Choose which saved account this widget follows.',
+                parameters: {
+                  account: {
+                    title: 'Account',
+                    type: 'enum',
+                    default: 'active',
+                    values: [
+                      { name: 'Active account', value: 'active' },
+                      { name: 'Account slot 1', value: 'account1' },
+                      { name: 'Account slot 2', value: 'account2' },
+                      { name: 'Account slot 3', value: 'account3' },
+                      { name: 'Account slot 4', value: 'account4' },
+                      { name: 'Account slot 5', value: 'account5' },
+                      { name: 'Account slot 6', value: 'account6' },
+                      { name: 'Account slot 7', value: 'account7' },
+                      { name: 'Account slot 8', value: 'account8' },
+                      { name: 'Account slot 9', value: 'account9' },
+                      { name: 'Account slot 10', value: 'account10' }
+                    ],
+                  },
+                },
+              },
+            },
+            android: null,
+          },
+        ],
+      },
+    ],
     'expo-image',
     'expo-background-task',
     'expo-status-bar',

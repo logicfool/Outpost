@@ -93,8 +93,10 @@ export function useLiveNotifier(game: LiveGame | undefined, mapName?: string, en
       const state = {
         title: view.title,
         ...(view.subtitle ? { subtitle: view.subtitle } : {}),
-        imageName: 'outpost_live',
-        dynamicIslandImageName: 'outpost_live',
+        imageName: view.agentImage ?? 'outpost_live',
+        dynamicIslandImageName: view.agentImage ?? 'outpost_live',
+        ...(view.timerEndAt ? { progressBar: { date: view.timerEndAt } } : {}),
+        ...(view.timerStartAt ? { timerStartDate: view.timerStartAt } : {}),
       };
       try {
         if (activity.current) module.updateActivity(activity.current, state);

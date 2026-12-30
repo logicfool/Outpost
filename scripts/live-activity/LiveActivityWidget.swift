@@ -7,6 +7,7 @@ struct LiveActivityAttributes: ActivityAttributes {
     var title: String
     var subtitle: String?
     var timerEndDateInMilliseconds: Double?
+    var timerStartDateInMilliseconds: Double?
     var progress: Double?
     var imageName: String?
     var dynamicIslandImageName: String?
@@ -49,6 +50,16 @@ private func scoreParts(_ title: String) -> (ally: String, enemy: String)? {
   let pieces = title.components(separatedBy: "—").map { $0.trimmingCharacters(in: .whitespaces) }
   guard pieces.count == 2, !pieces[0].isEmpty, !pieces[1].isEmpty else { return nil }
   return (pieces[0], pieces[1])
+}
+
+private func timerDate(_ state: LiveActivityAttributes.ContentState) -> Date? {
+  if let end = state.timerEndDateInMilliseconds {
+    return Date(timeIntervalSince1970: end / 1000)
+  }
+  if let start = state.timerStartDateInMilliseconds {
+    return Date(timeIntervalSince1970: start / 1000)
+  }
+  return nil
 }
 
 struct LiveActivityWidget: Widget {
@@ -113,13 +124,24 @@ struct LiveActivityWidget: Widget {
                 .tint(Color(hex: context.attributes.progressViewTint ?? "FF4655"))
                 .padding(.horizontal, 24)
             }
+            if let date = timerDate(context.state) {
+              HStack(spacing: 4) {
+                Image(systemName: "timer")
+                  .font(.caption2)
+                Text(date, style: .timer)
+                  .font(.caption)
+                  .fontWeight(.semibold)
+                  .monospacedDigit()
+              }
+              .foregroundStyle(.white.opacity(0.78))
+            }
           }
           .padding(.horizontal, 8)
         }
       } compactLeading: {
         if let score = scoreParts(context.state.title) {
-          Text(score.ally)
-            .font(.system(size: 15, weight: .bold, design: .rounded))
+          Text("\(score.ally)–\(score.enemy)")
+            .font(.system(size: 13, weight: .bold, design: .rounded))
             .foregroundStyle(Color(hex: context.attributes.progressViewTint ?? "FF4655"))
         } else {
           if let dynamicIslandImageName = context.state.dynamicIslandImageName {
@@ -128,7 +150,12 @@ struct LiveActivityWidget: Widget {
           }
         }
       } compactTrailing: {
-        if let score = scoreParts(context.state.title) {
+        if let date = timerDate(context.state) {
+          Text(date, style: .timer)
+            .font(.system(size: 13, weight: .semibold, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(.white)
+        } else if let score = scoreParts(context.state.title) {
           Text(score.enemy)
             .font(.system(size: 15, weight: .bold, design: .rounded))
             .foregroundStyle(.red)

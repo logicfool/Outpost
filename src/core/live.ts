@@ -89,6 +89,13 @@ export function normalizeLive(
     throw new AppError('ACCOUNT_MISMATCH', 'The live match does not contain your account.');
   const mapId = text(root.MapID) || text(root.MapId),
     map = mapMetadata(catalog, mapId);
+  const remainingNs = nullableNumber(root.PhaseTimeRemainingNS),
+    lastUpdated = Date.parse(text(root.LastUpdated)),
+    clockBase = Number.isFinite(lastUpdated) ? lastUpdated : Date.now(),
+    phaseEndAt =
+      state === 'agent_select' && remainingNs !== null && remainingNs >= 0 && remainingNs <= 6 * 60 * 60 * 1e9
+        ? clockBase + remainingNs / 1e6
+        : undefined;
   return {
     state,
     ...(gauntletMode ? { gauntlet: readGauntlet(matchId, rawTeams, [...players.values()]) } : {}),
@@ -104,5 +111,6 @@ export function normalizeLive(
     gamePod: text(root.GamePodID) || undefined,
     players: [...players.values()],
     observedAt: Date.now(),
+    ...(phaseEndAt ? { phaseEndAt } : {}),
   };
 }

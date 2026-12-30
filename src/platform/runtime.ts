@@ -1262,7 +1262,19 @@ export class Runtime {
         const changed = previous.matchId !== sample.data.matchId || previous.state !== 'in_game';
         const cutoff = changed ? previous.observedAt : previous.presenceNotBefore;
         if (cutoff) sample = { ...sample, data: { ...sample.data, presenceNotBefore: cutoff } };
+        if (previous.matchId === sample.data.matchId)
+          sample = {
+            ...sample,
+            data: {
+              ...sample.data,
+              startedAt:
+                previous.startedAt ??
+                (previous.state === 'in_game' ? previous.observedAt : sample.data.observedAt),
+            },
+          };
       }
+      if (sample.status === 'ready' && sample.data.state === 'in_game' && !sample.data.startedAt)
+        sample = { ...sample, data: { ...sample.data, startedAt: sample.data.observedAt } };
       if (sample.status === 'ready' && gate?.sample?.status === 'ready')
         sample = { ...sample, data: mergeGauntletLive(gate.sample.data, sample.data) };
       const error = sample.status === 'error' ? sample : sample.data.detailError;

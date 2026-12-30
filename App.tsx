@@ -26,6 +26,7 @@ import {
   Appearance,
   BackHandler,
   Image,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -334,6 +335,25 @@ function AppContent({ model }: { model: AppModel }) {
     },
     [onNavigate],
   );
+  useEffect(() => {
+    const openUrl = (url?: string | null) => {
+      if (!url || !url.toLowerCase().startsWith('outpost://')) return;
+      const target = (url.replace(/^outpost:\/\//i, '').split(/[?#]/)[0] ?? '')
+        .replace(/^\/+|\/+$/g, '')
+        .toLowerCase();
+      if (target === 'live') onNavigate({ type: 'live' });
+      else if (['store', 'progress', 'collection', 'friends', 'matches'].includes(target)) {
+        setExplorer(null);
+        setTab(target as ScreenName);
+      } else if (target === 'ranked' || target === 'rank') {
+        setExplorer(null);
+        setTab('matches');
+      }
+    };
+    void Linking.getInitialURL().then(openUrl).catch(() => {});
+    const subscription = Linking.addEventListener('url', ({ url }) => openUrl(url));
+    return () => subscription.remove();
+  }, [onNavigate]);
   useEffect(() => listenNotificationTaps(setNotice), []);
   useEffect(() => {
     if (!notice || model.booting || accountRoute) return;

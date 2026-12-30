@@ -53,6 +53,19 @@ test('duplicate team roster entries preserve explicitly returned KDA within the 
   const next = { ...raw, Players: [] };
   assert.equal(normalizeLive(next, 'in_game', MATCH, ID, catalog()).players[0].stats, undefined);
 });
+test('pregame nanosecond countdown becomes an exact agent-select end time', () => {
+  const before = Date.now();
+  const raw = {
+    MatchID: MATCH,
+    MapID: 'Abyss',
+    PhaseTimeRemainingNS: 30_000_000_000,
+    Players: [{ Subject: ID, TeamID: 'Blue', PlayerIdentity: { Subject: ID } }],
+  };
+  const game = normalizeLive(raw, 'agent_select', MATCH, ID, catalog());
+  assert.ok(game.phaseEndAt >= before + 29900);
+  assert.ok(game.phaseEndAt <= Date.now() + 30100);
+});
+
 test('invalid, partial, historical and stale counters do not become live KDA', () => {
   assert.equal(normalizeLiveStats({ Stats: { Kills: 4, Deaths: 0 } }, true), undefined);
   assert.equal(normalizeLiveStats({ SeasonalBadgeInfo: { NumberOfWins: 22 } }, true), undefined);

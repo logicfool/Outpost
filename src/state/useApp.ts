@@ -57,6 +57,7 @@ import { decodeMailboxCache, encodeMailboxCache, unreadMailCount, type RiotMail 
 import type { EsportsMatch } from '../core/esports';
 import { getRuntime } from '../platform/runtime';
 import { configureBackground } from '../platform/background';
+import { syncHomeWidgets } from '../platform/homeWidgets';
 import {
   cancelResetNotifications,
   cancelAllNotifications,
@@ -469,6 +470,35 @@ export function useApp() {
       }
     })();
   }, [active?.puuid, linkRevision, refreshAutomatic]);
+  const widgetStoreFetchedAt = snapshot?.store.status === 'ready' ? snapshot.store.fetchedAt : 0,
+    widgetRankFetchedAt = snapshot?.rank.status === 'ready' ? snapshot.rank.fetchedAt : 0;
+  useEffect(() => {
+    if (Platform.OS !== 'ios' || !accounts.length) return;
+    let cancelled = false;
+    void (async () => {
+      const runtime = await getRuntime();
+      const entries = await Promise.all(
+        accounts.map(async (account) => {
+          const current =
+            account.puuid === active?.puuid && snapshot?.accountId === account.puuid
+              ? snapshot
+              : await runtime.repository.snapshot(account.puuid).catch(() => null);
+          return [account.puuid, current] as const;
+        }),
+      );
+      if (!cancelled)
+        await syncHomeWidgets(accounts, Object.fromEntries(entries), active?.puuid).catch(() => {});
+    })().catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    accounts,
+    active?.puuid,
+    snapshot?.accountId,
+    widgetStoreFetchedAt,
+    widgetRankFetchedAt,
+  ]);
   useEffect(() => {
     if (!active || active.demo) return;
     let timer: ReturnType<typeof setTimeout> | undefined,

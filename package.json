@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "@expo/metro-runtime": "~57.0.16",
+    "@expo/ui": "~57.0.26",
     "@expo/vector-icons": "^15.0.2",
     "@react-native-cookies/cookies": "^6.2.1",
     "buffer": "6.0.3",
@@ -43,6 +44,7 @@
     "expo-system-ui": "~57.0.4",
     "expo-task-manager": "~57.0.24",
     "expo-video": "~57.0.5",
+    "expo-widgets": "~57.0.28",
     "pako": "2.1.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",

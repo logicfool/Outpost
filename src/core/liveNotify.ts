@@ -5,6 +5,10 @@ export interface LiveNotifyView {
   title: string;
   subtitle?: string;
   score?: { ally: number; enemy: number };
+  agentName?: string;
+  agentImage?: string;
+  timerEndAt?: number;
+  timerStartAt?: number;
   active: boolean;
 }
 
@@ -28,6 +32,16 @@ export function liveNotifyView(game?: LiveGame, mapName?: string): LiveNotifyVie
       : game.state === 'agent_select'
         ? 'Waiting for agent locks'
         : 'Waiting for live score';
+  const self = game.players?.find((player) => player.self),
+    agentName = self?.agent && self.agent !== 'Not selected' ? self.agent : undefined,
+    timerEndAt =
+      game.state === 'agent_select' && game.phaseEndAt && game.phaseEndAt > Date.now()
+        ? game.phaseEndAt
+        : undefined,
+    timerStartAt =
+      game.state === 'in_game' && game.startedAt && game.startedAt <= Date.now()
+        ? game.startedAt
+        : undefined;
   return {
     key: [
       game.matchId,
@@ -36,10 +50,17 @@ export function liveNotifyView(game?: LiveGame, mapName?: string): LiveNotifyVie
       score?.enemy ?? '-',
       round ?? '-',
       where,
+      agentName ?? '-',
+      timerEndAt ?? '-',
+      timerStartAt ?? '-',
     ].join('|'),
     title,
     subtitle,
     score,
+    ...(agentName ? { agentName } : {}),
+    ...(self?.agentImage ? { agentImage: self.agentImage } : {}),
+    ...(timerEndAt ? { timerEndAt } : {}),
+    ...(timerStartAt ? { timerStartAt } : {}),
     active: true,
   };
 }

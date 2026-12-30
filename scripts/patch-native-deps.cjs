@@ -88,6 +88,169 @@ if (fs.existsSync(webview)) {
   }
 }
 
+
+function replaceExactly(source, before, after, occurrences, label) {
+  const count = source.split(before).length - 1;
+  if (count !== occurrences)
+    throw new Error(`Review expo-live-activity before patching: unexpected ${label}.`);
+  return source.split(before).join(after);
+}
+
+const liveActivityModule = path.join(
+  __dirname,
+  '..',
+  'node_modules',
+  'expo-live-activity',
+  'ios',
+  'ExpoLiveActivityModule.swift',
+);
+if (fs.existsSync(liveActivityModule)) {
+  let source = fs.readFileSync(liveActivityModule, 'utf8');
+  if (!source.includes('timerStartDate')) {
+    source = replaceExactly(
+      source,
+      '    @Field\n    var imageName: String?',
+      '    @Field\n    var timerStartDate: Double?\n\n    @Field\n    var imageName: String?',
+      1,
+      'live activity state shape',
+    );
+    source = replaceExactly(
+      source,
+      '          progress: state.progressBar?.progress\n        )',
+      '          timerStartDateInMilliseconds: state.timerStartDate,\n          progress: state.progressBar?.progress\n        )',
+      3,
+      'live activity state construction',
+    );
+    fs.writeFileSync(liveActivityModule, source);
+    console.log('Applied Outpost Live Activity elapsed-time state');
+  }
+}
+
+const liveActivityHelpers = path.join(
+  __dirname,
+  '..',
+  'node_modules',
+  'expo-live-activity',
+  'ios',
+  'Helpers.swift',
+);
+if (fs.existsSync(liveActivityHelpers)) {
+  const original = fs.readFileSync(liveActivityHelpers, 'utf8');
+  if (original.includes('group.expoLiveActivity.sharedData')) {
+    fs.writeFileSync(
+      liveActivityHelpers,
+      original.split('group.expoLiveActivity.sharedData').join('group.app.outpost.valorant'),
+    );
+    console.log('Applied Outpost Live Activity image cache group');
+  }
+  const stock = fs.readFileSync(liveActivityHelpers, 'utf8');
+  if (!stock.includes('stableRemoteImageHash')) {
+    if (!stock.includes('let filename = UUID().uuidString + ".png"'))
+      throw new Error('Review expo-live-activity before patching: unexpected remote image helper.');
+    const patched = `func stableRemoteImageHash(_ string: String) -> String {
+  var hash: UInt64 = 14695981039346656037
+  for byte in string.utf8 {
+    hash = (hash ^ UInt64(byte)) &* 1099511628211
+  }
+  return String(hash, radix: 16)
+}
+
+func resolveImage(from string: String) async throws -> String {
+  if let url = URL(string: string), url.scheme?.hasPrefix("http") == true,
+     let container = FileManager.default.containerURL(
+       forSecurityApplicationGroupIdentifier: "group.app.outpost.valorant"
+     )
+  {
+    let filename = "outpost-remote-" + stableRemoteImageHash(string) + ".png"
+    let fileURL = container.appendingPathComponent(filename)
+    if FileManager.default.fileExists(atPath: fileURL.path) {
+      return fileURL.lastPathComponent
+    }
+    let data = try await Data.download(from: url)
+    try data.write(to: fileURL, options: .atomic)
+    return fileURL.lastPathComponent
+  } else {
+    return string
+  }
+}
+`;
+    fs.writeFileSync(liveActivityHelpers, patched);
+    console.log('Applied stable Live Activity remote image cache');
+  }
+}
+
+const liveActivityImage = path.join(
+  __dirname,
+  '..',
+  'node_modules',
+  'expo-live-activity',
+  'ios-files',
+  'Image+dynamic.swift',
+);
+if (fs.existsSync(liveActivityImage)) {
+  const source = fs.readFileSync(liveActivityImage, 'utf8');
+  if (source.includes('group.expoLiveActivity.sharedData')) {
+    fs.writeFileSync(
+      liveActivityImage,
+      source.split('group.expoLiveActivity.sharedData').join('group.app.outpost.valorant'),
+    );
+    console.log('Applied Outpost Live Activity shared image group');
+  } else if (!source.includes('group.app.outpost.valorant')) {
+    throw new Error('Review expo-live-activity before patching: unexpected shared image group.');
+  }
+}
+
+const liveActivityView = path.join(
+  __dirname,
+  '..',
+  'node_modules',
+  'expo-live-activity',
+  'ios-files',
+  'LiveActivityView.swift',
+);
+if (fs.existsSync(liveActivityView)) {
+  let source = fs.readFileSync(liveActivityView, 'utf8');
+  if (!source.includes('timerStartDateInMilliseconds')) {
+    source = replaceExactly(
+      source,
+      `            if let subtitle = contentState.subtitle {
+              Text(subtitle)
+                .font(.title3)
+                .modifier(ConditionalForegroundViewModifier(color: attributes.subtitleColor))
+            }
+`,
+      `            if let subtitle = contentState.subtitle {
+              Text(subtitle)
+                .font(.title3)
+                .modifier(ConditionalForegroundViewModifier(color: attributes.subtitleColor))
+            }
+
+            if let endDate = contentState.timerEndDateInMilliseconds {
+              Text(Date(timeIntervalSince1970: endDate / 1000), style: .timer)
+                .font(.caption)
+                .fontWeight(.semibold)
+                .monospacedDigit()
+                .foregroundStyle(.white.opacity(0.78))
+            } else if let startDate = contentState.timerStartDateInMilliseconds {
+              HStack(spacing: 4) {
+                Image(systemName: "timer")
+                  .font(.caption2)
+                Text(Date(timeIntervalSince1970: startDate / 1000), style: .timer)
+                  .font(.caption)
+                  .fontWeight(.semibold)
+                  .monospacedDigit()
+              }
+              .foregroundStyle(.white.opacity(0.78))
+            }
+`,
+      1,
+      'lock-screen timer insertion point',
+    );
+    fs.writeFileSync(liveActivityView, source);
+    console.log('Applied Outpost Live Activity lock-screen timer');
+  }
+}
+
 // Replace the stock Live Activity widget layout with the Outpost scoreboard layout:
 // allied score on the left, enemy score on the right, round context and progress below.
 const liveActivityWidget = path.join(

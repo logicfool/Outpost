@@ -54,6 +54,10 @@ for (const platform of ['android', 'ios'])
         Text: 'Text',
         View: 'View',
         Appearance: { setColorScheme() {} },
+        Linking: {
+          getInitialURL: async () => null,
+          addEventListener: () => ({ remove() {} }),
+        },
         Platform: { OS: platform },
         StyleSheet: { create: (v) => v },
         useWindowDimensions: () => ({ width: 390, height: 844 }),
