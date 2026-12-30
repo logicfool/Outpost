@@ -293,3 +293,67 @@ test('match accolades count only conservative solo clutch rounds', () => {
   });
   assert.equal(noSolo.get(ID).clutches, 0, 'missing teammate deaths do not prove a clutch');
 });
+
+test('true peak RR uses the highest locally archived value in the peak tier', async () => {
+  const { truePeakRr } = require('../.test-build/rank.js');
+  const rank = {
+    name: 'Gold 3',
+    tier: 18,
+    rr: 20,
+    peak: { tier: 19, name: 'Platinum 1' },
+  };
+  assert.equal(
+    truePeakRr(rank, [
+      { id: 'a', startedAt: 1, queue: 'competitive', map: 'Ascent', tierAfter: 19, rrAfter: 64 },
+      { id: 'b', startedAt: 2, queue: 'competitive', map: 'Bind', tierAfter: 19, rrAfter: 82 },
+      { id: 'c', startedAt: 3, queue: 'competitive', map: 'Haven', tierAfter: 18, rrAfter: 99 },
+    ]),
+    82,
+  );
+});
+
+test('target rank calculator handles tier crossings, immortal thresholds, and win-rate rows', async () => {
+  const { rankTargetPlan, targetRrRemaining } = require('../.test-build/rankUp.js');
+  const tiers = {
+    20: { name: 'Platinum 2' },
+    21: { name: 'Platinum 3' },
+    24: { name: 'Immortal 1' },
+    25: { name: 'Immortal 2' },
+    27: { name: 'Radiant' },
+  };
+  const rank = { name: 'Platinum 2', tier: 20, rr: 70, wins: 1, games: 2, currentSeason: true };
+  assert.equal(targetRrRemaining(rank, 21), 30);
+  assert.equal(targetRrRemaining(rank, 24), 330);
+  assert.equal(
+    targetRrRemaining({ ...rank, tier: 24, rr: 50 }, 27, {
+      27: { rankedRatingThreshold: 450 },
+    }),
+    400,
+  );
+  const plan = rankTargetPlan(
+    rank,
+    [
+      { id: 'a', startedAt: 4, queue: 'competitive', map: 'Ascent', rrChange: 20 },
+      { id: 'b', startedAt: 3, queue: 'competitive', map: 'Ascent', rrChange: -10 },
+      { id: 'c', startedAt: 2, queue: 'competitive', map: 'Ascent', rrChange: 30 },
+      { id: 'd', startedAt: 1, queue: 'competitive', map: 'Ascent', rrChange: -20 },
+    ],
+    tiers,
+    21,
+  );
+  assert.equal(plan.rrRemaining, 30);
+  assert.equal(plan.averageWinChange, 25);
+  assert.equal(plan.averageLossChange, 15);
+  assert.equal(plan.bestCaseMatches, 1);
+  assert.equal(plan.winRates.length, 5);
+  assert.equal(plan.winRates[2].estimatedMatches, Math.ceil(30 / 7));
+});
+
+test('match archive merging preserves exact RR-after values used by true peak', async () => {
+  const { mergeMatchSummaries } = require('../.test-build/matchArchive.js');
+  const merged = mergeMatchSummaries(
+    [{ id: 'm', startedAt: 1, queue: 'competitive', map: 'Ascent' }],
+    [{ id: 'm', startedAt: 1, queue: 'competitive', map: 'Ascent', tierAfter: 19, rrAfter: 82 }],
+  );
+  assert.equal(merged[0].rrAfter, 82);
+});

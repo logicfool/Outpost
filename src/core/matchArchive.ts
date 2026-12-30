@@ -90,6 +90,7 @@ export function mergeMatchSummaries(
       previewComplete: m.previewComplete ?? previous?.previewComplete,
       rrChange: m.rrChange ?? previous?.rrChange,
       tierAfter: m.tierAfter ?? previous?.tierAfter,
+      rrAfter: m.rrAfter ?? previous?.rrAfter,
       tierImage: m.tierImage ?? previous?.tierImage,
     });
   }

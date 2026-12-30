@@ -136,6 +136,8 @@ try {
     await page.getByText('DIAMOND 2', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Open rank history', exact: true }).waitFor();
     await page.getByRole('button', { name: 'Open ranked rewind', exact: true }).waitFor();
+    await page.getByTestId('rank-target-planner').waitFor();
+    await page.getByText('RANK-UP CALCULATOR', { exact: true }).waitFor();
     await click('Filters');
     await page.getByRole('radio', { name: 'Competitive', exact: true }).first().click();
     await page.getByText('3 filtered matches', { exact: true }).waitFor();

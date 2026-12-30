@@ -49,6 +49,11 @@ const raw = {
   immortalStartingPage: 2,
   immortalStartingIndex: 420,
   topTierRRThreshold: 500,
+  tierDetails: {
+    24: { rankedRatingThreshold: 0, startingPage: 80, startingIndex: 800 },
+    25: { rankedRatingThreshold: 90, startingPage: 40, startingIndex: 400 },
+    27: { rankedRatingThreshold: 500, startingPage: 1, startingIndex: 1 },
+  },
   startIndex: 0,
   query: '',
 };
@@ -64,6 +69,8 @@ test('leaderboard normalization preserves rank stats and hides anonymized names'
   assert.equal(result.entries[1].tagLine, '');
   assert.equal(result.entries[1].anonymized, true);
   assert.equal(result.entries[1].banned, true);
+  assert.equal(result.tierDetails[25].rankedRatingThreshold, 90);
+  assert.equal(result.tierDetails[27].startingIndex, 1);
 });
 
 test('leaderboard uses the competitive affinity endpoint with paging and encoded search', async () => {

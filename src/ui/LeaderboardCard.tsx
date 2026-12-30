@@ -27,6 +27,7 @@ export function LeaderboardCard({
   const [start, setStart] = useState(0),
     [input, setInput] = useState(''),
     [query, setQuery] = useState(''),
+    [findingMe, setFindingMe] = useState(false),
     [state, setState] = useState<{
       status: 'loading' | 'ready' | 'error';
       data?: Leaderboard;
@@ -77,9 +78,30 @@ export function LeaderboardCard({
   };
   const findMe = () => {
     const name = model.active?.gameName ?? '';
-    setInput(name);
-    setStart(0);
-    setQuery(name);
+    if (!name || findingMe) return;
+    setFindingMe(true);
+    model
+      .leaderboard({ ...(seasonId ? { seasonId } : {}), startIndex: 0, size: 510, query: name, fresh: true })
+      .then((result) => {
+        const me = result.entries.find((entry) => entry.subject === model.active?.puuid);
+        if (me) {
+          const target = Math.max(0, me.leaderboardRank - Math.ceil(PAGE_SIZE / 2));
+          if (target) setState({ status: 'loading' });
+          setInput('');
+          setQuery('');
+          setStart(target);
+        } else {
+          setInput(name);
+          setStart(0);
+          setQuery(name);
+        }
+      })
+      .catch(() => {
+        setInput(name);
+        setStart(0);
+        setQuery(name);
+      })
+      .finally(() => setFindingMe(false));
   };
   return (
     <View testID="leaderboard-card" style={[S.card, { gap: 12 }]}>
@@ -125,7 +147,7 @@ export function LeaderboardCard({
       </View>
       <View style={{ flexDirection: 'row' }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Button title="Me" icon="user" secondary onPress={findMe} />
+          <Button title={findingMe ? "Finding..." : "Me"} icon="user" secondary disabled={findingMe} onPress={findMe} />
         </View>
       </View>
       {state.status === 'error' ? (

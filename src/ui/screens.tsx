@@ -40,7 +40,8 @@ import { performanceSummary, performanceTrend, matchAccolades, type MatchAccolad
 import { PerformanceCard } from './PerformanceCard';
 import { TrendCard } from './TrendCard';
 import { battlePassPlan } from '../core/battlePassPlan';
-import { rankUpPlan } from '../core/rankUp';
+import { rankTargetPlan, rankUpPlan } from '../core/rankUp';
+import { truePeakRr } from '../core/rank';
 import { LeaderboardCard } from './LeaderboardCard';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -1050,18 +1051,137 @@ function ProfileBanner({ model, onNavigate }: { model: AppModel; onNavigate: Nav
     />
   );
 }
+
+function RankTargetPlanner({
+  model,
+  rank,
+  matches,
+}: {
+  model: AppModel;
+  rank: Ranked;
+  matches: MatchSummary[];
+}) {
+  const { C, S } = useTheme();
+  const firstTarget = rank.tier !== null && rank.tier >= 3 && rank.tier < 27 ? rank.tier + 1 : null;
+  const [targetTier, setTargetTier] = useState<number | null>(firstTarget),
+    [thresholds, setThresholds] = useState<
+      Record<number, { rankedRatingThreshold: number }> | undefined
+    >();
+  useEffect(() => {
+    setTargetTier(firstTarget);
+    setThresholds(undefined);
+  }, [firstTarget, model.active?.puuid, rank.seasonId]);
+  useEffect(() => {
+    if (!targetTier || targetTier < 25 || thresholds) return;
+    let alive = true;
+    model
+      .leaderboard({ ...(rank.seasonId ? { seasonId: rank.seasonId } : {}), startIndex: 0, size: 1 })
+      .then((data) => {
+        if (alive && data.tierDetails) setThresholds(data.tierDetails);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [model.leaderboard, rank.seasonId, targetTier, thresholds]);
+  if (rank.tier === null || rank.tier < 3 || rank.tier >= 27 || !targetTier) return null;
+  const currentTier = rank.tier;
+  const options = Array.from({ length: 27 - currentTier }, (_, index) => currentTier + index + 1).filter(
+    (tier) => tier <= 27 && model.catalog.tiers[String(tier)],
+  );
+  const plan = rankTargetPlan(rank, matches, model.catalog.tiers, targetTier, thresholds);
+  if (!options.length || !plan) return null;
+  return (
+    <View testID="rank-target-planner" style={[S.card, { gap: 11 }]}>
+      <View style={{ gap: 2 }}>
+        <Text style={S.eyebrow}>RANK-UP CALCULATOR</Text>
+        <Text style={S.small}>Pick the rank you are aiming for, through Immortal and Radiant.</Text>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 7 }}>
+        {options.map((tier) => {
+          const meta = model.catalog.tiers[String(tier)],
+            selected = tier === targetTier;
+          return (
+            <Pressable
+              key={tier}
+              accessibilityRole="button"
+              accessibilityLabel={`Target ${meta?.name ?? `tier ${tier}`}`}
+              onPress={() => setTargetTier(tier)}
+              style={({ pressed }) => ({
+                width: 61,
+                alignItems: 'center',
+                gap: 4,
+                paddingVertical: 8,
+                paddingHorizontal: 5,
+                borderRadius: 13,
+                borderWidth: 1,
+                borderColor: selected ? C.accent : C.border,
+                backgroundColor: selected ? `${C.accent}18` : C.surface,
+                opacity: pressed ? 0.75 : 1,
+              })}
+            >
+              {meta?.image ? (
+                <Image source={{ uri: meta.image }} contentFit="contain" style={{ width: 28, height: 28 }} />
+              ) : (
+                <Feather name="award" size={22} color={C.subtle} />
+              )}
+              <Text style={[S.small, { fontSize: 10, color: selected ? C.ink : C.subtle }]} numberOfLines={1}>
+                {(meta?.name ?? `Tier ${tier}`).replace('Immortal', 'Imm.')}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+      <View style={[S.row, { alignItems: 'stretch' }]}>
+        <View style={{ flex: 1, backgroundColor: C.surface, borderRadius: 12, padding: 10, gap: 2 }}>
+          <Text style={[S.h2, { color: C.accent, fontVariant: ['tabular-nums'] }]}>{plan.rrRemaining}</Text>
+          <Text style={S.small}>RR to {plan.targetName}</Text>
+        </View>
+        <View style={{ flex: 1, backgroundColor: C.surface, borderRadius: 12, padding: 10, gap: 2 }}>
+          <Text style={[S.h2, { fontVariant: ['tabular-nums'] }]}>
+            {plan.estimatedMatches ? `≈${plan.estimatedMatches}` : '—'}
+          </Text>
+          <Text style={S.small}>games at current form</Text>
+        </View>
+        <View style={{ flex: 1, backgroundColor: C.surface, borderRadius: 12, padding: 10, gap: 2 }}>
+          <Text style={[S.h2, { fontVariant: ['tabular-nums'] }]}>
+            {plan.bestCaseMatches ?? '—'}
+          </Text>
+          <Text style={S.small}>best-case straight wins</Text>
+        </View>
+      </View>
+      {plan.averageWinChange !== undefined && plan.averageLossChange !== undefined ? (
+        <Text style={S.small}>
+          Current form: +{plan.averageWinChange.toFixed(1)} / −{plan.averageLossChange.toFixed(1)} RR across {plan.sampleSize} recent ranked games.
+        </Text>
+      ) : (
+        <Text style={S.small}>Play more ranked games to build a reliable projection.</Text>
+      )}
+      <View style={{ borderTopWidth: 1, borderTopColor: C.border, paddingTop: 8, gap: 6 }}>
+        {plan.winRates.map((row) => (
+          <View key={row.rate} style={S.between}>
+            <Text style={S.small}>{row.rate}% win rate</Text>
+            <Text style={[S.body, { color: row.estimatedMatches ? C.ink : C.subtle, fontVariant: ['tabular-nums'] }]}>
+              {row.estimatedMatches ? `≈ ${row.estimatedMatches} games` : 'not on this pace'}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 function RankOverview({ model, onOpen }: { model: AppModel; onOpen(): void }) {
   const { C, S } = useTheme();
   return (
     <Resource title="Rank" section={model.snapshot?.rank}>
       {(rank) => {
-        const plan = rankUpPlan(
-          rank,
-          model.snapshot?.matches.status === 'ready' ? model.snapshot.matches.data : [],
-          model.catalog.tiers,
-        );
+        const matches = model.snapshot?.matches.status === 'ready' ? model.snapshot.matches.data : [],
+          plan = rankUpPlan(rank, matches, model.catalog.tiers),
+          peakRr = truePeakRr(rank, matches);
         return (
-          <RankComparisonCard
+          <>
+            <RankComparisonCard
             title="Rank"
             actionLabel="Career & acts"
             accessibilityLabel="Open career and act summary"
@@ -1079,7 +1199,14 @@ function RankOverview({ model, onOpen }: { model: AppModel; onOpen(): void }) {
               label: 'Peak',
               name: rank.peak?.name ?? 'Unranked',
               image: rank.peak?.image,
-              detail: rank.peak?.seasonName ? `Peak · ${rank.peak.seasonName}` : undefined,
+              detail: rank.peak
+                ? [
+                    rank.peak.seasonName ? `Peak · ${rank.peak.seasonName}` : 'Peak',
+                    peakRr !== undefined ? `${peakRr} RR high` : undefined,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                : undefined,
               fallbackIcon: 'trending-up',
             }}
             footer={
@@ -1097,7 +1224,9 @@ function RankOverview({ model, onOpen }: { model: AppModel; onOpen(): void }) {
                 </View>
               ) : null
             }
-          />
+            />
+            <RankTargetPlanner model={model} rank={rank} matches={matches} />
+          </>
         );
       }}
     </Resource>

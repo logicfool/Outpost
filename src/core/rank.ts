@@ -1,4 +1,4 @@
-import type { ActStat, Catalog, QueueCareer, Ranked } from './types';
+import type { ActStat, Catalog, MatchSummary, QueueCareer, Ranked } from './types';
 import { AppError, nullableNumber, number, object, text, timestamp } from './validation';
 
 const TIER_NAMES = [
@@ -175,4 +175,21 @@ export function resolveRank(raw: unknown, catalog: Catalog, activeSeasonId?: str
         }
       : undefined,
   };
+}
+
+/** Highest RR observed inside the Riot-reported peak tier using ranked history stored on device. */
+export function truePeakRr(rank: Ranked, matches: readonly MatchSummary[]): number | undefined {
+  const tier = rank.peak?.tier;
+  if (tier === undefined) return undefined;
+  const values = matches
+    .filter(
+      (match) =>
+        match.tierAfter === tier &&
+        typeof match.rrAfter === 'number' &&
+        Number.isFinite(match.rrAfter),
+    )
+    .map((match) => match.rrAfter!);
+  if (rank.tier === tier && typeof rank.rr === 'number' && Number.isFinite(rank.rr))
+    values.push(rank.rr);
+  return values.length ? Math.max(...values) : undefined;
 }
