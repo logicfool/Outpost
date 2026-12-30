@@ -40,6 +40,11 @@ import { performanceSummary, performanceTrend, matchAccolades, type MatchAccolad
 import { PerformanceCard } from './PerformanceCard';
 import { TrendCard } from './TrendCard';
 import { battlePassPlan } from '../core/battlePassPlan';
+import {
+  battlePassMatchProgress,
+  checkpointChargesForMatch,
+  missionXpFromSources,
+} from '../core/matchProgression';
 import { rankTargetPlan, rankUpPlan } from '../core/rankUp';
 import { truePeakRr } from '../core/rank';
 import { observedSkinPrices, shopStats, skinPrice } from '../core/skinPricing';
@@ -1474,6 +1479,7 @@ export function MatchCard({
   detail,
   issue,
   replayState,
+  rank,
   onDownload,
   onPress,
 }: {
@@ -1481,6 +1487,7 @@ export function MatchCard({
   detail?: MatchDetail;
   issue?: PreviewIssue;
   replayState?: 'loading' | 'saved' | 'error';
+  rank?: Pick<Ranked, 'name' | 'image'>;
   onDownload?(): void;
   onPress(): void;
 }) {
@@ -1547,9 +1554,16 @@ export function MatchCard({
         <Text style={[S.h3, { fontSize: 16 }]} numberOfLines={1}>
           {map}
         </Text>
-        <Text style={S.small} numberOfLines={1}>
-          {queueName(match.queue)} · {ago(match.startedAt)}
-        </Text>
+        <View style={{ flexDirection: 'row', minWidth: 0 }}>
+          <Text style={[S.small, { flexShrink: 1 }]} numberOfLines={1}>
+            {queueName(match.queue)} · {ago(match.startedAt)}
+          </Text>
+          {rank?.name && queueKey(match.rawQueue ?? match.queue) !== 'competitive' ? (
+            <Text style={[S.small, { flexShrink: 0 }]} numberOfLines={1}>
+              {` · ${rank.name}`}
+            </Text>
+          ) : null}
+        </View>
         {detail ? (
           <Text style={[S.small, { color: C.muted, fontSize: 11 }]} numberOfLines={1}>
             K/D/A {detail.kills ?? '-'}/{detail.deaths ?? '-'}/{detail.assists ?? '-'}
@@ -1806,7 +1820,8 @@ export function MatchReport({
   const own = detail?.teams.find((t) => t.id === detail.teamId),
     other = detail?.teams.find((t) => t.id !== detail.teamId),
     gauntletMode = !!detail && isGauntlet(detail),
-    teamGame = !gauntletMode && detail?.teams.length === 2;
+    teamGame = !gauntletMode && detail?.teams.length === 2,
+    ownReport = !subject || subject === model.active?.puuid;
   const tone = resultTone(detail?.result, C);
   const accolades = useMemo(() => (detail ? matchAccolades(detail) : undefined), [detail]);
   return (
@@ -1909,9 +1924,7 @@ export function MatchReport({
                 ...(teamGame && detail.rounds.length
                   ? [{ id: 'rounds' as const, label: 'Rounds' }]
                   : []),
-                ...(teamGame && own && other && own.roundsWon !== null && other.roundsWon !== null
-                  ? [{ id: 'progress' as const, label: 'XP' }]
-                  : []),
+                ...(ownReport ? [{ id: 'progress' as const, label: 'XP' }] : []),
                 { id: 'duels', label: 'Duels' },
               ]}
             />
@@ -2026,15 +2039,30 @@ export function MatchReport({
             )}
             {tab === 'progress' &&
               (() => {
-                const played = (own?.roundsWon ?? 0) + (other?.roundsWon ?? 0),
+                const roundEstimate =
+                    own && other && own.roundsWon !== null && other.roundsWon !== null,
+                  played = roundEstimate ? (own?.roundsWon ?? 0) + (other?.roundsWon ?? 0) : 0,
                   won = own?.roundsWon ?? 0,
                   playedXp = played * 100,
                   wonXp = won * 200,
-                  estimatedXp = playedXp + wonXp,
+                  estimatedXp = roundEstimate ? playedXp + wonXp : undefined,
                   exact = model.snapshot?.xp.status === 'ready'
                     ? model.snapshot.xp.data.history?.find((entry) => entry.id === detail.id.toLowerCase())
                     : undefined,
-                  totalXp = exact?.xpDelta ?? estimatedXp;
+                  totalXp = exact?.xpDelta ?? estimatedXp,
+                  progression =
+                    model.snapshot?.progression.status === 'ready'
+                      ? model.snapshot.progression.data
+                      : undefined,
+                  pass = progression?.contracts.find((contract) => contract.currentBattlepass),
+                  passProgress = battlePassMatchProgress(
+                    pass,
+                    pass ? model.catalog.contracts[pass.id] : undefined,
+                    model.snapshot?.xp.status === 'ready' ? model.snapshot.xp.data.history : undefined,
+                    detail.id,
+                  ),
+                  checkpointCharges = checkpointChargesForMatch(detail.queue, won),
+                  missionXp = missionXpFromSources(exact?.sources);
                 const line = (label: string, value: string) => (
                   <View style={S.between} key={label}>
                     <Text style={S.small}>{label}</Text>
@@ -2054,36 +2082,62 @@ export function MatchReport({
                     <View style={S.between}>
                       <View>
                         <Text style={[S.title, { fontSize: 24, fontVariant: ['tabular-nums'] }]}>
-                          {totalXp.toLocaleString()} XP
+                          {totalXp === undefined ? '—' : `${totalXp.toLocaleString()} XP`}
                         </Text>
                         <Text style={S.small}>
-                          {exact ? 'XP reported by Riot' : 'Estimated round XP'}
+                          {exact ? 'XP reported by Riot' : roundEstimate ? 'Estimated round XP' : 'XP estimate unavailable in this mode'}
                         </Text>
                       </View>
                       <View style={{ alignItems: 'flex-end' }}>
                         <Text style={[S.title, { fontSize: 24, fontVariant: ['tabular-nums'] }]}>
-                          +{won.toLocaleString()}
+                          {checkpointCharges === undefined ? '—' : `+${checkpointCharges.toLocaleString()}`}
                         </Text>
-                        <Text style={S.small}>Daily checkpoint charges</Text>
+                        <Text style={S.small}>Checkpoint charges</Text>
                       </View>
                     </View>
                     <View style={S.divider} />
                     {exact?.sources.length
-                      ? exact.sources.map((source) =>
-                          line(sourceName(source.id), `+${source.amount.toLocaleString()} XP`),
-                        )
-                      : [
-                          line('Rounds played', `+${playedXp.toLocaleString()} XP`),
-                          line('Rounds won', `+${wonXp.toLocaleString()} XP`),
-                        ]}
+                      ? exact.sources
+                          .filter((source) => !source.id.toLowerCase().includes('mission'))
+                          .map((source) =>
+                            line(sourceName(source.id), `+${source.amount.toLocaleString()} XP`),
+                          )
+                      : roundEstimate
+                        ? [
+                            line('Rounds played', `+${playedXp.toLocaleString()} XP`),
+                            line('Rounds won', `+${wonXp.toLocaleString()} XP`),
+                          ]
+                        : null}
                     {exact && exact.levelUps > 0
                       ? line(
                           'Account level',
                           `${exact.startLevel ?? '?'} → ${exact.endLevel ?? '?'} · +${exact.levelUps}`,
                         )
                       : null}
+                    {missionXp > 0 ? line('Mission XP', `+${missionXp.toLocaleString()} XP`) : null}
+                    {passProgress
+                      ? line(
+                          'Battle Pass',
+                          passProgress.completionUncertain
+                            ? 'Completed · exact crossing unavailable'
+                            : passProgress.completeBeforeMatch
+                              ? 'Already complete'
+                              : `Level ${passProgress.startLevel} → ${passProgress.endLevel}${passProgress.levelUps ? ` · +${passProgress.levelUps}` : ' · no level-up'}`,
+                        )
+                      : null}
+                    {passProgress && !passProgress.completionUncertain && !passProgress.completeBeforeMatch
+                      ? line('Battle Pass XP applied', `+${passProgress.xpApplied.toLocaleString()} XP`)
+                      : null}
+                    {checkpointCharges !== undefined
+                      ? line(
+                          'Daily checkpoint progress',
+                          checkpointCharges
+                            ? `up to +${checkpointCharges} ${checkpointCharges === 1 ? 'charge' : 'charges'}`
+                            : 'No charges in this mode',
+                        )
+                      : null}
                     <Text style={[S.small, { fontSize: 11, marginTop: 8 }]}>
-                      Riot does not expose exact Kingdom Credit amounts per completed match; checkpoint progress is based on rounds won.
+                      Battle Pass level-ups are reconstructed from exact match XP and the current contract total. Riot does not expose exact Kingdom Credit amounts or which mission objectives moved; checkpoint charges are mode-based and can be limited by the daily ticket.
                     </Text>
                   </View>
                 );
@@ -2103,12 +2157,14 @@ export const HistoryRow = memo(function HistoryRow({
   detail,
   issue,
   replayState,
+  rank,
   onDownload,
   onOpen,
   catalog,
 }: {
   catalog?: import('../core/types').Catalog;
   match: MatchSummary;
+  rank?: Pick<Ranked, 'name' | 'image'>;
   detail?: MatchDetail;
   issue?: PreviewIssue;
   replayState?: 'loading' | 'saved' | 'error';
@@ -2121,6 +2177,7 @@ export const HistoryRow = memo(function HistoryRow({
       detail={detail && catalog ? hydrateMatchDetail(catalog, detail) : detail}
       issue={issue}
       replayState={detail || match.previewComplete ? 'saved' : replayState}
+      rank={rank}
       onDownload={onDownload}
       onPress={() => onOpen(match.id)}
     />
@@ -2216,11 +2273,12 @@ export function MatchesScreen({ model, onNavigate }: Props) {
         detail={details[item.id]}
         issue={previews.issue}
         replayState={replayDownloads.downloads[item.id]}
+        rank={rank}
         onDownload={() => void replayDownloads.download(item.id)}
         onOpen={open}
       />
     ),
-    [details, previews.issue, replayDownloads, open, model.catalog],
+    [details, previews.issue, replayDownloads, open, model.catalog, rank],
   );
   const liveTitle =
     game?.state === 'in_game'

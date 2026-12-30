@@ -131,6 +131,7 @@ export function PerformanceCard({
         <Stat label="K/D" value={ratio(performance.kd)} />
         <Stat label="KDA" value={ratio(performance.kda)} />
         <Stat label="AVG SCORE" value={whole(performance.acs)} />
+        <Stat label="ADR" value={whole(performance.adr)} />
         <Stat
           label="AVG HS"
           value={performance.headshotPct === null ? '-' : `${Math.round(performance.headshotPct)}%`}

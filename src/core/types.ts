@@ -324,6 +324,11 @@ export interface Progression {
   weeklyRefillAt?: number;
   weeklyCheckpointAt?: number;
   npeCompleted?: boolean;
+  dailyTicket?: {
+    milestones: { progress: number; bonusApplied: boolean }[];
+    refillsAt?: number;
+    bonusMilestonesPending?: number;
+  };
 }
 export interface Loadout {
   endpoint?: 'v2' | 'v3';

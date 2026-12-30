@@ -173,6 +173,77 @@ function WeekSelector({
   );
 }
 
+function DailyTicketCard({ ticket }: { ticket: NonNullable<Progression['dailyTicket']> }) {
+  const { C, S } = useTheme();
+  const milestones = ticket.milestones.slice(0, 4),
+    completed = milestones.filter((milestone) => milestone.progress >= 4).length,
+    doneToday = milestones.length >= 4 && completed === 4,
+    current = milestones.find((milestone) => milestone.progress < 4);
+  return (
+    <View testID="daily-checkpoints" style={[S.card, { gap: 10 }]}>
+      <View style={S.between}>
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text style={S.small}>DAILY CHECKPOINTS</Text>
+          <Text style={S.h2}>
+            {doneToday ? 'Done for today' : `${completed}/4 complete`}
+          </Text>
+        </View>
+        <Feather
+          name={doneToday ? 'check-circle' : 'hexagon'}
+          size={22}
+          color={doneToday ? C.mint : C.accent}
+        />
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {milestones.map((milestone, index) => {
+          const done = milestone.progress >= 4;
+          return (
+            <View
+              key={index}
+              style={{
+                flex: 1,
+                gap: 6,
+                alignItems: 'center',
+                borderRadius: 12,
+                paddingVertical: 9,
+                backgroundColor: done ? `${C.mint}18` : `${C.raised}99`,
+              }}
+            >
+              <Text style={[S.small, { fontSize: 10, color: done ? C.mint : C.subtle }]}>
+                {done ? 'DONE' : `POINT ${index + 1}`}
+              </Text>
+              <View style={{ flexDirection: 'row', gap: 3 }}>
+                {[0, 1, 2, 3].map((pip) => (
+                  <View
+                    key={pip}
+                    style={{
+                      width: 9,
+                      height: 5,
+                      borderRadius: 3,
+                      backgroundColor:
+                        pip < milestone.progress ? (done ? C.mint : C.accent) : `${C.subtle}33`,
+                    }}
+                  />
+                ))}
+              </View>
+              <Text style={[S.small, { fontSize: 10, fontVariant: ['tabular-nums'] }]}>
+                {Math.min(4, milestone.progress)}/4{milestone.bonusApplied ? ' ×2' : ''}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+      <Text style={S.small}>
+        {current
+          ? `${4 - current.progress} ${4 - current.progress === 1 ? 'charge' : 'charges'} to the next checkpoint`
+          : 'All four checkpoints are complete'}
+        {ticket.refillsAt ? ` · refreshes in ${when(ticket.refillsAt)}` : ''}. Completed
+        checkpoints grant XP and Kingdom Credits in game.
+      </Text>
+    </View>
+  );
+}
+
 export function MissionsView({
   progression,
   catalog,
@@ -228,6 +299,8 @@ export function MissionsView({
         </View>
         {detail ? <Text style={S.small}>{detail}</Text> : null}
       </View>
+
+      {progression.dailyTicket ? <DailyTicketCard ticket={progression.dailyTicket} /> : null}
 
       <Tabs
         wrap
@@ -318,9 +391,11 @@ export function MissionsView({
         </>
       )}
 
-      <Text style={S.small}>
-        Daily checkpoints are not shared by Riot's API, so they can't be shown here.
-      </Text>
+      {!progression.dailyTicket ? (
+        <Text style={S.small}>
+          Daily checkpoints are unavailable until Riot returns today's ticket.
+        </Text>
+      ) : null}
     </View>
   );
 }

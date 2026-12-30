@@ -208,6 +208,7 @@ try {
     await page.getByText('Lumen #1137', { exact: true }).waitFor();
     await page.getByText('Lumen #1137', { exact: true }).click();
     await page.getByTestId('performance-card').waitFor();
+    await page.getByText('ADR', { exact: true }).first().waitFor();
     await page.getByTestId('performance-trend-card').waitFor();
     await click('Show full performance breakdown');
     await page.getByText('WEAPONS', { exact: true }).waitFor();
@@ -220,6 +221,7 @@ try {
     await page.setViewportSize({ width: 375, height: 844 });
     await revealHistory();
     assert.equal(await page.getByRole('button', { name: /replay saved for offline playback/ }).count(), 0);
+    await page.getByText(/Unrated · .+ · DIAMOND 2/).first().waitFor();
     await click('Open Ascent match');
     await tab('Board');
     const report = page.getByRole('dialog');
@@ -237,6 +239,15 @@ try {
     assert.ok(medalBounds && medalBounds.height < 20 && medalBounds.x + medalBounds.width < 375);
     await shot('scoreboard-expanded');
     await click('Hide You match stats');
+    await tab('XP');
+    await report.getByText('22,000 XP', { exact: true }).waitFor();
+    await report.getByText('Mission XP', { exact: true }).waitFor();
+    await report.getByText('+18,000 XP', { exact: true }).waitFor();
+    await report.getByText('Battle Pass', { exact: true }).waitFor();
+    await report.getByText('Level 31 → 32 · +1', { exact: true }).waitFor();
+    await report.getByText('up to +13 charges', { exact: true }).waitFor();
+    await shot('match-progress');
+    await tab('Board');
     await click('Show Lumen match stats');
     await page.getByRole('button', { name: 'View Lumen profile', exact: true }).waitFor();
     await shot('scoreboard');
@@ -624,6 +635,9 @@ try {
   await check('Battle Pass has pass progress rather than an unrelated rank panel', async () => {
     await tab('Battle Pass');
     await page.getByText('XP left', { exact: true }).waitFor();
+    await page.getByTestId('daily-checkpoints').waitFor();
+    await page.getByText('DAILY CHECKPOINTS', { exact: true }).waitFor();
+    await page.getByText('1/4 complete', { exact: true }).waitFor();
     await page.getByText('Radianite Points', { exact: true }).first().waitFor();
     assert.equal(await page.getByText('Unresolved item', { exact: false }).count(), 0);
     assert.equal(await page.getByText('CURRENT RANK', { exact: true }).count(), 0);

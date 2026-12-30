@@ -357,3 +357,28 @@ test('match archive merging preserves exact RR-after values used by true peak', 
   );
   assert.equal(merged[0].rrAfter, 82);
 });
+
+test('performance averages damage per round only when Riot returned it', () => {
+  const rows = [
+    {
+      summary: summary('m2', 200, { result: 'WIN', agent: 'Jett' }),
+      detail: {
+        id: 'm2',
+        result: 'WIN',
+        agent: 'Jett',
+        players: [{ subject: ID, damagePerRound: 151.4 }],
+      },
+    },
+    {
+      summary: summary('m1', 100, { result: 'LOSS', agent: 'Jett' }),
+      detail: {
+        id: 'm1',
+        result: 'LOSS',
+        agent: 'Jett',
+        players: [{ subject: ID, damagePerRound: 128.6 }],
+      },
+    },
+    { summary: summary('m0', 50, { result: 'WIN', agent: 'Sage' }) },
+  ];
+  assert.equal(performanceSummary(rows, ID).adr, 140);
+});

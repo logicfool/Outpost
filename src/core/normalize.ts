@@ -287,6 +287,28 @@ export function normalizeAccountXp(raw: unknown): AccountXp {
   };
 }
 
+export function normalizeDailyTicket(raw: unknown, now = Date.now()): Progression['dailyTicket'] {
+  const root = object(raw),
+    rewards = object(root.DailyRewards),
+    source = Object.keys(rewards).length ? rewards : root;
+  const milestones = array(source.Milestones)
+    .map(object)
+    .map((milestone) => ({
+      progress: Math.max(0, Math.min(4, number(milestone.Progress))),
+      bonusApplied: milestone.BonusApplied === true,
+    }))
+    .filter((milestone) => milestone.progress >= 0);
+  if (!milestones.length) return undefined;
+  const lifetime = nullableNumber(source.RemainingLifetimeSeconds);
+  return {
+    milestones,
+    ...(lifetime !== null && lifetime > 0 ? { refillsAt: now + lifetime * 1000 } : {}),
+    ...(nullableNumber(source.BonusMilestonesPending) !== null
+      ? { bonusMilestonesPending: nullableNumber(source.BonusMilestonesPending)! }
+      : {}),
+  };
+}
+
 export function normalizeProgression(
   raw: unknown,
   catalog: Catalog,

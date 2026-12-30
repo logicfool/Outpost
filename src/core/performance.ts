@@ -40,6 +40,7 @@ export interface PerformanceSummary {
   kd: number | null;
   kda: number | null;
   acs: number | null;
+  adr: number | null;
   headshotPct: number | null;
   form: ('WIN' | 'LOSS' | 'DRAW' | 'UNKNOWN')[];
   agents: AgentPerformance[];
@@ -140,6 +141,8 @@ export function performanceSummary(
     combatGames = 0,
     acsTotal = 0,
     acsGames = 0,
+    adrTotal = 0,
+    adrGames = 0,
     headshotTotal = 0,
     headshotGames = 0;
   const ordered = [...rows].sort(
@@ -205,6 +208,11 @@ export function performanceSummary(
       acsTotal += acs;
       acsGames++;
     }
+    const adr = detail ? numeric((detail.players ?? []).find((player) => player.subject === subject)?.damagePerRound) : undefined;
+    if (adr !== undefined) {
+      adrTotal += adr;
+      adrGames++;
+    }
     const headshot = detail ? numeric(detail.headshotPct) : undefined;
     if (headshot !== undefined) {
       headshotTotal += headshot;
@@ -268,6 +276,7 @@ export function performanceSummary(
     kd: combatGames ? kills / Math.max(1, deaths) : null,
     kda: combatGames ? (kills + assists) / Math.max(1, deaths) : null,
     acs: acsGames ? acsTotal / acsGames : null,
+    adr: adrGames ? adrTotal / adrGames : null,
     headshotPct: headshotGames ? headshotTotal / headshotGames : null,
     form: form.slice(0, 8),
     agents: [...agents.values()].sort(

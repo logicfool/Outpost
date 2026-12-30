@@ -566,7 +566,33 @@ export function makeDemo(now = Date.now()): {
         },
       ],
     }),
-    xp: ready({ level: 143, xp: 3250 }),
+    xp: ready({
+      level: 143,
+      xp: 3250,
+      history: matches.map((match, index) => {
+        const xpDelta = [22000, 4300, 3900, 4100, 3700][index]!,
+          timePlayed = [3200, 3100, 2900, 3000, 2800][index]!,
+          matchWin = index % 2 ? 0 : 800,
+          missionCompletion = index === 0 ? 18000 : 0,
+          roundXp = xpDelta - timePlayed - matchWin - missionCompletion;
+        return {
+          id: match.id,
+          startedAt: match.startedAt + 40 * 60000,
+          xpDelta,
+          sources: [
+            { id: 'time-played', amount: timePlayed },
+            { id: 'match-win', amount: matchWin },
+            { id: 'round-win', amount: roundXp },
+            { id: 'mission-completion', amount: missionCompletion },
+          ].filter((source) => source.amount > 0),
+          startLevel: 142,
+          startXp: 250,
+          endLevel: 143,
+          endXp: 3250,
+          levelUps: index === 0 ? 1 : 0,
+        };
+      }),
+    }),
     progression: ready({
       contracts: [
         {
@@ -577,6 +603,7 @@ export function makeDemo(now = Date.now()): {
           nextLevelXp: 28000,
           nextReward: skins[5],
           currentBattlepass: true,
+          totalProgression: 886600,
         },
         {
           id: 'demo-agent',
@@ -608,6 +635,15 @@ export function makeDemo(now = Date.now()): {
       weeklyRefillAt: now + 5 * 86400000,
       weeklyCheckpointAt: now - 2 * 86400000,
       npeCompleted: true,
+      dailyTicket: {
+        milestones: [
+          { progress: 4, bonusApplied: false },
+          { progress: 3, bonusApplied: true },
+          { progress: 0, bonusApplied: false },
+          { progress: 0, bonusApplied: false },
+        ],
+        refillsAt: now + 11 * 3600000,
+      },
     }),
     collection: ready([
       ...skins.slice(4).map((item, index) => ({ ...item, favorite: index === 0 })),

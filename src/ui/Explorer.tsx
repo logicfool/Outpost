@@ -277,12 +277,13 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
           detail={details[item.id]}
           issue={previews.issue}
           replayState={replayDownloads.downloads[item.id]}
+          rank={data?.rank.status === 'ready' ? data.rank.data : undefined}
           onDownload={() => void replayDownloads.download(item.id)}
           onOpen={open}
         />
       </View>
     ),
-    [details, previews.issue, replayDownloads, open, model.catalog],
+    [details, previews.issue, replayDownloads, open, model.catalog, data?.rank],
   );
   const resolved = data?.player ?? player;
   const headerTitle = playerLabel(resolved, model.active?.puuid);

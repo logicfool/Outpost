@@ -105,6 +105,7 @@ import {
   normalizeMatchDetail,
   normalizeMatches,
   normalizeAccountXp,
+  normalizeDailyTicket,
   normalizeProgression,
   normalizeRank,
   normalizeStore,
@@ -1457,11 +1458,14 @@ export class RiotClient {
           ),
         ),
         pick(plan.account, previous?.progression, async () => {
-          const [contracts, mastery] = await Promise.all([
+          const [contracts, mastery, ticket] = await Promise.all([
             this.read(`/contracts/v1/contracts/${id}`, plan.fresh ? 0 : 60000),
             this.read(`/bloomline/v0/players/${id}`, plan.fresh ? 0 : 60000).catch(() => undefined),
+            this.read(`/daily-ticket/v1/${id}`, plan.fresh ? 0 : 60000).catch(() => undefined),
           ]);
-          return normalizeProgression(contracts.data, this.catalog, mastery?.data, id);
+          const progression = normalizeProgression(contracts.data, this.catalog, mastery?.data, id),
+            dailyTicket = ticket ? normalizeDailyTicket(ticket.data) : undefined;
+          return dailyTicket ? { ...progression, dailyTicket } : progression;
         }),
         pick(plan.collection, previous?.collection, async () => {
           const entitlementWork = Promise.all(
