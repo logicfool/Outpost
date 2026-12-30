@@ -553,7 +553,7 @@ export function makeDemo(now = Date.now()): {
       npeCompleted: true,
     }),
     collection: ready([
-      ...skins.slice(4),
+      ...skins.slice(4).map((item, index) => ({ ...item, favorite: index === 0 })),
       ...Object.values(catalog.items).filter((i) => ['buddy', 'card', 'title'].includes(i.kind)),
       ...Object.values(catalog.items)
         .filter((i) => i.kind === 'agent')

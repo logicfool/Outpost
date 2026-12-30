@@ -4,7 +4,7 @@ import { yieldToUI } from '../core/cooperative';
 import { livePollInterval } from '../core/refreshPolicy';
 import { preferredRankQueue } from '../core/queues';
 import { validateBackupData, type BackupData } from '../core/backup';
-import { mergeMatchSummaries, observedMarkets } from '../core/matchArchive';
+import { mergeMatchSummaries, observedMarkets, type MarketRecord } from '../core/matchArchive';
 import { intersectMatches } from '../core/sharedMatches';
 import { matchPreview } from '../core/matchArchive';
 import { useAim } from './useAim';
@@ -72,7 +72,8 @@ export function useApp() {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null),
     [catalog, setCatalog] = useState<Catalog>({ ...EMPTY_CATALOG });
   const [wishlist, setWishlist] = useState<string[]>([]),
-    [history, setHistory] = useState<HistoryEntry[]>([]);
+    [history, setHistory] = useState<HistoryEntry[]>([]),
+    [markets, setMarkets] = useState<MarketRecord[]>([]);
   const [settings, setSettings] = useState<Settings>({ ...DEFAULT_SETTINGS }),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState<string | null>(null);
@@ -205,8 +206,9 @@ export function useApp() {
           }
         })
         .catch(() => {});
-      const [historyResult, accountsResult] = await Promise.allSettled([
+      const [historyResult, marketsResult, accountsResult] = await Promise.allSettled([
         runtime.repository.history(account.puuid),
+        runtime.repository.marketHistory(account.puuid),
         runtime.repository.accounts(),
       ]);
       if (epoch.current === stamp && activeRef.current?.puuid === account.puuid) {
@@ -219,6 +221,7 @@ export function useApp() {
             code: 'HISTORY_READ_FAILED',
             durationMs: 0,
           });
+        if (marketsResult.status === 'fulfilled') setMarkets(marketsResult.value);
         if (accountsResult.status === 'fulfilled') {
           setAccounts(accountsResult.value);
           const updated = accountsResult.value.find((a) => a.puuid === account.puuid);
@@ -351,6 +354,7 @@ export function useApp() {
     const stamp = ++epoch.current;
     setSnapshot(null);
     setHistory([]);
+    setMarkets([]);
     setWishlist([]);
     setCatalog({ ...EMPTY_CATALOG });
     setBusy(false);
@@ -367,6 +371,11 @@ export function useApp() {
       setSnapshot(demo.snapshot);
       setCatalog(demo.catalog);
       setWishlist(demoWishes.current);
+      setMarkets(
+        demo.snapshot.store.status === 'ready'
+          ? observedMarkets(active.puuid, demo.snapshot.store.data)
+          : [],
+      );
       return;
     }
     (async () => {
@@ -412,6 +421,10 @@ export function useApp() {
             async () => {
               const entries = await runtime.repository.history(active.puuid);
               if (selected()) setHistory(entries);
+            },
+            async () => {
+              const saved = await runtime.repository.marketHistory(active.puuid);
+              if (selected()) setMarkets(saved);
             },
             async () => {
               const savedCatalog = await runtime.loadCatalog(false, false);
@@ -731,6 +744,7 @@ export function useApp() {
       await clearArtworkCache();
       setSnapshot(null);
       setHistory([]);
+      setMarkets([]);
       setCatalog({ ...EMPTY_CATALOG });
       setLinkRevision((value) => value + 1);
       setMessage('Game cache cleared. Saved accounts and chats are kept.');
@@ -1354,16 +1368,18 @@ export function useApp() {
       guard();
       await runtime.repository.restoreAccountData(a.puuid, data, restoreSettings, guard);
       guard();
-      const [saved, wishes, entries, prefs] = await Promise.all([
+      const [saved, wishes, entries, savedMarketRows, prefs] = await Promise.all([
         runtime.repository.snapshot(a.puuid),
         runtime.repository.wishlist(a.puuid),
         runtime.repository.history(a.puuid),
+        runtime.repository.marketHistory(a.puuid),
         runtime.repository.settings(),
       ]);
       guard();
       setSnapshot(saved);
       setWishlist(wishes);
       setHistory(entries);
+      setMarkets(savedMarketRows);
       setSettings(prefs);
       setLinkRevision((v) => v + 1);
     },
@@ -1428,6 +1444,7 @@ export function useApp() {
     catalog,
     wishlist,
     history,
+    markets,
     settings,
     busy,
     message,

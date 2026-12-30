@@ -92,6 +92,7 @@ export interface CatalogItem {
   wallpaper?: string;
   wideArt?: string;
   rarity?: string;
+  favorite?: boolean;
   weapon?: string;
   weaponId?: string;
   video?: string;

@@ -23,6 +23,13 @@ import type { Navigate } from './explorerTypes';
 import { hydrateItem } from '../core/catalog';
 import { collectionValue } from '../core/collectionValue';
 import {
+  SKIN_RARITIES,
+  observedSkinPrices,
+  skinPrice,
+  sortCollectionItems,
+  type SkinSort,
+} from '../core/skinPricing';
+import {
   Empty,
   ItemArt,
   ListGroup,
@@ -63,11 +70,11 @@ function useCollectionValue(model: AppModel) {
         ? collectionValue(
             collection.data,
             store?.status === 'ready' ? store.data : undefined,
-            model.history,
+            model.markets,
             model.catalog,
           )
         : undefined,
-    [collection, store, model.history, model.catalog],
+    [collection, store, model.markets, model.catalog],
   );
 }
 
@@ -94,6 +101,16 @@ export function CollectionHub({ model, onNavigate }: { model: AppModel; onNaviga
   }, [owned]);
   const count = (kind: ItemKind) => (owned ? String(counts.get(kind)?.size ?? 0) : undefined);
   const value = useCollectionValue(model);
+  const store = model.snapshot?.store.status === 'ready' ? model.snapshot.store.data : undefined;
+  const wishlistValue = useMemo(() => {
+    const prices = observedSkinPrices(store, model.markets, model.catalog);
+    let total = 0;
+    for (const id of new Set(model.wishlist)) {
+      const item = model.catalog.items[id.toLowerCase()];
+      if (item) total += skinPrice(item, prices)?.vp ?? 0;
+    }
+    return total;
+  }, [store, model.markets, model.catalog, model.wishlist]);
   return (
     <Animated.ScrollView
       {...scrollHeader}
@@ -151,13 +168,14 @@ export function CollectionHub({ model, onNavigate }: { model: AppModel; onNaviga
         <ListRow
           icon="dollar-sign"
           title="Collection value"
-          subtitle={value ? `${value.owned} skins, ${value.priced} with a known price` : undefined}
+          subtitle={value ? `${value.owned} skins, ${value.priced} with a store price` : undefined}
           value={value?.priced ? `≈${vpLabel(value.value)}` : undefined}
           onPress={() => onNavigate({ type: 'collection-value' })}
         />
         <ListRow
           title="Wishlist"
           icon="heart"
+          subtitle={wishlistValue ? `≈${vpLabel(wishlistValue)} at store prices` : undefined}
           value={String(model.wishlist.length)}
           onPress={() => onNavigate({ type: 'collection', kind: 'all', scope: 'wishlist' })}
           last
@@ -254,8 +272,8 @@ export function CollectionValuePanel({ model, onBack }: { model: AppModel; onBac
                 {value.priced ? `≈${vpLabel(value.value)}` : 'Estimate unavailable'}
               </Text>
               <Text style={S.small}>
-                {value.priced} of {value.owned} skins have a known VP price. The estimate uses
-                observed store prices, not what you paid.
+                {value.priced} of {value.owned} skins have a store or edition-list price. Exact observed shop prices are used
+                when available; this is not what you paid.
               </Text>
             </View>
           ) : null
@@ -283,11 +301,13 @@ export function CollectionValuePanel({ model, onBack }: { model: AppModel; onBac
 const CollectionTile = memo(function CollectionTile({
   item,
   wished,
+  favorited = false,
   onItem,
   onWish,
 }: {
   item: CatalogItem;
   wished: boolean;
+  favorited?: boolean;
   onItem(item: CatalogItem): void;
   onWish(id: string): void;
 }) {
@@ -315,9 +335,10 @@ const CollectionTile = memo(function CollectionTile({
         </Text>
       </Pressable>
       <View style={S.between}>
-        <Text style={S.small} numberOfLines={1}>
+        <Text style={[S.small, { flex: 1 }]} numberOfLines={1}>
           {item.weapon ?? item.kind}
         </Text>
+        {favorited && <Feather name="heart" color={C.gold} size={15} />}
         <WishButton
           wished={wished}
           name={item.name}
@@ -350,13 +371,17 @@ export function CollectionBrowser({
     kind: initialKind,
     query: '',
     weapon: 'all',
+    rarity: 'all',
+    sort: 'rarity',
     offset: 0,
   });
   const view = savedView ?? fallback.current;
   const [scope, updateScope] = useState(view.scope),
     [kind, updateKind] = useState(view.kind),
     [query, updateQuery] = useState(view.query),
-    [weapon, updateWeapon] = useState(view.weapon);
+    [weapon, updateWeapon] = useState(view.weapon),
+    [rarity, updateRarity] = useState(view.rarity ?? 'all'),
+    [sort, updateSort] = useState<SkinSort>(view.sort ?? 'rarity');
   const scroll = useBrowseScroll<CatalogItem>(
     view,
     scope !== 'owned' || model.snapshot?.collection.status === 'ready',
@@ -381,6 +406,16 @@ export function CollectionBrowser({
     updateWeapon(v);
     scroll.reset();
   };
+  const setRarity = (v: string) => {
+    view.rarity = v;
+    updateRarity(v);
+    scroll.reset();
+  };
+  const setSort = (v: SkinSort) => {
+    view.sort = v;
+    updateSort(v);
+    scroll.reset();
+  };
   const search = useDeferredValue(query.trim().toLowerCase());
   const owned =
     model.snapshot?.collection.status === 'ready' ? model.snapshot.collection.data : EMPTY_BROWSE;
@@ -402,19 +437,41 @@ export function CollectionBrowser({
           ),
         ].sort();
   }, [model.catalog.weapons, source]);
-  const items = useMemo(
+  const store = model.snapshot?.store.status === 'ready' ? model.snapshot.store.data : undefined;
+  const prices = useMemo(
+    () => observedSkinPrices(store, model.markets, model.catalog),
+    [store, model.markets, model.catalog],
+  );
+  const items = useMemo(() => {
+    const filtered = source.filter(
+      (item) =>
+        (scope !== 'wishlist' ||
+          (wished.has(item.canonicalId) && (kind === 'chroma' || item.kind !== 'chroma'))) &&
+        (kind === 'all'
+          ? item.kind !== 'chroma' && item.kind !== 'currency'
+          : item.kind === kind) &&
+        (weapon === 'all' || item.weapon === weapon) &&
+        (rarity === 'all' || item.rarity === rarity) &&
+        item.name.toLowerCase().includes(search),
+    );
+    return sortCollectionItems(filtered, sort, prices);
+  }, [source, scope, wished, kind, weapon, rarity, sort, search, prices]);
+  const filteredValue = useMemo(() => {
+    const counted = new Set<string>();
+    let total = 0;
+    for (const item of items) {
+      if (item.kind !== 'skin' || counted.has(item.canonicalId)) continue;
+      counted.add(item.canonicalId);
+      total += skinPrice(item, prices)?.vp ?? 0;
+    }
+    return total;
+  }, [items, prices]);
+  const favoriteIds = useMemo(
     () =>
-      source.filter(
-        (item) =>
-          (scope !== 'wishlist' ||
-            (wished.has(item.canonicalId) && (kind === 'chroma' || item.kind !== 'chroma'))) &&
-          (kind === 'all'
-            ? item.kind !== 'chroma' && item.kind !== 'currency'
-            : item.kind === kind) &&
-          (weapon === 'all' || item.weapon === weapon) &&
-          item.name.toLowerCase().includes(search),
+      new Set(
+        owned.filter((item) => item.favorite).map((item) => item.canonicalId.toLowerCase()),
       ),
-    [source, scope, wished, kind, weapon, search],
+    [owned],
   );
   const openItem = useCallback(
     (item: CatalogItem) => onNavigate({ type: 'item', item }),
@@ -498,13 +555,43 @@ export function CollectionBrowser({
                 ]}
               />
             )}
-            <Text style={S.small}>{items.length} items</Text>
+            {['all', 'skin', 'chroma'].includes(kind) && (
+              <>
+                <Tabs
+                  wrap
+                  value={rarity}
+                  onChange={setRarity}
+                  items={[
+                    { id: 'all', label: 'All tiers' },
+                    ...SKIN_RARITIES.map((r) => ({ id: r, label: r })),
+                  ]}
+                />
+                <Tabs
+                  wrap
+                  value={sort}
+                  onChange={setSort}
+                  items={[
+                    { id: 'rarity', label: 'Rarity' },
+                    { id: 'name', label: 'Name' },
+                    { id: 'weapon', label: 'Weapon' },
+                    { id: 'price', label: 'Price' },
+                  ]}
+                />
+              </>
+            )}
+            <Text style={S.small}>
+              {items.length} items
+              {filteredValue
+                ? ` · ${scope === 'wishlist' ? 'wishlist' : 'filtered'} ≈${vpLabel(filteredValue)}`
+                : ''}
+            </Text>
           </View>
         }
         renderItem={({ item }) => (
           <CollectionTile
             item={item}
             wished={wished.has(item.canonicalId)}
+            favorited={item.favorite === true || favoriteIds.has(item.canonicalId.toLowerCase())}
             onItem={openItem}
             onWish={onWish}
           />

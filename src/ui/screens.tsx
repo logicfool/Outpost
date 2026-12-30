@@ -42,6 +42,7 @@ import { TrendCard } from './TrendCard';
 import { battlePassPlan } from '../core/battlePassPlan';
 import { rankTargetPlan, rankUpPlan } from '../core/rankUp';
 import { truePeakRr } from '../core/rank';
+import { observedSkinPrices, shopStats, skinPrice } from '../core/skinPricing';
 import { LeaderboardCard } from './LeaderboardCard';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -2833,6 +2834,20 @@ export function ItemModal({
     tint = rarityColor(item?.rarity);
   const wished = item ? model.wishlist.includes(item.canonicalId) : false,
     weaponItem = item?.kind === 'skin' || item?.kind === 'chroma';
+  const store = model.snapshot?.store.status === 'ready' ? model.snapshot.store.data : undefined;
+  const prices = useMemo(
+    () => observedSkinPrices(store, model.markets, model.catalog),
+    [store, model.markets, model.catalog],
+  );
+  const price = item ? skinPrice(item, prices) : undefined,
+    stats = item ? shopStats(item, model.markets, model.catalog) : undefined,
+    favorited =
+      item?.favorite === true ||
+      (item &&
+        model.snapshot?.collection.status === 'ready' &&
+        model.snapshot.collection.data.some(
+          (owned) => owned.favorite && owned.canonicalId.toLowerCase() === item.canonicalId.toLowerCase(),
+        ));
   return (
     <ModalPage>
       <ModalHeader
@@ -2879,6 +2894,34 @@ export function ItemModal({
             />
           </View>
           <PurchaseControls key={`${model.active?.puuid}:${item.id}`} item={item} model={model} />
+          {(price || (stats && stats.appearances > 0) || favorited) && (
+            <View style={S.card}>
+              {favorited && (
+                <>
+                  <InfoRow label="VALORANT favorite" value="Yes" />
+                  <View style={S.divider} />
+                </>
+              )}
+              {price && (
+                <InfoRow
+                  label={price.exact ? 'Observed shop price' : 'Edition list price'}
+                  value={`${price.vp.toLocaleString()} VP`}
+                />
+              )}
+              {stats && stats.appearances > 0 && (
+                <>
+                  <View style={S.divider} />
+                  <InfoRow label="Shop appearances" value={String(stats.appearances)} />
+                  {stats.lastSeenAt && (
+                    <>
+                      <View style={S.divider} />
+                      <InfoRow label="Last seen" value={date(stats.lastSeenAt)} />
+                    </>
+                  )}
+                </>
+              )}
+            </View>
+          )}
           {video ? (
             <SkinVideo
               key={video}

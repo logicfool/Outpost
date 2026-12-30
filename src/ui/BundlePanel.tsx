@@ -7,7 +7,7 @@ import type { AppModel } from '../state/useApp';
 import type { Navigate } from './explorerTypes';
 import { safeError } from '../core/validation';
 import { bundleContents } from '../core/bundles';
-import { ItemArt, Empty, ModalHeader, ModalPage, MoneyText } from './components';
+import { ItemArt, Empty, ModalHeader, ModalPage, MoneyText, ProgressBar } from './components';
 import { useTheme } from './theme';
 export function BundlePanel({
   model,
@@ -59,6 +59,21 @@ export function BundlePanel({
       ),
     [model.catalog, model.snapshot?.store, id],
   );
+  const completion = useMemo(() => {
+    if (model.snapshot?.collection.status !== 'ready' || !detail.items.length) return undefined;
+    const owned = new Set<string>();
+    for (const item of model.snapshot.collection.data) {
+      owned.add(item.id.toLowerCase());
+      owned.add(item.canonicalId.toLowerCase());
+      for (const level of item.levels ?? []) owned.add(level.id.toLowerCase());
+      for (const chroma of item.chromas ?? []) owned.add(chroma.id.toLowerCase());
+    }
+    const total = detail.items.length,
+      count = detail.items.filter(
+        (item) => owned.has(item.id.toLowerCase()) || owned.has(item.canonicalId.toLowerCase()),
+      ).length;
+    return { count, total };
+  }, [model.snapshot?.collection, detail.items]);
   return (
     <ModalPage>
       <ModalHeader title={detail.name} closeLabel="Back from bundle" onClose={onBack} />
@@ -92,6 +107,17 @@ export function BundlePanel({
               </Text>
               {detail.active && <MoneyText prices={detail.active.prices} />}
             </View>
+            {completion && (
+              <View style={{ gap: 7 }}>
+                <View style={S.between}>
+                  <Text style={S.small}>Bundle completion</Text>
+                  <Text style={[S.small, { color: C.ink, fontVariant: ['tabular-nums'] }]}>
+                    {completion.count} / {completion.total}
+                  </Text>
+                </View>
+                <ProgressBar value={completion.count} max={completion.total} />
+              </View>
+            )}
             {detail.active && (
               <PurchaseControls
                 model={model}

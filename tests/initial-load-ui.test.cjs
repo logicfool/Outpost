@@ -84,6 +84,7 @@ async function harness(t, options = {}) {
       if (options.historyError) throw new AppError('LOCAL_DATA', 'History unavailable');
       return options.history ? options.history() : [];
     },
+    marketHistory: async () => (options.marketHistory ? options.marketHistory() : []),
     catalog: async () => {
       if (options.catalogError) throw new AppError('LOCAL_DATA', 'Catalog unavailable');
       return options.catalog ? options.catalog() : null;

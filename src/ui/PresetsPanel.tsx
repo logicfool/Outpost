@@ -8,6 +8,12 @@ import type { AppModel } from '../state/useApp';
 import type { CatalogItem } from '../core/types';
 import type { LoadoutPreset, LoadoutEditor, WeaponChoice } from '../core/presets';
 import { weaponSkins, unlockedLevels, unlockedChromas, chooseSkin } from '../core/loadoutOptions';
+import {
+  SKIN_RARITIES,
+  observedSkinPrices,
+  sortCollectionItems,
+  type SkinSort,
+} from '../core/skinPricing';
 import { safeError } from '../core/validation';
 import { Button, IconButton, ModalHeader, ModalPage, ItemArt, Empty, Tabs } from './components';
 import { useTheme } from './theme';
@@ -22,7 +28,9 @@ export function PresetsPanel({ model, onBack }: { model: AppModel; onBack(): voi
     [name, setName] = useState(''),
     [id, setId] = useState<string>(),
     [slot, setSlot] = useState<string>(),
-    [query, setQuery] = useState('');
+    [query, setQuery] = useState(''),
+    [skinRarity, setSkinRarity] = useState('all'),
+    [skinSort, setSkinSort] = useState<SkinSort>('rarity');
   const [busy, setBusy] = useState(false),
     [error, setError] = useState<string>(),
     [confirm, setConfirm] = useState<{ preset: LoadoutPreset; remove?: boolean }>();
@@ -116,14 +124,25 @@ export function PresetsPanel({ model, onBack }: { model: AppModel; onBack(): voi
     });
   const selected = weapons.find((w) => w.weaponId === slot),
     skin = selected ? model.catalog.items[selected.skinId.toLowerCase()] : undefined;
+  const store = model.snapshot?.store.status === 'ready' ? model.snapshot.store.data : undefined;
+  const prices = useMemo(
+    () => observedSkinPrices(store, model.markets, model.catalog),
+    [store, model.markets, model.catalog],
+  );
   const items = useMemo(
     () =>
       selected && editor
-        ? weaponSkins(model.catalog, editor, selected.weaponId).filter((i) =>
-            i.name.toLowerCase().includes(query.trim().toLowerCase()),
+        ? sortCollectionItems(
+            weaponSkins(model.catalog, editor, selected.weaponId).filter(
+              (i) =>
+                (skinRarity === 'all' || i.rarity === skinRarity) &&
+                i.name.toLowerCase().includes(query.trim().toLowerCase()),
+            ),
+            skinSort,
+            prices,
           )
         : [],
-    [selected?.weaponId, editor, model.catalog, query],
+    [selected?.weaponId, editor, model.catalog, query, skinRarity, skinSort, prices],
   );
   const update = (values: Partial<WeaponChoice>) =>
     setWeapons((old) => old.map((w) => (w.weaponId === slot ? { ...w, ...values } : w)));
@@ -252,6 +271,26 @@ export function PresetsPanel({ model, onBack }: { model: AppModel; onBack(): voi
                 placeholder="Search owned skins"
                 placeholderTextColor={C.subtle}
                 style={S.input}
+              />
+              <Tabs
+                wrap
+                value={skinRarity}
+                onChange={setSkinRarity}
+                items={[
+                  { id: 'all', label: 'All tiers' },
+                  ...SKIN_RARITIES.map((r) => ({ id: r, label: r })),
+                ]}
+              />
+              <Tabs
+                wrap
+                value={skinSort}
+                onChange={setSkinSort}
+                items={[
+                  { id: 'rarity', label: 'Rarity' },
+                  { id: 'name', label: 'Name' },
+                  { id: 'weapon', label: 'Weapon' },
+                  { id: 'price', label: 'Price' },
+                ]}
               />
               <View style={S.between}>
                 <Text style={S.h3}>Your skins</Text>

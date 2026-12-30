@@ -97,6 +97,7 @@ import {
 import { normalizeMapRatings } from './mapRatings';
 import { normalizePremierPlayer, normalizePremierRoster, type PremierOverview } from './premier';
 import { normalizePenalties, type PenaltyReport } from './penalties';
+import { itemFavorited, normalizeFavoriteIds } from './favorites';
 import {
   ITEM_TYPES,
   normalizeCollection,
@@ -1462,7 +1463,7 @@ export class RiotClient {
           ),
         ),
         pick(plan.collection, previous?.collection, async () => {
-          const groups = await Promise.all(
+          const entitlementWork = Promise.all(
             Object.values(ITEM_TYPES).map(async (type) => {
               const value = object(
                 (await this.read(`/store/v1/entitlements/${id}/${type}`, 5 * 60000)).data,
@@ -1476,7 +1477,13 @@ export class RiotClient {
               );
             }),
           );
-          return normalizeCollection({ EntitlementsByTypes: groups.flat() }, this.catalog);
+          const favoriteWork = this.read(`/favorites/v1/players/${id}/favorites`, 5 * 60000)
+            .then((result) => normalizeFavoriteIds(result.data))
+            .catch(() => new Set<string>());
+          const [groups, favorites] = await Promise.all([entitlementWork, favoriteWork]);
+          return normalizeCollection({ EntitlementsByTypes: groups.flat() }, this.catalog).map(
+            (item) => (itemFavorited(item, favorites) ? { ...item, favorite: true } : item),
+          );
         }),
         pick(plan.account, previous?.loadout, () => this.loadout()),
         pick(plan.live, previous?.liveGame, () => this.liveGame()),

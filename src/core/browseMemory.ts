@@ -7,6 +7,8 @@ export interface CollectionView {
   kind: CollectionKind;
   query: string;
   weapon: string;
+  rarity: string;
+  sort: import('./skinPricing').SkinSort;
   offset: number;
 }
 export interface MarketView {
@@ -37,7 +39,16 @@ export class BrowseMemory {
     this.reset(accountId);
     let view = this.entries.get(route) as CollectionView | undefined;
     if (!view) {
-      view = { navigationId: ++this.sequence, kind, scope, query: '', weapon: 'all', offset: 0 };
+      view = {
+        navigationId: ++this.sequence,
+        kind,
+        scope,
+        query: '',
+        weapon: 'all',
+        rarity: 'all',
+        sort: 'rarity',
+        offset: 0,
+      };
       this.entries.set(route, view);
     }
     return view;

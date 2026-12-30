@@ -507,9 +507,17 @@ try {
     assert.ok((await page.getByRole('button', { name: /^View / }).count()) > 0);
     await shot('chromas');
     await tab('Skins');
+    await page.getByRole('tab', { name: 'Exclusive', exact: true }).click();
+    assert.equal(await page.getByRole('button', { name: 'View Reaver Vandal', exact: true }).count(), 0);
+    await page.getByRole('tab', { name: 'All tiers', exact: true }).click();
+    await page.getByRole('tab', { name: 'Price', exact: true }).click();
+    await page.getByText(/items · filtered ≈/).waitFor();
+    await page.getByRole('tab', { name: 'Rarity', exact: true }).click();
     await page.getByRole('button', { name: 'View Reaver Vandal', exact: true }).click();
     await page.getByText('Levels', { exact: true }).waitFor();
     await page.getByText('Variants', { exact: true }).waitFor();
+    await page.getByText(/^(Edition list|Observed shop) price$/).waitFor();
+    await page.getByText('1,775 VP', { exact: true }).first().waitFor();
     await page.waitForFunction(
       () => [...document.querySelectorAll('video')].some((video) => video.readyState >= 1),
       { timeout: 20000 },
@@ -1049,6 +1057,7 @@ try {
       .first()
       .click();
     await page.getByText('Included items', { exact: true }).waitFor();
+    await page.getByText('Bundle completion', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'View Reaver Vandal', exact: true }).click();
     await page.getByRole('button', { name: 'Close item details', exact: true }).waitFor();
     await click('Close item details');
