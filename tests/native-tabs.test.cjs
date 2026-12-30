@@ -22,7 +22,9 @@ test('Settings shows appearance and platform inline instead of opening action sh
   const source = fs.readFileSync('src/ui/screens.tsx', 'utf8').split('export function AccountScreen')[1];
   assert.doesNotMatch(source, /ActionSheetIOS|Alert\.alert/);
   assert.match(source, /<Tabs\s+wrap\s+value=\{theme\}/);
-  assert.match(source, /<ListRow icon="monitor" title="Platform" value="PC" last/);
+  assert.match(source, /value=\{model\.settings\.gamePlatform \?\? 'pc'\}/);
+  assert.match(source, /\{ id: 'playstation', label: 'PlayStation' \}/);
+  assert.match(source, /\{ id: 'xbox', label: 'Xbox' \}/);
 });
 
 test('native and fallback Profile tabs provide an account switcher shortcut', () => {

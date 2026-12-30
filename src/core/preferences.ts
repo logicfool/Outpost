@@ -30,5 +30,7 @@ export function preferences(raw: unknown): Settings {
     if (migrated && typeof value[key] === 'boolean') merged[key] = value[key];
   }
   merged.videoSound = typeof value.videoSound === 'boolean' ? value.videoSound : true;
+  if (value.gamePlatform === 'playstation' || value.gamePlatform === 'xbox' || value.gamePlatform === 'pc')
+    merged.gamePlatform = value.gamePlatform;
   return merged;
 }

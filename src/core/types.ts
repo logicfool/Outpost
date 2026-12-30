@@ -240,6 +240,8 @@ export interface MatchSummary {
   id: string;
   startedAt: number;
   queue: string;
+  rawQueue?: string;
+  platform?: import('./queues').QueuePlatform;
   map: string;
   mapId?: string;
   mapImage?: string;
@@ -279,6 +281,8 @@ export interface MatchDetail {
   mapId?: string;
   mapImage?: string;
   queue: string;
+  rawQueue?: string;
+  platform?: import('./queues').QueuePlatform;
   startedAt: number;
   durationMs?: number;
   agent: string;
@@ -368,6 +372,7 @@ export interface Settings {
   autoDetect?: boolean;
   autoOpenLive?: boolean;
   liveMatchAlerts?: boolean;
+  gamePlatform?: import('./queues').GamePlatform;
   theme?: import('./theme').ThemePreference;
   accent?: import('./theme').AccentPreference;
   autoChatHistory?: boolean;
@@ -389,6 +394,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoDetect: true,
   autoOpenLive: true,
   liveMatchAlerts: true,
+  gamePlatform: 'pc',
   theme: 'navy',
   autoChatHistory: true,
   backgroundChatHistory: true,

@@ -315,13 +315,13 @@ export class RiotClient {
       return this.catalog;
     }
   }
-  async rank(subject = this.session.account.puuid, fresh = false) {
+  async rank(subject = this.session.account.puuid, fresh = false, preferredQueue = 'competitive') {
     this.scope.player(subject);
     const [result, catalog] = await Promise.all([
       this.read(`/mmr/v1/players/${uuid(subject)}`, fresh ? 0 : 60000, 'GET', undefined, subject),
       this.rankCatalog(),
     ]);
-    return normalizeRank(result.data, catalog);
+    return normalizeRank(result.data, catalog, undefined, preferredQueue);
   }
   async leaderboard(
     options: {
@@ -1447,7 +1447,9 @@ export class RiotClient {
         pick(plan.store, previous?.wallet, async () =>
           normalizeWallet((await this.read(`/store/v1/wallet/${id}`)).data),
         ),
-        pick(plan.account, previous?.rank, () => this.rank(id, plan.fresh)),
+        pick(plan.account, previous?.rank, () =>
+          this.rank(id, plan.fresh, plan.rankQueue ?? 'competitive'),
+        ),
         pick(plan.account, previous?.xp, async () =>
           normalizeAccountXp(
             (await this.read(`/account-xp/v1/players/${id}`, plan.fresh ? 0 : 60000)).data,

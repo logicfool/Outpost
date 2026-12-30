@@ -30,6 +30,25 @@ const ALIASES: Record<string, string> = {
   aros: 'valaram',
   onesite: 'valaram',
 };
+export type GamePlatform = 'pc' | 'playstation' | 'xbox';
+export type QueuePlatform = 'pc' | 'console';
+
+export function queuePlatform(value: unknown): QueuePlatform {
+  return typeof value === 'string' && value.trim().toLowerCase().startsWith('console_')
+    ? 'console'
+    : 'pc';
+}
+export function preferredRankQueue(platform: GamePlatform | undefined): string {
+  return platform === 'playstation' || platform === 'xbox' ? 'console_competitive' : 'competitive';
+}
+export function matchVisibleOnPlatform(
+  match: { queue: string; rawQueue?: string; platform?: QueuePlatform },
+  platform: GamePlatform | undefined,
+): boolean {
+  const actual = match.platform ?? queuePlatform(match.rawQueue ?? match.queue);
+  return platform === 'playstation' || platform === 'xbox' ? actual === 'console' : actual === 'pc';
+}
+
 export function queueKey(value: unknown): string {
   let key = typeof value === 'string' ? value.trim().toLowerCase() : '';
   if (key.startsWith('console_')) key = key.slice('console_'.length);

@@ -1186,6 +1186,11 @@ try {
     );
     for (const name of ['System', 'Navy', 'Dark', 'Light'])
       await page.getByRole('tab', { name, exact: true }).waitFor();
+    for (const name of ['PC', 'PlayStation', 'Xbox'])
+      await page.getByRole('tab', { name, exact: true }).scrollIntoViewIfNeeded();
+    await page.getByRole('tab', { name: 'Xbox', exact: true }).click();
+    assert.equal(await page.getByText(/Link a real account/).count(), 0);
+    await page.getByRole('tab', { name: 'PC', exact: true }).click();
     assert.equal(
       await page.getByRole('switch', { name: 'Allow VP purchases', exact: true }).isChecked(),
       false,

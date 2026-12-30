@@ -48,6 +48,7 @@ export interface SnapshotPlan {
   live: boolean;
   missingOnly?: boolean;
   fresh?: boolean;
+  rankQueue?: string;
 }
 export const FULL_SNAPSHOT: SnapshotPlan = {
   store: true,

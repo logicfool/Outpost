@@ -36,6 +36,7 @@ async function fixture(t) {
         collection: false,
         live: false,
         fresh: true,
+        rankQueue: 'competitive',
       });
       const next = clone(previous);
       next.matches = { status: 'ready', fetchedAt: now, data: [summary(MATCH, now)] };

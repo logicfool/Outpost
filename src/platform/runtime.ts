@@ -3,6 +3,7 @@ import { CATALOG_VERSION_CHECK_MS } from '../core/catalog';
 import { hydrateMatchDetail } from '../core/maps';
 import { missingCatalogPaths, hydrateSnapshotMetadata } from '../core/catalogRecovery';
 import { refreshDeadline } from '../core/refreshPolicy';
+import { preferredRankQueue } from '../core/queues';
 import { mergeSnapshot } from '../core/snapshot';
 import { livePollInterval, PROFILE_POLL_MS, completedLiveTransition } from '../core/refreshPolicy';
 import { CredentialQueue } from '../core/credentialQueue';
@@ -71,6 +72,15 @@ import { openRepository } from './storage';
 import type { Repository } from './storage.types';
 import { vault, preferencesVault, randomHex, randomId } from './secure';
 import { cancelAccountNotifications, updateStoreNotifications } from './notifications';
+
+async function runtimeRankQueue(repository: Repository): Promise<string> {
+  try {
+    return preferredRankQueue((await repository.settings()).gamePlatform);
+  } catch {
+    return 'competitive';
+  }
+}
+
 export class Runtime {
   readonly http = new HttpClient(nativeFetcher);
   readonly publicClient = new CatalogClient(new HttpClient(nativeFetcher));
@@ -726,7 +736,9 @@ export class Runtime {
         const hasMetadata = Object.keys(this.catalog.items).length > 0;
         if (!hasMetadata) await this.loadCatalog();
         const client = await this.client(id);
-        next = await client.snapshot(previous, snapshotPlan(previous, reason, this.now()));
+        const plan = snapshotPlan(previous, reason, this.now());
+        plan.rankQueue = await runtimeRankQueue(this.repository);
+        next = await client.snapshot(previous, plan);
         if (next.matches.status === 'ready' && !next.matches.warning)
           await this.repository.saveArchivedMatches?.(id, id, next.matches.data);
       } catch (reason) {
@@ -909,6 +921,7 @@ export class Runtime {
           collection: false,
           live: false,
           fresh: true,
+          rankQueue: await runtimeRankQueue(this.repository),
         });
       } catch (reason) {
         const e = safeError(reason);

@@ -2,6 +2,7 @@ import { hydrateSnapshotMetadata } from '../core/catalogRecovery';
 import { restoreProgressively } from '../core/progressiveCache';
 import { yieldToUI } from '../core/cooperative';
 import { livePollInterval } from '../core/refreshPolicy';
+import { preferredRankQueue } from '../core/queues';
 import { validateBackupData, type BackupData } from '../core/backup';
 import { mergeMatchSummaries, observedMarkets } from '../core/matchArchive';
 import { intersectMatches } from '../core/sharedMatches';
@@ -572,7 +573,12 @@ export function useApp() {
   const saveSettings = useCallback(
     async (next: Settings) => {
       try {
-        if (Platform.OS === 'web' || activeRef.current?.demo)
+        const enablesDeviceServices =
+          (next.reminders && !settings.reminders) ||
+          (next.wishlistAlerts && !settings.wishlistAlerts) ||
+          (next.chatAlerts && !settings.chatAlerts) ||
+          (next.backgroundSync && !settings.backgroundSync);
+        if (enablesDeviceServices && (Platform.OS === 'web' || activeRef.current?.demo))
           throw new AppError(
             'NATIVE_REQUIRED',
             'Link a real account in a native build before enabling device services.',
@@ -586,8 +592,10 @@ export function useApp() {
         if (next.backgroundSync !== settings.backgroundSync)
           await configureBackground(next.backgroundSync);
         const runtime = await getRuntime();
+        const platformChanged = next.gamePlatform !== settings.gamePlatform;
         await runtime.repository.saveSettings(next);
         setSettings(next);
+        if (platformChanged) void refresh().catch(() => {});
         if (!next.reminders && settings.reminders) await cancelResetNotifications();
         if (!next.reminders && !next.wishlistAlerts && !next.chatAlerts)
           await cancelAllNotifications();
@@ -606,7 +614,7 @@ export function useApp() {
         setMessage(safeError(error).message);
       }
     },
-    [settings, snapshot, wishlist],
+    [settings, snapshot, wishlist, refresh],
   );
   const setTheme = useCallback(
     async (theme: import('../core/theme').ThemePreference) => {
@@ -1369,7 +1377,11 @@ export function useApp() {
       if (r.status === 'ready') return r.data;
       throw new AppError('DEMO', 'No demo rank.');
     }
-    return (await (await getRuntime()).client(account.puuid)).rank(player.subject);
+    return (await (await getRuntime()).client(account.puuid)).rank(
+      player.subject,
+      false,
+      preferredRankQueue(settingsRef.current.gamePlatform),
+    );
   }, []);
   const ownedAgentIds = useCallback(async (fresh = true) => {
     const account = activeRef.current;

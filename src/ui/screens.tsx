@@ -79,6 +79,7 @@ import { MAX_ACCOUNTS, XP_PER_LEVEL } from '../core/types';
 import { safeError } from '../core/validation';
 import { catalogItem, hydrateItem } from '../core/catalog';
 import { queueName, walletOverview } from '../core/normalize';
+import { matchVisibleOnPlatform, preferredRankQueue, queueKey, queuePlatform } from '../core/queues';
 import { ACCENT_ORDER, ACCENT_COLORS } from '../core/theme';
 import {
   Badge,
@@ -1176,7 +1177,12 @@ function RankOverview({ model, onOpen }: { model: AppModel; onOpen(): void }) {
   return (
     <Resource title="Rank" section={model.snapshot?.rank}>
       {(rank) => {
-        const matches = model.snapshot?.matches.status === 'ready' ? model.snapshot.matches.data : [],
+        const matches =
+            model.snapshot?.matches.status === 'ready'
+              ? model.snapshot.matches.data.filter((match) =>
+                  matchVisibleOnPlatform(match, model.settings.gamePlatform),
+                )
+              : [],
           plan = rankUpPlan(rank, matches, model.catalog.tiers),
           peakRr = truePeakRr(rank, matches);
         return (
@@ -1237,8 +1243,11 @@ function OwnCareerPerformance({ model }: { model: AppModel }) {
   const savedMatches =
     model.snapshot?.matches.status === 'ready' ? model.snapshot.matches.data : undefined;
   const matches = useMemo(
-    () => savedMatches?.map((row) => hydrateMatchSummary(model.catalog, row)) ?? [],
-    [savedMatches, model.catalog.maps],
+    () =>
+      savedMatches
+        ?.filter((row) => matchVisibleOnPlatform(row, model.settings.gamePlatform))
+        .map((row) => hydrateMatchSummary(model.catalog, row)) ?? [],
+    [savedMatches, model.catalog.maps, model.settings.gamePlatform],
   );
   const subject = model.active?.puuid ?? '';
   const performance = useMemo(
@@ -1285,11 +1294,23 @@ export function CareerModal({
   const navInset = useNavInset();
   const styles = useThemedStyles(makeStyles);
 
-  const career = rank?.career ?? [];
-  const [queue, setQueue] = useState('competitive'),
+  const platform = model?.settings.gamePlatform;
+  const career = useMemo(() => {
+    const entries = rank?.career ?? [];
+    if (platform === 'playstation' || platform === 'xbox') {
+      const consoleEntries = entries.filter((entry) => queuePlatform(entry.queue) === 'console');
+      if (consoleEntries.length) return consoleEntries;
+    }
+    return entries.filter((entry) => queuePlatform(entry.queue) === 'pc');
+  }, [rank?.career, platform]);
+  const [queue, setQueue] = useState(preferredRankQueue(platform)),
     [open, setOpen] = useState<string | null>(null);
+  useEffect(() => {
+    if (!career.some((entry) => entry.queue === queue))
+      setQueue(career[0]?.queue ?? preferredRankQueue(platform));
+  }, [career, platform, queue]);
   const current = career.find((entry) => entry.queue === queue) ?? career[0];
-  const ranked = current?.queue === 'competitive',
+  const ranked = queueKey(current?.queue) === 'competitive',
     [latest, ...previous] = current?.acts ?? [];
   return (
     <ModalPage>
@@ -2121,8 +2142,11 @@ export function MatchesScreen({ model, onNavigate }: Props) {
   const savedMatches =
     model.snapshot?.matches.status === 'ready' ? model.snapshot.matches.data : undefined;
   const matches = useMemo(
-    () => savedMatches?.map((row) => hydrateMatchSummary(model.catalog, row)),
-    [savedMatches, model.catalog.maps],
+    () =>
+      savedMatches
+        ?.filter((row) => matchVisibleOnPlatform(row, model.settings.gamePlatform))
+        .map((row) => hydrateMatchSummary(model.catalog, row)),
+    [savedMatches, model.catalog.maps, model.settings.gamePlatform],
   );
   const options = useMemo(() => matchFilterOptions(matches ?? [], details), [matches, details]);
   const active = useMemo(() => reconcileFilter(filter, options), [filter, options]);
@@ -2509,9 +2533,27 @@ export function AccountScreen({ model, onLink, onBackToProfile, onOpenAccounts }
             ]}
           />
           {accentRow}
-          <ListRow icon="monitor" title="Platform" value="PC" last />
         </View>
         <SectionHeader small title="Gameplay" />
+        <View style={S.card}>
+          <Text style={S.h3}>Platform</Text>
+          <Tabs
+            wrap
+            value={model.settings.gamePlatform ?? 'pc'}
+            onChange={(choice) =>
+              void model.saveSettings({ ...model.settings, gamePlatform: choice })
+            }
+            items={[
+              { id: 'pc', label: 'PC' },
+              { id: 'playstation', label: 'PlayStation' },
+              { id: 'xbox', label: 'Xbox' },
+            ]}
+          />
+          <Text style={S.small}>
+            Match history, stats, and rank use this platform. PlayStation and Xbox share Riot
+            console queues.
+          </Text>
+        </View>
         <ListGroup>
           <Setting
             title="Safe Mode"

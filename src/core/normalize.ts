@@ -33,7 +33,7 @@ import {
   timestamp,
 } from './validation';
 import { catalogItem } from './catalog';
-import { queueDisplayName, queueKey } from './queues';
+import { queueDisplayName, queueKey, queuePlatform } from './queues';
 import { normalizeAnalysis, isEnemyKill } from './matchAnalysis';
 export const CURRENCIES = {
   VP: '85ad13f7-3d1b-5128-9eb2-7cd8ee0b5741',
@@ -351,6 +351,8 @@ export function normalizeMatches(raw: unknown, updates: unknown, catalog: Catalo
     return {
       id,
       startedAt: number(m.GameStartTime),
+      rawQueue: text(m.QueueID, 'unknown') || 'unknown',
+      platform: queuePlatform(text(m.QueueID, 'unknown')),
       queue: queueKey(text(m.QueueID, 'unknown')) || 'unknown',
       map: meta?.name ?? (mapId.split('/').pop() || 'Open match details'),
       mapId: mapId || undefined,
@@ -520,6 +522,8 @@ export function normalizeMatchDetail(
       (text(info.mapId).split('/').pop() || 'Unknown map'),
     mapId: text(info.mapId) || undefined,
     mapImage: mapMetadata(catalog, text(info.mapId))?.image,
+    rawQueue: text(info.queueID, text(info.queueId, 'unknown')) || 'unknown',
+    platform: queuePlatform(text(info.queueID, text(info.queueId, 'unknown'))),
     queue: queueKey(text(info.queueID, text(info.queueId, 'unknown'))) || 'unknown',
     startedAt: number(info.gameStartMillis),
     durationMs: nullableNumber(info.gameLengthMillis) ?? undefined,

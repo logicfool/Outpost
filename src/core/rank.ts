@@ -40,13 +40,22 @@ export function catalogWithContent(catalog: Catalog, raw: unknown): Catalog {
     currentSeasonId: active.length === 1 ? text(active[0]?.ID) : catalog.currentSeasonId,
   };
 }
-export function resolveRank(raw: unknown, catalog: Catalog, activeSeasonId?: string): Ranked {
+export function resolveRank(
+  raw: unknown,
+  catalog: Catalog,
+  activeSeasonId?: string,
+  preferredQueue = 'competitive',
+): Ranked {
   const root = object(raw),
     queues = object(root.QueueSkills),
     latest = object(root.LatestCompetitiveUpdate);
   if (!root.QueueSkills && !root.LatestCompetitiveUpdate)
     throw new AppError('SCHEMA', 'Riot did not return rank data. This is not an unranked result.');
-  const seasons = object(object(queues.competitive).SeasonalInfoBySeasonID);
+  const selectedQueue =
+    preferredQueue !== 'competitive' && object(queues[preferredQueue]).SeasonalInfoBySeasonID
+      ? preferredQueue
+      : 'competitive';
+  const seasons = object(object(queues[selectedQueue]).SeasonalInfoBySeasonID);
   const metadata = catalog.seasons ?? {},
     currentId = activeSeasonId ?? catalog.currentSeasonId;
   const latestId = text(latest.SeasonID) || undefined;
@@ -127,7 +136,7 @@ export function resolveRank(raw: unknown, catalog: Catalog, activeSeasonId?: str
     .filter((q) => q.acts.length)
     .sort(
       (a, b) =>
-        Number(b.queue === 'competitive') - Number(a.queue === 'competitive') || b.games - a.games,
+        Number(b.queue === selectedQueue) - Number(a.queue === selectedQueue) || b.games - a.games,
     );
   let peak: { tier: number; seasonId: string } | undefined;
   for (const [id, entry] of Object.entries(seasons)) {

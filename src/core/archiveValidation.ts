@@ -61,6 +61,8 @@ export function validateSummaryShape(value: MatchSummary): void {
   uuid(value.id);
   num(value.startedAt);
   text(value.queue, 80);
+  optional(value.rawQueue, (v) => text(v, 80));
+  if (value.platform !== undefined && !['pc', 'console'].includes(String(value.platform))) invalid();
   text(value.map);
   optional(value.mapId, (v) => text(v, 512));
   images(value as unknown as Record<string, unknown>);
