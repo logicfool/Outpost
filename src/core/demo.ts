@@ -378,6 +378,7 @@ export function demoParty(now: number): import('./partyTypes').Party {
     maxSize: 5,
     leaderId: '00000000-0000-4000-800c-000000000001',
     selfIsLeader: true,
+    invitedSubjects: [],
     requests: [],
     preferredGamePods: [],
     inQueue: false,
@@ -815,6 +816,12 @@ export function demoMatch(id: string, subject = DEMO_ID): MatchDetail {
       name: PLAYERS[i]!,
       tag: i === 0 ? 'DEMO' : String(1000 + i * 137),
       teamId: i % 2 === 0 ? 'Blue' : 'Red',
+      partyId:
+        i === 0 || i === 2
+          ? '00000000-0000-4000-8010-0000000000aa'
+          : i === 1 || i === 3
+            ? '00000000-0000-4000-8010-0000000000bb'
+            : `00000000-0000-4000-8010-${String(0x100 + i).padStart(12, '0')}`,
       self:
         subject === (i === 0 ? DEMO_ID : `00000000-0000-4000-8004-${String(i).padStart(12, '0')}`),
       agent,

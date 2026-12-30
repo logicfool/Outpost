@@ -35,6 +35,7 @@ function harness({ os = 'android', reduced = true, overrides = {} } = {}) {
     TextInput: 'TextInput',
     Pressable: 'Pressable',
     ScrollView: 'ScrollView',
+    KeyboardAvoidingView: 'KeyboardAvoidingView',
     RefreshControl: 'RefreshControl',
     ActivityIndicator: 'Spinner',
     StyleSheet: { create: (x) => x },

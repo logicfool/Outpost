@@ -40,6 +40,7 @@ import { performanceSummary, performanceTrend, matchAccolades, type MatchAccolad
 import { PerformanceCard } from './PerformanceCard';
 import { TrendCard } from './TrendCard';
 import { battlePassPlan } from '../core/battlePassPlan';
+import { premadePartyColors } from '../core/premades';
 import {
   battlePassMatchProgress,
   checkpointChargesForMatch,
@@ -1661,6 +1662,7 @@ function PlayerRow({
   model,
   grouped = false,
   accolades,
+  partyColor,
 }: {
   player: MatchPlayer;
   ally: boolean;
@@ -1668,6 +1670,7 @@ function PlayerRow({
   model: AppModel;
   grouped?: boolean;
   accolades?: MatchAccolades;
+  partyColor?: string;
 }) {
   const { C, S } = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -1720,7 +1723,22 @@ function PlayerRow({
         <View style={[styles.playerStripe, { backgroundColor: ally ? C.accent : C.border }]} />
         <AgentFrame image={player.agentImage} size={30} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={styles.playerName} numberOfLines={1}>{label}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minWidth: 0 }}>
+            {partyColor ? (
+              <View
+                testID={`party-color-${player.subject}`}
+                accessibilityLabel="Premade teammate color"
+                style={{
+                  width: 7,
+                  height: 7,
+                  borderRadius: 4,
+                  backgroundColor: partyColor,
+                  flexShrink: 0,
+                }}
+              />
+            ) : null}
+            <Text style={[styles.playerName, { flexShrink: 1 }]} numberOfLines={1}>{label}</Text>
+          </View>
           <Text style={styles.playerMeta} numberOfLines={1}>
             {[player.agent, player.tierName].filter(Boolean).join(' · ')}
           </Text>
@@ -1824,6 +1842,10 @@ export function MatchReport({
     ownReport = !subject || subject === model.active?.puuid;
   const tone = resultTone(detail?.result, C);
   const accolades = useMemo(() => (detail ? matchAccolades(detail) : undefined), [detail]);
+  const partyColors = useMemo(
+    () => (detail ? premadePartyColors(detail.players) : new Map<string, string>()),
+    [detail],
+  );
   return (
     <ModalPage>
       <ModalHeader
@@ -1939,6 +1961,7 @@ export function MatchReport({
                       model={model}
                       ally={friendly}
                       accolades={accolades?.get(player.subject)}
+                      partyColor={player.partyId ? partyColors.get(player.partyId) : undefined}
                       onOpen={() => onNavigate({ type: 'player', player })}
                     />
                   )}
@@ -1984,6 +2007,7 @@ export function MatchReport({
                                   model={model}
                                   ally={team === own}
                                   accolades={accolades?.get(player.subject)}
+                                  partyColor={player.partyId ? partyColors.get(player.partyId) : undefined}
                                   onOpen={() => onNavigate({ type: 'player', player })}
                                 />
                               </View>
@@ -2000,6 +2024,7 @@ export function MatchReport({
                     model={model}
                     ally={player.self}
                     accolades={accolades?.get(player.subject)}
+                    partyColor={player.partyId ? partyColors.get(player.partyId) : undefined}
                     onOpen={() => onNavigate({ type: 'player', player })}
                   />
                 ))
@@ -2031,6 +2056,7 @@ export function MatchReport({
                         model={model}
                         ally={player.teamId === own?.id || (!own && player.self)}
                         accolades={accolades?.get(player.subject)}
+                        partyColor={player.partyId ? partyColors.get(player.partyId) : undefined}
                         onOpen={() => onNavigate({ type: 'player', player })}
                       />
                     </View>

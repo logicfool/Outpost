@@ -223,6 +223,13 @@ export function normalizeParty(
     leaderId: owner,
     selfIsLeader: owner !== undefined && owner === uuid(self),
     inviteCode: text(r.InviteCode) || undefined,
+    invitedSubjects: [
+      ...new Set(
+        array(r.Invites)
+          .map((value) => text(object(value).Subject ?? value).toLowerCase())
+          .filter((value) => /^[a-f0-9-]{32,36}$/.test(value)),
+      ),
+    ].slice(0, 100),
     requests: requests(r.Requests),
     preferredGamePods: array(matchmaking.PreferredGamePods)
       .map((v) => text(v))
@@ -320,11 +327,13 @@ const INVITE_PRESENCE_ORDER: Record<Friend['presence'], number> = {
 };
 
 export function invitableFriends(friends: readonly Friend[], party: Party): Friend[] {
-  const members = new Set(party.members.map((m) => m.subject));
+  const members = new Set(party.members.map((m) => m.subject)),
+    invited = new Set(party.invitedSubjects);
   return friends
     .filter(
       (friend) =>
         !members.has(friend.subject) &&
+        !invited.has(friend.subject) &&
         !friend.hidden &&
         !!friend.name &&
         !!friend.tag &&

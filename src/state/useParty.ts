@@ -30,7 +30,8 @@ export function useParty(model: AppModel, active: boolean): PartyModel {
     [working, setWorking] = useState<string | null>(null),
     [error, setError] = useState<string | null>(null);
   const generation = useRef(0),
-    inFlight = useRef(false);
+    inFlight = useRef(false),
+    eligibleCache = useRef<string[]>([]);
   const valorantRunning = demo ? true : valorantClientRunning(model.chat.selfPresence);
   const gameOffline = valorantRunning === false;
   const autoDetect = model.settings?.autoDetect !== false;
@@ -39,6 +40,7 @@ export function useParty(model: AppModel, active: boolean): PartyModel {
 
   useEffect(() => {
     generation.current++;
+    eligibleCache.current = [];
     setSection(undefined);
     setError(null);
     setWorking(null);
@@ -51,9 +53,14 @@ export function useParty(model: AppModel, active: boolean): PartyModel {
       inFlight.current = true;
       setBusy(true);
       try {
-        const next = demo
+        let next = demo
           ? { status: 'ready' as const, data: demoParty(Date.now()), fetchedAt: Date.now() }
           : await (await getRuntime()).party(accountId, fresh);
+        if (next.status === 'ready') {
+          if (next.data.eligibleQueues.length) eligibleCache.current = next.data.eligibleQueues;
+          else if (eligibleCache.current.length)
+            next = { ...next, data: { ...next.data, eligibleQueues: eligibleCache.current } };
+        }
         if (stamp === generation.current) setSection(next);
       } catch (reason) {
         const e = safeError(reason);
@@ -100,6 +107,7 @@ export function useParty(model: AppModel, active: boolean): PartyModel {
           action === 'ready' ||
           action === 'start' ||
           action === 'stop' ||
+          action === 'range' ||
           action.startsWith('queue:');
         if (queueMutation && !demo && model.settings?.safeMode === true)
           throw new AppError(
@@ -107,7 +115,10 @@ export function useParty(model: AppModel, active: boolean): PartyModel {
             'Safe Mode is on. Turn it off in Settings before changing the queue.',
           );
         if (demo) throw new AppError('DEMO_ONLY', 'Demo parties never contact Riot.');
-        const data = await (await getRuntime()).partyCommand(accountId, command);
+        let data = await (await getRuntime()).partyCommand(accountId, command);
+        if (data.eligibleQueues.length) eligibleCache.current = data.eligibleQueues;
+        else if (eligibleCache.current.length)
+          data = { ...data, eligibleQueues: eligibleCache.current };
         if (stamp === generation.current)
           setSection({ status: 'ready', data, fetchedAt: Date.now() });
         return true;

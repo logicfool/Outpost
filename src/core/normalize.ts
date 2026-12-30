@@ -487,6 +487,7 @@ export function normalizeMatchDetail(
         name: hidden ? 'Hidden player' : text(p.gameName) || 'Player',
         tag: hidden ? '' : text(p.tagLine),
         teamId: text(p.teamId),
+        partyId: text(p.partyId).toLowerCase() || undefined,
         self: subject === me,
         hidden,
         hideLevel,

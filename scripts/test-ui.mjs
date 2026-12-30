@@ -224,6 +224,8 @@ try {
     await page.getByText(/Unrated · .+ · DIAMOND 2/).first().waitFor();
     await click('Open Ascent match');
     await tab('Board');
+    assert.equal(await page.getByTestId('party-color-00000000-0000-4000-8004-000000000002').count(), 1);
+    assert.equal(await page.getByTestId('party-color-00000000-0000-4000-8004-000000000004').count(), 0);
     const report = page.getByRole('dialog');
     const reportBounds = await report.boundingBox();
     assert.ok(reportBounds && reportBounds.y === 0 && reportBounds.height >= 843);

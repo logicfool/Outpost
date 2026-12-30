@@ -243,7 +243,7 @@ function fixture(initial = raw()) {
     session(),
     new HttpClient(async (url, init) => {
       const path = new URL(url).pathname;
-      calls.push({ path, method: init.method ?? 'GET' });
+      calls.push({ path, method: init.method ?? 'GET', body: init.body });
       if (path.endsWith(`/players/${ID}`) && (init.method ?? 'GET') === 'GET')
         return response({ Subject: ID, CurrentPartyID: PARTY, Version: 1 });
       if (path.includes('/name-service/')) return response({});
@@ -271,6 +271,11 @@ function fixture(initial = raw()) {
         current = { ...current, State: 'DEFAULT' };
         return response(current);
       }
+      if (path.endsWith('/makecustomgame')) {
+        current = { ...current, State: 'CUSTOM_GAME_SETUP' };
+        return response(current);
+      }
+      if (path.endsWith('/startsoloexperience')) return response({});
       if (path.endsWith('/invitecode')) {
         current = { ...current, InviteCode: init.method === 'DELETE' ? '' : 'ZZ99YY' };
         return response(current);
@@ -341,6 +346,26 @@ test('an account change immediately before dispatch stops the queue start', asyn
     false,
   );
 });
+test('starting The Range converts a solo party and calls Riot’s solo experience endpoint', async () => {
+  const f = fixture(raw({ Members: [member(ID)] }));
+  await f.client.startPracticeRange();
+  const writes = f.calls.filter((c) => c.method === 'POST' && !c.path.includes('name-service'));
+  assert.deepEqual(
+    writes.map((c) => c.path),
+    [
+      `/parties/v1/parties/${PARTY}/makecustomgame`,
+      `/parties/v1/players/${ID}/startsoloexperience`,
+    ],
+  );
+  assert.deepEqual(JSON.parse(writes[1].body), { gameType: 'ShootingRange', module: '' });
+});
+
+test('The Range is never started with other players in the party', async () => {
+  const f = fixture();
+  await assert.rejects(f.client.startPracticeRange(), code('RANGE_NOT_SOLO'));
+  assert.equal(f.calls.some((c) => c.path.endsWith('/makecustomgame')), false);
+});
+
 test('party codes are created and disabled through the same path with different methods', async () => {
   const f = fixture();
   assert.equal((await f.client.generatePartyCode()).inviteCode, 'ZZ99YY');
@@ -393,6 +418,26 @@ test('friends remain invitable while in game or already in another party', () =>
     rows.map((f) => f.subject),
     [OTHER, '33333333-3333-4333-8333-333333333333'],
   );
+});
+
+test('party invites returned by Riot are parsed and remove friends from invitable rows', () => {
+  const invited = '33333333-3333-4333-8333-333333333333';
+  const p = party({ Members: [member(ID)], Invites: [{ Subject: invited }] });
+  assert.deepEqual(p.invitedSubjects, [invited]);
+  const rows = invitableFriends(
+    [
+      {
+        subject: invited,
+        name: 'Player',
+        tag: '1234',
+        jid: `${invited}@fixture`,
+        presence: 'online',
+        presenceSource: 'valorant',
+      },
+    ],
+    p,
+  );
+  assert.equal(rows.length, 0);
 });
 
 test('party invite blocks identify members, full parties, and missing permissions', () => {

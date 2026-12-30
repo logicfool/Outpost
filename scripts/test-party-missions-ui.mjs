@@ -78,8 +78,9 @@ try {
       await page.getByText('WEEKLY MISSIONS', { exact: true }).waitFor();
       await page.getByText('2 to do', { exact: true }).waitFor();
       await page.getByText(/4 done this act · 2 more unlock/).waitFor();
-      await page.getByText(/Daily checkpoints are not shared by Riot's API/).waitFor();
-      assert.equal(await page.getByText('DAILY CHECKPOINTS', { exact: true }).count(), 0);
+      await page.getByText('DAILY CHECKPOINTS', { exact: true }).waitFor();
+      await page.getByText('1/4 complete', { exact: true }).waitFor();
+      await page.getByText(/Completed checkpoints grant XP and Kingdom Credits/).waitFor();
       assert.equal(await page.getByText(/Mission \d$/).count(), 0);
       await shot('missions-summary');
     },
@@ -95,7 +96,8 @@ try {
     await tab('Done 4').click();
     for (const title of ['Get Headshots', 'Play Matches', 'Use Abilities', 'Purchase Shields'])
       await page.getByText(title, { exact: true }).waitFor();
-    assert.equal(await page.getByText('DONE', { exact: true }).count(), 4);
+    // Four weekly badges plus the one completed daily checkpoint badge.
+    assert.equal(await page.getByText('DONE', { exact: true }).count(), 5);
     await page.getByText(/no longer in\s+your active list are the ones you finished/).waitFor();
     assert.equal(await page.getByText(/queued/i).count(), 0);
     await shot('missions-done');
@@ -131,6 +133,10 @@ try {
     await page.getByText('2 of 3 ready', { exact: true }).waitFor();
     assert.equal(await page.getByText('Not ready', { exact: true }).count(), 1);
     assert.equal(await page.getByText('Leader', { exact: true }).count(), 1);
+    await page.getByTestId('party-refresh-countdown').waitFor();
+    await page.getByTestId('party-refresh-label').waitFor();
+    assert.match(await page.getByTestId('party-refresh-label').innerText(), /Auto refresh in \d+s/);
+    await page.getByText(/64 RR/).first().waitFor();
     await shot('party-lobby');
   });
   await check('the queue cannot start while a member is not ready', async () => {

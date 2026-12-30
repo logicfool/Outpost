@@ -1,6 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -29,9 +31,10 @@ import { invitableFriends } from '../core/party';
 import type { Party, PartyMember } from '../core/partyTypes';
 import type { Friend } from '../core/chatTypes';
 import { demoPartyFriends } from '../core/demo';
-import { useParty } from '../state/useParty';
+import { PARTY_POLL_MS, useParty } from '../state/useParty';
 import type { AppModel } from '../state/useApp';
 import type { Navigate } from './explorerTypes';
+import type { Ranked } from '../core/types';
 
 type IconName = React.ComponentProps<typeof Feather>['name'];
 
@@ -57,6 +60,138 @@ function useNow(active: boolean) {
     return () => clearInterval(timer);
   }, [active]);
   return now;
+}
+
+function RefreshCountdown({
+  since,
+  busy,
+  autoDetect,
+  onRefresh,
+}: {
+  since: number;
+  busy: boolean;
+  autoDetect: boolean;
+  onRefresh(): void;
+}) {
+  const { C, S } = useTheme();
+  const now = useNow(autoDetect && !busy);
+  const elapsed = Math.max(0, Math.min(PARTY_POLL_MS, now - since)),
+    remaining = Math.max(0, Math.ceil((PARTY_POLL_MS - elapsed) / 1000)),
+    progress = elapsed / PARTY_POLL_MS;
+  const ringColor = (threshold: number) => (progress >= threshold ? C.accent : C.border);
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        backgroundColor: C.surface,
+        borderRadius: 14,
+        paddingHorizontal: 12,
+        paddingVertical: 9,
+      }}
+    >
+      <Pressable
+        testID="party-refresh-countdown"
+        accessibilityRole="button"
+        accessibilityLabel="Refresh party now"
+        onPress={onRefresh}
+        disabled={busy}
+        hitSlop={6}
+        style={{
+          width: 36,
+          height: 36,
+          borderRadius: 18,
+          borderWidth: 2,
+          borderTopColor: ringColor(0.02),
+          borderRightColor: ringColor(0.25),
+          borderBottomColor: ringColor(0.5),
+          borderLeftColor: ringColor(0.75),
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {busy ? (
+          <ActivityIndicator size="small" color={C.accent} />
+        ) : autoDetect ? (
+          <Text style={[digits, S.small, { fontSize: 11, fontWeight: '800', color: C.accent }]}>
+            {remaining}s
+          </Text>
+        ) : (
+          <Feather name="refresh-cw" size={15} color={C.accent} />
+        )}
+      </Pressable>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={[S.h3, { fontSize: 13 }]}>Party status</Text>
+        <Text testID="party-refresh-label" style={[S.small, { fontSize: 11 }]} numberOfLines={1}>
+          {autoDetect ? `Auto refresh in ${remaining}s · tap the ring to refresh now` : 'Automatic refresh is off · tap to refresh'}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function usePartyMemberRanks(
+  model: AppModel,
+  members: readonly PartyMember[],
+  observedAt: number,
+): Record<string, Ranked | null> {
+  const [ranks, setRanks] = useState<Record<string, Ranked | null>>({});
+  const cache = useRef(new Map<string, { at: number; value: Ranked | null }>());
+  const key = members.map((member) => member.subject).join(',');
+  useEffect(() => {
+    if (!members.length) return;
+    if (model.active?.demo) {
+      setRanks(
+        Object.fromEntries(
+          members.map((member, index) => [
+            member.subject,
+            {
+              name: member.tierName ?? 'Unrated',
+              tier: member.tier,
+              rr: [64, 41, 18, 77, 9][index % 5] ?? 0,
+              wins: null,
+              games: null,
+              currentSeason: true,
+            },
+          ]),
+        ),
+      );
+      return;
+    }
+    let active = true;
+    const now = Date.now(),
+      cached: Record<string, Ranked | null> = {},
+      missing: PartyMember[] = [];
+    for (const member of members) {
+      const hit = cache.current.get(member.subject);
+      if (hit && now - hit.at < 120000) cached[member.subject] = hit.value;
+      else missing.push(member);
+    }
+    if (Object.keys(cached).length) setRanks((value) => ({ ...value, ...cached }));
+    if (!missing.length) return;
+    void Promise.all(
+      missing.map(async (member) => {
+        try {
+          return [member.subject, await model.playerRank(member)] as const;
+        } catch {
+          return [member.subject, null] as const;
+        }
+      }),
+    ).then((entries) => {
+      if (!active) return;
+      const loaded: Record<string, Ranked | null> = {};
+      for (const [subject, rank] of entries) {
+        cache.current.set(subject, { at: Date.now(), value: rank });
+        loaded[subject] = rank;
+      }
+      setRanks((value) => ({ ...value, ...loaded }));
+    });
+    return () => {
+      active = false;
+    };
+  }, [key, observedAt, model.active?.demo, model.playerRank]);
+  return ranks;
 }
 
 function StatusPill({ label, color }: { label: string; color: string }) {
@@ -192,25 +327,31 @@ function SettingRow({
 function QueueCard({
   party,
   working,
+  matchActive,
   onStart,
   onStop,
   onReady,
+  onRange,
 }: {
   party: Party;
   working: string | null;
+  matchActive: boolean;
   onStart(): void;
   onStop(): void;
   onReady(ready: boolean): void;
+  onRange(): void;
 }) {
   const { C, S } = useTheme();
   const now = useNow(party.inQueue);
   const self = party.members.find((m) => m.self);
   const ready = party.members.filter((m) => m.ready).length;
   const waiting = party.members.filter((m) => !m.ready);
-  const blocked = !party.selfIsLeader || !party.queueId || waiting.length > 0;
-  const hint = !party.selfIsLeader
-    ? 'Only the party leader can start the queue.'
-    : !party.queueId
+  const blocked = !party.selfIsLeader || !party.queueId || waiting.length > 0 || matchActive;
+  const hint = matchActive
+    ? 'Queue controls are locked while a match is starting or running.'
+    : !party.selfIsLeader
+      ? 'Only the party leader can start the queue.'
+      : !party.queueId
       ? 'Choose a game mode to start.'
       : waiting.length
         ? `Waiting for ${waiting.map((m) => (m.self ? 'you' : m.name)).join(', ')} to ready up.`
@@ -273,6 +414,15 @@ function QueueCard({
             onPress={onStart}
           />
         )}
+        {!party.inQueue && party.members.length <= 1 ? (
+          <Button
+            title="Start The Range"
+            secondary
+            icon="target"
+            disabled={!!working || matchActive}
+            onPress={onRange}
+          />
+        ) : null}
         {!party.inQueue ? (
           <Text
             testID="party-queue-hint"
@@ -295,7 +445,7 @@ function QueueCard({
                 : 'Let the leader know you are set.'
           }
           value={self.ready}
-          disabled={!!working}
+          disabled={!!working || matchActive}
           onChange={onReady}
         />
       ) : null}
@@ -306,54 +456,77 @@ function QueueCard({
 function QueueChips({
   party,
   working,
+  matchActive,
   onChange,
 }: {
   party: Party;
   working: string | null;
+  matchActive: boolean;
   onChange(queueId: string): void;
 }) {
   const { C, S } = useTheme();
-  const queues = party.eligibleQueues.length
-    ? party.eligibleQueues
-    : party.queueId
-      ? [party.queueId]
-      : [];
+  const fallback = ['unrated', 'competitive', 'swiftplay', 'spikerush', 'deathmatch', 'ggteam', 'escalation'];
+  const eligible = party.eligibleQueues.length ? party.eligibleQueues : fallback;
+  const queues = [
+    ...new Set([
+      ...(party.queueId ? [party.queueId] : []),
+      ...eligible,
+      ...party.ineligibleQueues.map((queue) => queue.queueId),
+    ]),
+  ];
   if (!queues.length)
     return <Text style={S.small}>Riot has not listed any queues for this party.</Text>;
-  const locked = party.inQueue || !party.selfIsLeader || !!working;
+  const locked = party.inQueue || matchActive || !party.selfIsLeader || !!working;
+  const ineligible = new Map(party.ineligibleQueues.map((queue) => [queue.queueId, queue.reason]));
   return (
-    <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      {queues.map((id) => {
-        const selected = party.queueId === id;
-        return (
-          <Pressable
-            key={id}
-            testID={`party-queue-${id}`}
-            accessibilityRole="radio"
-            accessibilityLabel={queueName(id)}
-            accessibilityState={{ selected, disabled: locked }}
-            disabled={locked || selected}
-            onPress={() => onChange(id)}
-            style={({ pressed }) => ({
-              paddingVertical: 8,
-              paddingHorizontal: 13,
-              borderRadius: 999,
-              backgroundColor: selected ? `${C.accent}1F` : C.raised,
-              opacity: pressed ? 0.7 : locked && !selected ? 0.55 : 1,
-            })}
-          >
-            <Text
-              numberOfLines={1}
-              style={[
-                S.small,
-                { fontSize: 13, fontWeight: '700', color: selected ? C.accent : C.muted },
-              ]}
+    <View style={{ gap: 8 }}>
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {queues.map((id) => {
+          const selected = party.queueId === id,
+            unavailable = ineligible.has(id),
+            disabled = locked || selected || unavailable;
+          return (
+            <Pressable
+              key={id}
+              testID={`party-queue-${id}`}
+              accessibilityRole="radio"
+              accessibilityLabel={queueName(id)}
+              accessibilityHint={unavailable ? ineligible.get(id) || 'This party cannot enter this queue yet.' : undefined}
+              accessibilityState={{ selected, disabled }}
+              disabled={disabled}
+              onPress={() => onChange(id)}
+              style={({ pressed }) => ({
+                paddingVertical: 8,
+                paddingHorizontal: 13,
+                borderRadius: 999,
+                backgroundColor: selected ? `${C.accent}1F` : unavailable ? C.surface : C.raised,
+                opacity: pressed ? 0.7 : disabled && !selected ? 0.55 : 1,
+              })}
             >
-              {queueName(id)}
-            </Text>
-          </Pressable>
-        );
-      })}
+              <Text
+                numberOfLines={1}
+                style={[
+                  S.small,
+                  { fontSize: 13, fontWeight: '700', color: selected ? C.accent : unavailable ? C.subtle : C.muted },
+                ]}
+              >
+                {queueName(id)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {matchActive ? (
+        <Text testID="party-queue-lock" style={[S.small, { fontSize: 11, color: C.subtle }]}>
+          Queue changes are locked while a match is starting or running.
+        </Text>
+      ) : ineligible.size ? (
+        <Text testID="party-queue-ineligible" style={[S.small, { fontSize: 11, color: C.subtle }]}>
+          {[...ineligible.entries()]
+            .map(([id, reason]) => `${queueName(id)} unavailable${reason ? `: ${reason}` : ''}`)
+            .join(' · ')}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -533,6 +706,7 @@ function MemberRow({
   removable,
   removing,
   catalog,
+  rank,
   onOpen,
   onRemove,
 }: {
@@ -542,6 +716,7 @@ function MemberRow({
   removable: boolean;
   removing: boolean;
   catalog: AppModel['catalog'];
+  rank?: Ranked | null;
   onOpen(): void;
   onRemove(): void;
 }) {
@@ -622,9 +797,9 @@ function MemberRow({
         </View>
         {member.self && <Text style={S.eyebrow}>YOU</Text>}
         <View style={{ alignItems: 'center', gap: 3, maxWidth: 96 }}>
-          {member.tierImage ? (
+          {rank?.smallArt ?? rank?.image ?? member.tierImage ? (
             <Image
-              source={{ uri: member.tierImage }}
+              source={{ uri: rank?.smallArt ?? rank?.image ?? member.tierImage }}
               style={{ width: 26, height: 26 }}
               contentFit="contain"
               transition={0}
@@ -633,7 +808,7 @@ function MemberRow({
             <Feather name="award" size={20} color={C.subtle} />
           )}
           <Text numberOfLines={1} style={[S.small, { fontSize: 9, letterSpacing: 0.3 }]}>
-            {member.tierName?.toUpperCase() ?? 'UNRATED'}
+            {(rank?.name ?? member.tierName ?? 'UNRATED').toUpperCase()}{rank?.rr != null ? ` · ${rank.rr} RR` : ''}
           </Text>
         </View>
         {!editing && !member.hidden ? (
@@ -731,6 +906,7 @@ type PartyHandlers = {
   changeQueue(id: string): void;
   startQueue(): void;
   stopQueue(): void;
+  startRange(): void;
   setAccessibility(value: 'OPEN' | 'CLOSED'): void;
   generateCode(): void;
   disableCode(): void;
@@ -748,6 +924,9 @@ function PartyBody({
   handlers,
   joinField,
   safeMode,
+  busy,
+  autoDetect,
+  onRefresh,
 }: {
   party: Party;
   model: AppModel;
@@ -757,6 +936,9 @@ function PartyBody({
   handlers: PartyHandlers;
   joinField: React.ReactNode;
   safeMode: boolean;
+  busy: boolean;
+  autoDetect: boolean;
+  onRefresh(): void;
 }) {
   const { C, S } = useTheme();
   const [editing, setEditing] = useState(false);
@@ -771,6 +953,12 @@ function PartyBody({
   const actionStyle = [S.small, { color: C.accent, fontWeight: '700' as const, fontSize: 13 }];
   const invitable = invitableFriends(friends, party);
   const queueControlLock = safeMode ? 'safe-mode' : working;
+  const memberRanks = usePartyMemberRanks(model, party.members, party.observedAt);
+  const liveState =
+      model.snapshot?.liveGame.status === 'ready' ? model.snapshot.liveGame.data.state : undefined,
+    matchActive =
+      (!model.active?.demo && (liveState === 'agent_select' || liveState === 'in_game')) ||
+      ['MATCHMADE_GAME_STARTING', 'CUSTOM_GAME_STARTING'].includes(party.state.toUpperCase());
 
   useEffect(() => {
     if (!canEdit) setEditing(false);
@@ -780,6 +968,12 @@ function PartyBody({
     <View style={{ gap: 14 }}>
       <PenaltyCard model={model} />
       <PartyHero party={party} />
+      <RefreshCountdown
+        since={party.observedAt}
+        busy={busy}
+        autoDetect={autoDetect}
+        onRefresh={onRefresh}
+      />
       {safeMode ? (
         <View
           testID="party-safe-mode"
@@ -802,9 +996,11 @@ function PartyBody({
       <QueueCard
         party={party}
         working={queueControlLock}
+        matchActive={matchActive}
         onStart={handlers.startQueue}
         onStop={handlers.stopQueue}
         onReady={handlers.setReady}
+        onRange={handlers.startRange}
       />
 
       <SectionHeader
@@ -834,6 +1030,7 @@ function PartyBody({
             removable={party.selfIsLeader && !member.self && !member.owner}
             removing={working === `remove:${member.subject}`}
             catalog={model.catalog}
+            rank={memberRanks[member.subject]}
             onRemove={() => handlers.remove(member.subject)}
             onOpen={() =>
               onNavigate({
@@ -880,7 +1077,12 @@ function PartyBody({
             <Feather name="crosshair" size={18} color={C.muted} />
             <Text style={[S.h3, { flex: 1, fontSize: 14 }]}>Queue type</Text>
           </View>
-          <QueueChips party={party} working={queueControlLock} onChange={handlers.changeQueue} />
+          <QueueChips
+            party={party}
+            working={queueControlLock}
+            matchActive={matchActive}
+            onChange={handlers.changeQueue}
+          />
         </View>
         <Row>
           <Feather
@@ -1084,10 +1286,14 @@ export function PartyPanel({
   return (
     <ModalPage>
       <ModalHeader title="Party" detail={detail} closeLabel="Back from party" onClose={onBack} />
-      <ScrollView
-        contentContainerStyle={[S.content, { paddingBottom: 32 }]}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={[S.content, { paddingBottom: 32 }]}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={
           <RefreshControl
             refreshing={party.busy && !!section}
             onRefresh={party.refresh}
@@ -1121,12 +1327,16 @@ export function PartyPanel({
             joinField={joinField}
             working={party.working}
             safeMode={!model.active?.demo && model.settings?.safeMode === true}
+            busy={party.busy}
+            autoDetect={model.settings?.autoDetect !== false}
+            onRefresh={party.refresh}
             onNavigate={onNavigate}
             handlers={{
               setReady: (ready) => void party.run('ready', (c) => c.setReady(ready)),
               changeQueue: (id) => void party.run(`queue:${id}`, (c) => c.changeQueue(id)),
               startQueue: () => void party.run('start', (c) => c.startQueue()),
               stopQueue: () => void party.run('stop', (c) => c.stopQueue()),
+              startRange: () => void party.run('range', (c) => c.startPracticeRange()),
               setAccessibility: (value) =>
                 void party.run('access', (c) => c.setPartyAccessibility(value)),
               generateCode: () => void party.run('code', (c) => c.generatePartyCode()),
@@ -1168,7 +1378,8 @@ export function PartyPanel({
             {joinField}
           </>
         )}
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
       {party.error && (
         <View
           pointerEvents="box-none"

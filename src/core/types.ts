@@ -443,4 +443,5 @@ export interface MatchPlayer {
   hideLevel?: boolean;
   card?: CatalogItem;
   title?: CatalogItem;
+  partyId?: string;
 }

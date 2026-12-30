@@ -1088,7 +1088,9 @@ export class RiotClient {
     body?: unknown,
     ttlMs = 0,
   ) {
-    return this.read(path, ttlMs, method, body, this.session.account.puuid, 'glz');
+    return this.read(path, ttlMs, method, body, this.session.account.puuid, 'glz', {
+      allowEmptyJson: true,
+    });
   }
   private async currentPartyId(fresh = true): Promise<string> {
     const raw = (
@@ -1177,6 +1179,52 @@ export class RiotClient {
     this.cache.clear();
     return this.confirmParty(party.id, result.data);
   }
+  async startPracticeRange(): Promise<Party> {
+    const party = await this.party(true);
+    assertLeader(party, 'start The Range');
+    if (party.members.length > 1)
+      throw new AppError('RANGE_NOT_SOLO', 'The Range can only be started while you are alone in the party.');
+    if (party.inQueue || ['MATCHMADE_GAME_STARTING', 'CUSTOM_GAME_STARTING'].includes(party.state.toUpperCase()))
+      throw new AppError('MATCH_ACTIVE', 'Wait for the current match or queue action to finish.');
+    const custom = await this.partyRequest(
+      `/parties/v1/parties/${party.id}/makecustomgame`,
+      'POST',
+      {},
+    );
+    const customParty = await this.confirmParty(party.id, custom.data).catch(() => party);
+    const id = this.session.account.puuid;
+    try {
+      await this.partyRequest(`/parties/v1/players/${id}/startsoloexperience`, 'POST', {
+        gameType: 'ShootingRange',
+        module: '',
+      });
+    } catch (error) {
+      const e = safeError(error);
+      if (e.status === 401 || e.status === 403 || e.code === 'SESSION_REMOVED') throw e;
+      const own = customParty.members.find((member) => member.self),
+        bestPod =
+          customParty.preferredGamePods[0] ??
+          [...(own?.pings ?? [])].sort((a, b) => a.ping - b.ping)[0]?.gamePodId ??
+          '';
+      await this.partyRequest(`/parties/v1/parties/${party.id}/customgamesettings`, 'POST', {
+        Map: '/Game/Maps/PovegliaV2/RangeV2',
+        Mode: '/Game/GameModes/ShootingRange/ShootingRangeGameMode.ShootingRangeGameMode_C',
+        UseBots: false,
+        GamePod: bestPod,
+        GameRules: {
+          allowGameModifiers: 'true',
+          isOvertimeWinByTwo: 'false',
+          playOutAllRounds: 'false',
+          skipMatchHistory: 'false',
+          tournamentMode: 'false',
+        },
+      });
+      await this.partyRequest(`/parties/v1/parties/${party.id}/startcustomgame`, 'POST', {});
+    }
+    this.cache.clear();
+    return this.party(true).catch(() => customParty);
+  }
+
   async stopQueue(): Promise<Party> {
     const party = await this.party(true);
     assertInQueue(party);
