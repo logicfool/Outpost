@@ -78,6 +78,7 @@ import {
   updateStoreNotifications,
 } from './notifications';
 import { encodeMailboxCache } from '../core/mailbox';
+import { EsportsClient } from '../core/esports';
 
 async function runtimeRankQueue(repository: Repository): Promise<string> {
   try {
@@ -90,6 +91,7 @@ async function runtimeRankQueue(repository: Repository): Promise<string> {
 export class Runtime {
   readonly http = new HttpClient(nativeFetcher);
   readonly publicClient = new CatalogClient(new HttpClient(nativeFetcher));
+  readonly esportsClient = new EsportsClient(new HttpClient(nativeFetcher));
   catalog: Catalog = { ...EMPTY_CATALOG };
   private signoutFlights = new Map<string, Promise<void>>();
   private signingOut = new Set<string>();

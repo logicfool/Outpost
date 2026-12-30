@@ -10,6 +10,7 @@ export type ExplorerRoute =
   | { type: 'ranked-rewind' }
   | { type: 'premier' }
   | { type: 'mailbox' }
+  | { type: 'esports' }
   | { type: 'live' }
   | { type: 'live-player'; matchId: string; subject: string }
   | { type: 'identity'; initialTab?: 'card' | 'title' }

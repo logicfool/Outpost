@@ -2280,6 +2280,14 @@ export function MatchesScreen({ model, onNavigate }: Props) {
         onPress={() => onNavigate({ type: 'ranked-rewind' })}
       />
       <ListRow
+        icon="award"
+        title="VCT"
+        subtitle="Pro schedule, live matches and results"
+        label="Open VCT schedule"
+        testID="open-esports"
+        onPress={() => onNavigate({ type: 'esports' })}
+      />
+      <ListRow
         icon="shield"
         title="Premier"
         subtitle="Team, division, matches and tournaments"

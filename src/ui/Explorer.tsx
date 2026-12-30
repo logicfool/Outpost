@@ -28,6 +28,7 @@ import { PresetsPanel } from './PresetsPanel';
 import { PartyPanel } from './PartyPanel';
 import { PremierPanel } from './PremierPanel';
 import { MailboxPanel } from './MailboxPanel';
+import { EsportsPanel } from './EsportsPanel';
 import { PartyInviteButton, usePartyInviteActions } from './PartyInvite';
 import { ComparisonCard } from './ComparisonCard';
 import { PerformanceCard } from './PerformanceCard';
@@ -647,6 +648,7 @@ export function ExplorerModal({
     <PremierPanel model={model} onBack={onBack} onNavigate={onNavigate} />
   )}
   {route.type === 'mailbox' && <MailboxPanel model={model} onBack={onBack} />}
+  {route.type === 'esports' && <EsportsPanel model={model} onBack={onBack} />}
   {route.type === 'live' && (
     <LiveMatchPanel key={`${model.active?.puuid}:${currentMatch}`} {...props} view={liveViewFor(route)} />
   )}

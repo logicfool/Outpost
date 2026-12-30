@@ -1069,3 +1069,81 @@ export function demoMailbox(subject = DEMO_ID): import('./mailbox').RiotMail[] {
     },
   ];
 }
+
+export function demoEsportsSchedule(): import('./esports').EsportsMatch[] {
+  const now = Date.now();
+  return [
+    {
+      id: '900001',
+      url: 'https://www.vlr.gg/',
+      status: 'live',
+      startAt: now - 25 * 60000,
+      timeLabel: 'Live',
+      event: 'VCT 2027: Pacific Kickoff',
+      series: 'Main Event–Upper Round 1',
+      teams: [
+        { name: 'Gen.G', flag: 'kr', score: 1 },
+        { name: 'ZETA DIVISION', flag: 'jp', score: 0 },
+      ],
+    },
+    {
+      id: '900002',
+      url: 'https://www.vlr.gg/',
+      status: 'upcoming',
+      startAt: now + 5 * 3600000,
+      timeLabel: 'Today',
+      eta: '5h',
+      event: 'VCT 2027: Americas Kickoff',
+      series: 'Main Event–Upper Round 1',
+      teams: [
+        { name: 'LOUD', flag: 'br' },
+        { name: 'Sentinels', flag: 'us' },
+      ],
+    },
+    {
+      id: '900003',
+      url: 'https://www.vlr.gg/',
+      status: 'upcoming',
+      startAt: now + 86400000,
+      timeLabel: 'Tomorrow',
+      eta: '1d',
+      event: 'VCT 2027: EMEA Kickoff',
+      series: 'Main Event–Upper Round 2',
+      teams: [
+        { name: 'Fnatic', flag: 'gb' },
+        { name: 'Team Heretics', flag: 'es' },
+      ],
+    },
+  ];
+}
+export function demoEsportsResults(): import('./esports').EsportsMatch[] {
+  const now = Date.now();
+  return [
+    {
+      id: '900101',
+      url: 'https://www.vlr.gg/',
+      status: 'completed',
+      startAt: now - 4 * 3600000,
+      event: 'VCT 2027: China Kickoff',
+      series: 'Main Event–Upper Round 1',
+      teams: [
+        { name: 'EDward Gaming', flag: 'cn', score: 2 },
+        { name: 'Bilibili Gaming', flag: 'cn', score: 1 },
+      ],
+      winner: 1,
+    },
+    {
+      id: '900102',
+      url: 'https://www.vlr.gg/',
+      status: 'completed',
+      startAt: now - 86400000,
+      event: 'VCT 2026: Game Changers Championship',
+      series: 'Playoffs–Grand Final',
+      teams: [
+        { name: 'Shopify Rebellion GC', flag: 'us', score: 3 },
+        { name: 'G2 Gozen', flag: 'eu', score: 1 },
+      ],
+      winner: 1,
+    },
+  ];
+}

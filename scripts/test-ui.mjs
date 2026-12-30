@@ -509,6 +509,27 @@ try {
     await shot('mailbox-news');
     await click('Back from mail and news');
   });
+  await check('VCT schedule filters leagues and exposes results', async () => {
+    await tab('Profile');
+    await page.getByRole('button', { name: 'Open VCT schedule', exact: true }).scrollIntoViewIfNeeded();
+    await click('Open VCT schedule');
+    await page.getByTestId('esports-screen').waitFor();
+    await page.getByText('Schedule & results', { exact: true }).waitFor();
+    await page.getByText('LIVE', { exact: true }).waitFor();
+    await page.getByText('Gen.G', { exact: true }).waitFor();
+    await page.getByText('LOUD', { exact: true }).waitFor();
+    await click('Filter Pacific esports matches');
+    await page.getByText('Gen.G', { exact: true }).waitFor();
+    assert.equal(await page.getByText('LOUD', { exact: true }).count(), 0);
+    await click('Filter All esports matches');
+    await click('Show esports results');
+    await page.getByText('EDward Gaming', { exact: true }).waitFor();
+    await click('Filter Game Changers esports matches');
+    await page.getByText('Shopify Rebellion GC', { exact: true }).waitFor();
+    assert.equal(await page.getByText('EDward Gaming', { exact: true }).count(), 0);
+    await shot('vct-esports');
+    await click('Back from VCT');
+  });
   await check('friends support presence filters, conversations and profile links', async () => {
     await tab('Friends');
     await click('Open chats');

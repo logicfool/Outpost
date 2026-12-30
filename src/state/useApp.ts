@@ -46,12 +46,15 @@ import {
   demoMatch,
   demoPremier,
   demoMailbox,
+  demoEsportsResults,
+  demoEsportsSchedule,
   makeDemo,
 } from '../core/demo';
 import { AppError, safeError } from '../core/validation';
 import { ITEM_TYPES } from '../core/normalize';
 import { STARTER_AGENT_IDS } from '../core/agentSelect';
 import { decodeMailboxCache, encodeMailboxCache, unreadMailCount, type RiotMail } from '../core/mailbox';
+import type { EsportsMatch } from '../core/esports';
 import { getRuntime } from '../platform/runtime';
 import { configureBackground } from '../platform/background';
 import {
@@ -1493,6 +1496,19 @@ export function useApp() {
       if (activeRef.current?.puuid === account.puuid) setMailUnread(unreadMailCount(mails));
     }
   }, []);
+  const esports = useCallback(async (fresh = false): Promise<{
+    schedule: EsportsMatch[];
+    results: EsportsMatch[];
+  }> => {
+    if (activeRef.current?.demo)
+      return { schedule: demoEsportsSchedule(), results: demoEsportsResults() };
+    const runtime = await getRuntime(),
+      [schedule, results] = await Promise.all([
+        runtime.esportsClient.schedule(fresh),
+        runtime.esportsClient.results(fresh),
+      ]);
+    return { schedule, results };
+  }, []);
   const premier = useCallback(async (fresh = false) => {
     const account = activeRef.current;
     if (!account) throw new AppError('NO_ACCOUNT', 'Select an account.');
@@ -1555,6 +1571,7 @@ export function useApp() {
     playerRank,
     ownedAgentIds,
     mapRatings,
+    esports,
     mailbox,
     markMailSeen,
     mailUnread,

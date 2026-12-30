@@ -55,8 +55,8 @@ export class HttpClient {
   ): Promise<JsonResponse> {
     return this.request(url, init, 'json', policy);
   }
-  async text(url: string, init: RequestInit = {}): Promise<JsonResponse> {
-    return this.request(url, init, 'text');
+  async text(url: string, init: RequestInit = {}, policy: RequestPolicy = {}): Promise<JsonResponse> {
+    return this.request(url, init, 'text', policy);
   }
   private async request(
     url: string,
