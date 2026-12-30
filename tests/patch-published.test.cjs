@@ -144,11 +144,12 @@ test('a published release refresh bypasses old category caches without any Riot 
   assert.equal(next.sourceVersion, f.version);
   assert.equal(next.items[f.CARD].name, 'Warden Card');
   assert.equal(next.weapons[f.WEAPON].name, 'Warden');
-  assert.equal(seen.length, CATALOG_PATHS.length * 2);
+  assert.equal(seen.length, CATALOG_PATHS.length * 2 + 2);
   assert.ok(
     seen.every(
       (r) =>
-        r.headers.get('Authorization') === null && new URL(r.url).hostname === 'valorant-api.com',
+        r.headers.get('Authorization') === null &&
+        ['valorant-api.com', 'data.vinfo-api.com'].includes(new URL(r.url).hostname),
     ),
   );
 });

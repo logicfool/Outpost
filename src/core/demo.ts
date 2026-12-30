@@ -185,6 +185,49 @@ export function demoCatalog(now = 0): Catalog {
   for (const skin of Object.values(items).filter((i) => i.kind === 'skin'))
     for (const chroma of skin.chromas ?? [])
       items[chroma.id] = { ...skin, ...chroma, canonicalId: skin.id, kind: 'chroma' };
+  const pointsPerLevel = [
+    2000, 8500, 9300, 10500, 12000, 13800, 15800, 17900, 20100, 22500,
+    ...Array.from({ length: 20 }, () => 35000),
+  ];
+  const agentMastery = Object.fromEntries(
+    AGENTS.map((name, index) => {
+      const n = index + 1,
+        agentId = `00000000-0000-4000-8007-${String(n).padStart(12, '0')}`;
+      return [
+        agentId,
+        {
+          agentId,
+          name,
+          maxLevel: 30,
+          image: DEMO_ART.agents[name],
+          trackId: `00000000-0000-4000-8008-${String(n).padStart(12, '0')}`,
+          actTrackId: `00000000-0000-4000-8009-${String(n).padStart(12, '0')}`,
+          actStages: [4, 7, 10].map((level) => ({
+            level,
+            id: `00000000-0000-4000-8010-${String(n * 100 + level).padStart(12, '0')}`,
+          })),
+          pointsPerLevel,
+          totalCost: 122500,
+          levels: [5, 10, 15, 20, 25, 30].map((level, group) => ({
+            level,
+            cost: 18500 + group * 1000,
+            rewards: Array.from({ length: 5 }, (_, rewardIndex) => {
+              const item = DEMO_ACCESSORIES[(group + rewardIndex) % DEMO_ACCESSORIES.length]!;
+              return {
+                id: item.id,
+                type:
+                  item.kind === 'card' ? 'playerCard' : item.kind === 'title' ? 'playerTitle' : item.kind,
+                name: item.name,
+                cost: 2500 + rewardIndex * 500,
+                currency: 'Kingdom Credits',
+                ...(item.image ? { image: item.image } : {}),
+              };
+            }),
+          })),
+        },
+      ];
+    }),
+  );
   return {
     items,
     bundles: {
@@ -204,6 +247,7 @@ export function demoCatalog(now = 0): Catalog {
     tiers: DEMO_ART.tiers,
     missions: demoMissions(now || Date.now()).missions,
     objectives: demoMissions(now || Date.now()).objectives,
+    agentMastery,
     contracts: {
       'demo-pass': {
         id: 'demo-pass',
@@ -542,6 +586,19 @@ export function makeDemo(now = Date.now()): {
           nextLevelXp: 20000,
           nextReward: DEMO_ACCESSORIES[3],
           currentBattlepass: false,
+        },
+      ],
+      agentMastery: [
+        {
+          agentId: '00000000-0000-4000-8007-000000000001',
+          actLevel: 6,
+          previousActLevel: 4,
+          lifetimeLevel: 12,
+          points: 60300,
+          slots: {},
+          tracks: [
+            { trackId: '00000000-0000-4000-8008-000000000001', level: 12 },
+          ],
         },
       ],
       missions: [

@@ -33,6 +33,7 @@ import {
   timestamp,
 } from './validation';
 import { catalogItem } from './catalog';
+import { normalizeBloomline } from './agentMastery';
 import { queueDisplayName, queueKey, queuePlatform } from './queues';
 import { normalizeAnalysis, isEnemyKill } from './matchAnalysis';
 export const CURRENCIES = {
@@ -286,7 +287,12 @@ export function normalizeAccountXp(raw: unknown): AccountXp {
   };
 }
 
-export function normalizeProgression(raw: unknown, catalog: Catalog): Progression {
+export function normalizeProgression(
+  raw: unknown,
+  catalog: Catalog,
+  masteryRaw?: unknown,
+  masterySubject?: string,
+): Progression {
   const r = object(raw);
   const contracts = requiredArray(r.Contracts, 'progression')
     .map((value) => {
@@ -294,13 +300,16 @@ export function normalizeProgression(raw: unknown, catalog: Catalog): Progressio
         id = text(c.ContractDefinitionID),
         meta = catalog.contracts[id];
       const level = requiredNumber(c.ProgressionLevelReached, 'contract level'),
-        xp = requiredNumber(c.ProgressionTowardsNextLevel, 'contract XP');
+        xp = requiredNumber(c.ProgressionTowardsNextLevel, 'contract XP'),
+        progression = object(c.ContractProgression),
+        totalProgression = nullableNumber(progression.TotalProgressionEarned);
       const next = meta?.levels[level];
       return {
         id,
         name: meta?.name ?? `Contract · ${id.slice(0, 8)}`,
         level,
         xp,
+        ...(totalProgression !== null ? { totalProgression } : {}),
         nextLevelXp: next && next.xp > 0 ? next.xp : undefined,
         nextReward: next?.rewardId ? catalogItem(catalog, next.rewardId) : undefined,
         currentBattlepass: Boolean(
@@ -330,6 +339,7 @@ export function normalizeProgression(raw: unknown, catalog: Catalog): Progressio
     .filter((m) => !!m.id);
   return {
     contracts,
+    ...(masteryRaw !== undefined ? { agentMastery: normalizeBloomline(masteryRaw, masterySubject) } : {}),
     missions,
     weeklyRefillAt: timestamp(metadata.WeeklyRefillTime),
     weeklyCheckpointAt: timestamp(metadata.WeeklyCheckpoint),

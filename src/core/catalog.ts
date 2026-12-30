@@ -1,6 +1,7 @@
 import { cardFallbackArt } from './playerCardArt';
 import { drainCooperatively } from './cooperative';
 import { missionDefinitions, objectiveDirectives } from './missions';
+import { normalizeAgentMasteryDefinitions } from './agentMastery';
 import type { Catalog, CatalogItem, ItemKind, JsonObject } from './types';
 import { EMPTY_CATALOG } from './types';
 import {
@@ -16,7 +17,8 @@ import {
 import { HttpClient, SingleFlightCache } from './http';
 export const PUBLIC_ORIGIN = 'https://valorant-api.com';
 
-export const CATALOG_SCHEMA_VERSION = 14;
+export const CATALOG_SCHEMA_VERSION = 15;
+export const MASTERY_ORIGIN = 'https://data.vinfo-api.com';
 export const CATALOG_VERSION_CHECK_MS = 15 * 60000;
 export const CATALOG_PATHS = [
   'weapons',
@@ -37,6 +39,7 @@ export const CATALOG_PATHS = [
   'flex',
 ] as const;
 export type CatalogPath = (typeof CATALOG_PATHS)[number];
+type CatalogResponses = Partial<Record<CatalogPath | 'agentMastery', unknown>>;
 function dataList(value: unknown) {
   return array(object(value).data);
 }
@@ -52,7 +55,7 @@ function rarity(id: string) {
   )[id];
 }
 export function buildCatalog(
-  responses: Partial<Record<CatalogPath, unknown>>,
+  responses: CatalogResponses,
   now = Date.now(),
 ): Catalog {
   const steps = catalogSteps(responses, now);
@@ -62,13 +65,13 @@ export function buildCatalog(
   }
 }
 export function buildCatalogAsync(
-  responses: Partial<Record<CatalogPath, unknown>>,
+  responses: CatalogResponses,
   now = Date.now(),
 ): Promise<Catalog> {
   return drainCooperatively(catalogSteps(responses, now));
 }
 function* catalogSteps(
-  responses: Partial<Record<CatalogPath, unknown>>,
+  responses: CatalogResponses,
   now: number,
 ): Generator<void, Catalog> {
   const catalog: Catalog = {
@@ -412,6 +415,8 @@ function* catalogSteps(
       levels,
     };
   }
+  const mastery = normalizeAgentMasteryDefinitions(responses.agentMastery);
+  if (Object.keys(mastery).length) catalog.agentMastery = mastery;
   yield;
   catalog.missions = missionDefinitions(responses.missions);
   catalog.objectives = objectiveDirectives(responses.objectives);
@@ -544,6 +549,7 @@ export function mergeCatalog(previous: Catalog | undefined, fresh: Catalog): Cat
     ),
     tiers: { ...previous.tiers, ...fresh.tiers },
     contracts: { ...previous.contracts, ...fresh.contracts },
+    agentMastery: { ...previous.agentMastery, ...fresh.agentMastery },
     missions: { ...previous.missions, ...fresh.missions },
     objectives: { ...previous.objectives, ...fresh.objectives },
     seasons: { ...previous.seasons, ...fresh.seasons },
@@ -628,9 +634,21 @@ export class CatalogClient {
         this.cache.invalidate(`category:${path}`);
         this.cache.invalidate(`repair:${path}`);
       }
+      this.cache.invalidate('category:agentMastery');
     }
     return this.cache.get('catalog', 30000, async () => {
       const failed: string[] = [];
+      const masteryWork = this.cache
+        .get('category:agentMastery', 24 * 60 * 60 * 1000, async () => {
+          const result = (
+            await this.http.json(
+              `${MASTERY_ORIGIN}/agentMastery?fields=id,name,maxLevel,displayIcon,fullPortrait,masteryIcon,nameArt,trackId,pointsPerLevel,actTrack,levels,totalCost`,
+            )
+          ).data;
+          if (!Array.isArray(object(result).data)) throw new Error('Invalid agent mastery data');
+          return result;
+        })
+        .catch(() => undefined);
       const entries = await Promise.all(
         CATALOG_PATHS.map(async (path) => {
           try {
@@ -647,7 +665,11 @@ export class CatalogClient {
           }
         }),
       );
-      const fresh = await buildCatalogAsync(Object.fromEntries(entries));
+      const mastery = await masteryWork;
+      const fresh = await buildCatalogAsync({
+        ...Object.fromEntries(entries),
+        ...(mastery ? { agentMastery: mastery } : {}),
+      });
       fresh.failedPaths = failed;
       fresh.metadataUpdatedAt =
         failed.length < CATALOG_PATHS.length ? Date.now() : previous?.metadataUpdatedAt;

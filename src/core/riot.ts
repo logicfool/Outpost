@@ -1456,12 +1456,13 @@ export class RiotClient {
             (await this.read(`/account-xp/v1/players/${id}`, plan.fresh ? 0 : 60000)).data,
           ),
         ),
-        pick(plan.account, previous?.progression, async () =>
-          normalizeProgression(
-            (await this.read(`/contracts/v1/contracts/${id}`, plan.fresh ? 0 : 60000)).data,
-            this.catalog,
-          ),
-        ),
+        pick(plan.account, previous?.progression, async () => {
+          const [contracts, mastery] = await Promise.all([
+            this.read(`/contracts/v1/contracts/${id}`, plan.fresh ? 0 : 60000),
+            this.read(`/bloomline/v0/players/${id}`, plan.fresh ? 0 : 60000).catch(() => undefined),
+          ]);
+          return normalizeProgression(contracts.data, this.catalog, mastery?.data, id);
+        }),
         pick(plan.collection, previous?.collection, async () => {
           const entitlementWork = Promise.all(
             Object.values(ITEM_TYPES).map(async (type) => {

@@ -135,7 +135,7 @@ test('public metadata requests never include Riot authorization', async () => {
   await publicClient.load();
   assert.ok(seen.length > 5);
   for (const request of seen) {
-    assert.equal(new URL(request.url).origin, 'https://valorant-api.com');
+    assert.ok(['https://valorant-api.com', 'https://data.vinfo-api.com'].includes(new URL(request.url).origin));
     assert.equal(new Headers(request.init.headers).get('Authorization'), null);
   }
 });

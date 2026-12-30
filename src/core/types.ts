@@ -141,6 +141,7 @@ export interface Catalog {
   weapons?: Record<string, import('./matchTypes').WeaponMetadata>;
   tiers: Record<string, { name: string; image?: string; smallArt?: string; color?: string }>;
   contracts: Record<string, ContractDefinition>;
+  agentMastery?: Record<string, import('./agentMastery').AgentMasteryDefinition>;
   missions?: Record<string, import('./missionTypes').MissionDefinition>;
   objectives?: Record<string, string>;
   seasons?: Record<string, { name: string; startsAt?: number; endsAt?: number }>;
@@ -311,7 +312,9 @@ export interface Progression {
     nextLevelXp?: number;
     nextReward?: CatalogItem;
     currentBattlepass: boolean;
+    totalProgression?: number;
   }[];
+  agentMastery?: import('./agentMastery').AgentMasteryEntry[];
   missions: {
     id: string;
     complete: boolean;

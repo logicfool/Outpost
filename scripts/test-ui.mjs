@@ -410,6 +410,11 @@ try {
       .fill('updraft');
     await page.getByTestId('agent-Jett').waitFor();
     await page.getByText('Q · Updraft', { exact: true }).waitFor();
+    await page.getByText('Act level 6', { exact: true }).waitFor();
+    await page.getByText('Lifetime level 12', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'View Jett mastery reward track', exact: true }).click();
+    await page.getByText('Lifetime level 5', { exact: true }).waitFor();
+    await page.getByText('AGENT UNLOCKED', { exact: true }).first().waitFor();
     await shot('agent-intel');
     await click('Back from agent intel');
     await click('Map intel');
