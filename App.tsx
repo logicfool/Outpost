@@ -347,6 +347,7 @@ function AppContent({ model }: { model: AppModel }) {
       return;
     }
     if (notice.kind === 'chat' && notice.peer) onNavigate({ type: 'chat', subject: notice.peer });
+    else if (notice.kind === 'mail' || notice.kind === 'news') onNavigate({ type: 'mailbox' });
     else setTab('store');
     setNotice(null);
   }, [notice, model.booting, model.accounts, model.active?.puuid, onNavigate, accountRoute]);

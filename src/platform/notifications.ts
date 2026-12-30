@@ -5,6 +5,8 @@ import type { Account, Store, Settings } from '../core/types';
 import type { ChatMessage } from '../core/chatTypes';
 import { AppError } from '../core/validation';
 import { wishlistAlerts, chatAlertEligible, alertTarget } from '../core/alerts';
+import { mailSummary, mailTitle, type RiotMail } from '../core/mailbox';
+import { unseenAnnouncements } from '../core/announcements';
 import type { Repository } from './storage.types';
 Notifications.setNotificationHandler({
   handleNotification: async (n) => ({
@@ -43,6 +45,14 @@ async function requestNotifications(): Promise<void> {
     await Notifications.setNotificationChannelAsync('chat', {
       name: 'Chat messages',
       importance: Notifications.AndroidImportance.HIGH,
+    });
+    await Notifications.setNotificationChannelAsync('mail', {
+      name: 'Riot mail',
+      importance: Notifications.AndroidImportance.DEFAULT,
+    });
+    await Notifications.setNotificationChannelAsync('news', {
+      name: 'News and announcements',
+      importance: Notifications.AndroidImportance.DEFAULT,
     });
   }
   let permission = await Notifications.getPermissionsAsync();
@@ -150,6 +160,88 @@ export async function updateStoreNotifications(
     receipts = Object.fromEntries(
       Object.entries(receipts)
         .filter(([, t]) => t > Date.now())
+        .slice(-500),
+    );
+    await repository.setNotificationStamp(key, JSON.stringify(receipts));
+  });
+}
+export async function notifyNews(account: Account, repository: Repository): Promise<void> {
+  return serial('news', async () => {
+    const prefs = await repository.settings();
+    if (!prefs.newsAlerts || !(await Notifications.getPermissionsAsync()).granted) return;
+    const key = 'news.seen.v1';
+    let seen: string[] = [];
+    try {
+      const parsed = JSON.parse((await repository.notificationStamp(key)) ?? '[]');
+      if (Array.isArray(parsed)) seen = parsed.filter((id) => typeof id === 'string').slice(0, 100);
+    } catch {}
+    const unseen = unseenAnnouncements(seen).slice(0, 3);
+    if (!unseen.length) return;
+    const latest = unseen[0]!;
+    await Notifications.scheduleNotificationAsync({
+      identifier: 'outpost.news.' + (await hash(latest.id)),
+      content: {
+        title: unseen.length === 1 ? latest.title : `${unseen.length} Outpost announcements`,
+        body: prefs.notificationPreviews
+          ? latest.body.slice(0, 180)
+          : 'Open Outpost to read the latest announcements.',
+        data: { kind: 'news', accountId: account.puuid },
+        sound: false,
+      },
+      trigger: Platform.OS === 'android' ? { channelId: 'news' } : null,
+    });
+    await repository.setNotificationStamp(
+      key,
+      JSON.stringify([...new Set([...unseen.map((item) => item.id), ...seen])].slice(0, 100)),
+    );
+  });
+}
+export async function notifyMail(
+  account: Account,
+  mails: RiotMail[],
+  repository: Repository,
+): Promise<void> {
+  if (account.demo) return;
+  return serial(`mail:${account.puuid}`, async () => {
+    const prefs = await repository.settings();
+    if (!prefs.mailAlerts || !(await Notifications.getPermissionsAsync()).granted) return;
+    if (!(await repository.accounts()).some((a) => a.puuid === account.puuid)) return;
+    const key = `notice.${account.puuid}.mail.v1`;
+    let receipts: Record<string, number> = {};
+    try {
+      receipts = JSON.parse((await repository.notificationStamp(key)) ?? '{}');
+    } catch {}
+    if (!receipts || typeof receipts !== 'object' || Array.isArray(receipts)) receipts = {};
+    const hits = mails.filter((mail) => mail.state === 'NEW' && !receipts[mail.id]).slice(0, 10);
+    if (!hits.length) return;
+    const identifier =
+      'outpost.mail.' +
+      (await hash(
+        account.puuid +
+          hits
+            .map((mail) => mail.id)
+            .sort()
+            .join('|'),
+      ));
+    await Notifications.scheduleNotificationAsync({
+      identifier,
+      content: {
+        title: hits.length === 1 ? mailTitle(hits[0]!) : `${hits.length} new Riot mails`,
+        body: prefs.notificationPreviews
+          ? hits
+              .map((mail) => mailSummary(mail))
+              .join(' · ')
+              .slice(0, 180)
+          : 'Open Outpost to read your Riot mail.',
+        data: { kind: 'mail', accountId: account.puuid },
+        sound: false,
+      },
+      trigger: Platform.OS === 'android' ? { channelId: 'mail' } : null,
+    });
+    for (const mail of hits) receipts[mail.id] = mail.createdAt;
+    receipts = Object.fromEntries(
+      Object.entries(receipts)
+        .filter(([, at]) => Date.now() - at < 90 * 86400000)
         .slice(-500),
     );
     await repository.setNotificationStamp(key, JSON.stringify(receipts));

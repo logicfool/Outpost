@@ -71,7 +71,13 @@ import { reauthenticateWithCookies, sessionActive } from '../core/auth';
 import { openRepository } from './storage';
 import type { Repository } from './storage.types';
 import { vault, preferencesVault, randomHex, randomId } from './secure';
-import { cancelAccountNotifications, updateStoreNotifications } from './notifications';
+import {
+  cancelAccountNotifications,
+  notifyMail,
+  notifyNews,
+  updateStoreNotifications,
+} from './notifications';
+import { encodeMailboxCache } from '../core/mailbox';
 
 async function runtimeRankQueue(repository: Repository): Promise<string> {
   try {
@@ -848,6 +854,19 @@ export class Runtime {
         } catch {
           report('NOTIFICATION_SETUP_FAILED');
         }
+      }
+      try {
+        const mails = await (await this.client(id)).mailbox();
+        await this.repository.setNotificationStamp(`mailbox.${id}.v1`, encodeMailboxCache(mails));
+        if ((await this.repository.settings()).mailAlerts)
+          await notifyMail(account, mails, this.repository);
+      } catch {
+        report('MAILBOX_SYNC_FAILED');
+      }
+      try {
+        if ((await this.repository.settings()).newsAlerts) await notifyNews(account, this.repository);
+      } catch {
+        report('NEWS_NOTIFICATION_FAILED');
       }
       report(failed ? 'LOAD_RETRY_SCHEDULED' : 'ACCOUNT_DATA_READY');
       return (await this.repository.snapshot(id)) ?? next;

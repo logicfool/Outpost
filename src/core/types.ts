@@ -375,6 +375,8 @@ export interface Settings {
   backgroundSync: boolean;
   wishlistAlerts?: boolean;
   chatAlerts?: boolean;
+  mailAlerts?: boolean;
+  newsAlerts?: boolean;
   notificationPreviews?: boolean;
   allowPurchases?: boolean;
   safeMode?: boolean;
@@ -397,6 +399,8 @@ export const DEFAULT_SETTINGS: Settings = {
   backgroundSync: true,
   wishlistAlerts: true,
   chatAlerts: true,
+  mailAlerts: true,
+  newsAlerts: false,
   notificationPreviews: true,
   allowPurchases: false,
   safeMode: true,

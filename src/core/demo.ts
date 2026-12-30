@@ -1034,3 +1034,38 @@ export function demoPremier(subject = DEMO_ID): import('./premier').PremierOverv
     ],
   };
 }
+
+export function demoMailbox(subject = DEMO_ID): import('./mailbox').RiotMail[] {
+  const now = Date.now();
+  return [
+    {
+      id: 'facbd973-761f-4e5f-8ee6-c8e6e4e9d811',
+      state: 'NEW',
+      type: 'ACK_REQUIRED',
+      tags: ['ga-reporter-feedback-notification'],
+      createdAt: now - 2 * 3600000,
+      product: 'valorant',
+      category: 'COMMS_ABUSE_TEXT',
+      offenderRiotId: 'ReportedPlayer#DEMO',
+      recipientType: '',
+      fields: {
+        product: 'valorant',
+        category: 'COMMS_ABUSE_TEXT',
+        offenderRiotId: 'ReportedPlayer#DEMO',
+      },
+    },
+    {
+      id: 'facbd973-761f-4e5f-8ee6-c8e6e4e9d812',
+      state: 'READ',
+      type: 'MESSAGE',
+      tags: ['ga-system-notification'],
+      createdAt: now - 2 * 86400000,
+      product: 'valorant',
+      category: 'ACCOUNT_UPDATE',
+      fields: {
+        product: 'valorant',
+        category: 'ACCOUNT_UPDATE',
+      },
+    },
+  ];
+}

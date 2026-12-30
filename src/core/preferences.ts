@@ -17,6 +17,8 @@ export function preferences(raw: unknown): Settings {
     'backgroundSync',
     'wishlistAlerts',
     'chatAlerts',
+    'mailAlerts',
+    'newsAlerts',
     'notificationPreviews',
     'autoChatHistory',
     'backgroundChatHistory',

@@ -151,7 +151,7 @@ test('Android permission prompt is single-flight across automatic and manual set
   assert.equal(a, b);
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(h.calls.requests, 1);
-  assert.deepEqual(h.calls.channels, ['store', 'chat']);
+  assert.deepEqual(h.calls.channels, ['store', 'chat', 'mail', 'news']);
   finish({ granted: true });
   await Promise.all([a, b]);
 });
@@ -161,4 +161,38 @@ test('denied permission releases the setup flight for a later explicit retry', a
   await assert.rejects(h.enableNotifications(), { code: 'NOTIFICATIONS_DENIED' });
   h.notifications.getPermissionsAsync = async () => ({ granted: true });
   await h.enableNotifications();
+});
+
+test('new Riot mail notifies once and read mail stays quiet', async () => {
+  const { demoMailbox } = require('../.test-build/demo.js');
+  const h = fixture('android');
+  h.prefs.mailAlerts = true;
+  const mails = demoMailbox();
+  await h.notifyMail(session().account, mails, h.repo);
+  assert.equal(h.scheduled.length, 1);
+  assert.equal(h.scheduled[0].content.data.kind, 'mail');
+  assert.equal(h.scheduled[0].content.data.accountId, session().account.puuid);
+  await h.notifyMail(session().account, mails, h.repo);
+  assert.equal(h.scheduled.length, 1);
+  const readOnly = mails.map((mail) => ({ ...mail, state: 'READ' }));
+  h.receipts.clear();
+  h.scheduled.length = 0;
+  await h.notifyMail(session().account, readOnly, h.repo);
+  assert.equal(h.scheduled.length, 0);
+});
+
+test('bundled news notification is single-flight and marked seen', async () => {
+  const h = fixture('android');
+  h.prefs.newsAlerts = true;
+  await h.notifyNews(session().account, h.repo);
+  assert.equal(h.scheduled.length, 1);
+  assert.equal(h.scheduled[0].content.data.kind, 'news');
+  assert.equal(h.scheduled[0].content.data.accountId, session().account.puuid);
+  await h.notifyNews(session().account, h.repo);
+  assert.equal(h.scheduled.length, 1);
+  h.prefs.newsAlerts = false;
+  h.receipts.clear();
+  h.scheduled.length = 0;
+  await h.notifyNews(session().account, h.repo);
+  assert.equal(h.scheduled.length, 0);
 });

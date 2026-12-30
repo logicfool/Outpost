@@ -39,7 +39,12 @@ export function useNotificationSetup(options: Options): void {
       o.snapshot?.accountId === o.account.puuid &&
       o.snapshot.store.status === 'ready' &&
       o.snapshot.wallet.status === 'ready' &&
-      (o.settings.reminders || o.settings.wishlistAlerts || o.settings.chatAlerts)
+      (o.settings.reminders ||
+        o.settings.wishlistAlerts ||
+        o.settings.chatAlerts ||
+        o.settings.mailAlerts ||
+        o.settings.newsAlerts ||
+        o.settings.liveMatchAlerts)
     );
   };
   const run = useCallback(async () => {
@@ -133,5 +138,8 @@ export function useNotificationSetup(options: Options): void {
     options.settings.reminders,
     options.settings.wishlistAlerts,
     options.settings.chatAlerts,
+    options.settings.mailAlerts,
+    options.settings.newsAlerts,
+    options.settings.liveMatchAlerts,
   ]);
 }

@@ -17,6 +17,8 @@ export async function updateStoreNotifications(
 ): Promise<void> {}
 
 export async function notifyChat(..._args: unknown[]): Promise<void> {}
+export async function notifyMail(..._args: unknown[]): Promise<void> {}
+export async function notifyNews(..._args: unknown[]): Promise<void> {}
 export function listenNotificationTaps(
   _action: (target: NonNullable<ReturnType<typeof import('../core/alerts').alertTarget>>) => void,
 ): () => void {

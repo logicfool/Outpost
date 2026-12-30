@@ -60,6 +60,9 @@ async function harness(t, options = {}) {
     reminders: false,
     wishlistAlerts: false,
     chatAlerts: false,
+    mailAlerts: false,
+    newsAlerts: false,
+    liveMatchAlerts: false,
     ...(options.notifications
       ? { reminders: true, chatAlerts: true, wishlistAlerts: true, backgroundSync: true }
       : {}),

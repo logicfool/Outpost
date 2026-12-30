@@ -105,6 +105,7 @@ import {
   type PremierOverview,
 } from './premier';
 import { normalizePenalties, type PenaltyReport } from './penalties';
+import { normalizeMailbox, type RiotMail } from './mailbox';
 import { itemFavorited, normalizeFavoriteIds } from './favorites';
 import {
   ITEM_TYPES,
@@ -253,7 +254,7 @@ export class RiotClient {
     method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET',
     body?: unknown,
     expectedSubject = this.session.account.puuid,
-    host: 'pd' | 'shared' | 'glz' = 'pd',
+    host: 'pd' | 'shared' | 'glz' | 'sgp' = 'pd',
     policy: RequestPolicy = {},
   ) {
     if (this.disposed) throw new AppError('SESSION_REMOVED', 'The account was disconnected.');
@@ -263,7 +264,20 @@ export class RiotClient {
       throw new AppError('NETWORK_POLICY', 'The request path is not allowed.');
     const { shard, region } = this.session.account;
     uuid(expectedSubject);
-    const origin = host === 'glz' ? glzOrigin(region, shard) : `https://${host}.${shard}.a.pvp.net`;
+    const cluster =
+      region === 'eu'
+        ? 'euc1'
+        : region === 'ap'
+          ? 'apse1'
+          : region === 'kr'
+            ? 'apne1'
+            : 'usw2';
+    const origin =
+      host === 'glz'
+        ? glzOrigin(region, shard)
+        : host === 'sgp'
+          ? `https://${cluster}.pp.sgp.pvp.net`
+          : `https://${host}.${shard}.a.pvp.net`;
     const encoded = method === 'GET' ? undefined : JSON.stringify(body ?? {});
     return this.cache.get(`${host}:${method}:${path}:${encoded ?? ''}`, ttlMs, async () => {
       const clientVersion = await this.publicClient.version();
@@ -389,6 +403,20 @@ export class RiotClient {
     );
     return normalizeMapRatings(result.data, player, season, catalog);
   }
+  async mailbox(fresh = false, count = 50): Promise<RiotMail[]> {
+    const subject = this.session.account.puuid;
+    const capped = Math.max(1, Math.min(100, Math.floor(count)));
+    const result = await this.read(
+      `/mailbox/v1/${subject}/product/valorant?count=${capped}&includedStates=NEW&includedStates=READ&includedStates=ACKNOWLEDGED`,
+      fresh ? 0 : 5 * 60000,
+      'GET',
+      undefined,
+      subject,
+      'sgp',
+    );
+    return normalizeMailbox(result.data, subject);
+  }
+
   async premierOverview(fresh = false): Promise<PremierOverview> {
     const subject = this.session.account.puuid,
       affinity = this.session.account.region;

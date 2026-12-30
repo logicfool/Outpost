@@ -45,11 +45,13 @@ import {
   demoMapRatings,
   demoMatch,
   demoPremier,
+  demoMailbox,
   makeDemo,
 } from '../core/demo';
 import { AppError, safeError } from '../core/validation';
 import { ITEM_TYPES } from '../core/normalize';
 import { STARTER_AGENT_IDS } from '../core/agentSelect';
+import { decodeMailboxCache, encodeMailboxCache, unreadMailCount, type RiotMail } from '../core/mailbox';
 import { getRuntime } from '../platform/runtime';
 import { configureBackground } from '../platform/background';
 import {
@@ -58,6 +60,20 @@ import {
   enableNotifications,
   updateStoreNotifications,
 } from '../platform/notifications';
+const mailSeenKey = (accountId: string) => `mailseen.${accountId}.v1`;
+async function readSeenMail(repository: { notificationStamp(key: string): Promise<string | null> }, accountId: string) {
+  try {
+    const parsed = JSON.parse((await repository.notificationStamp(mailSeenKey(accountId))) ?? '[]');
+    return new Set(
+      Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [],
+    );
+  } catch {
+    return new Set<string>();
+  }
+}
+const applySeenMail = (mails: RiotMail[], seen: ReadonlySet<string>) =>
+  mails.map((mail) => (mail.state === 'NEW' && seen.has(mail.id) ? { ...mail, state: 'READ' } : mail));
+
 export function useApp() {
   const [linkRevision, setLinkRevision] = useState(0);
   const [observedIdentity, setObservedIdentity] = useState<{
@@ -74,6 +90,7 @@ export function useApp() {
   const [wishlist, setWishlist] = useState<string[]>([]),
     [history, setHistory] = useState<HistoryEntry[]>([]),
     [markets, setMarkets] = useState<MarketRecord[]>([]);
+  const [mailUnread, setMailUnread] = useState(0);
   const [settings, setSettings] = useState<Settings>({ ...DEFAULT_SETTINGS }),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState<string | null>(null);
@@ -81,7 +98,8 @@ export function useApp() {
     settingsRef = useRef(settings),
     epoch = useRef(0),
     demoWishes = useRef<string[]>([]),
-    demoLoadout = useRef<Loadout | null>(null);
+    demoLoadout = useRef<Loadout | null>(null),
+    demoSeenMails = useRef(new Set<string>());
   activeRef.current = active;
   settingsRef.current = settings;
   const appFocused = useRef(true);
@@ -206,10 +224,11 @@ export function useApp() {
           }
         })
         .catch(() => {});
-      const [historyResult, marketsResult, accountsResult] = await Promise.allSettled([
+      const [historyResult, marketsResult, accountsResult, mailboxResult] = await Promise.allSettled([
         runtime.repository.history(account.puuid),
         runtime.repository.marketHistory(account.puuid),
         runtime.repository.accounts(),
+        runtime.repository.notificationStamp(`mailbox.${account.puuid}.v1`),
       ]);
       if (epoch.current === stamp && activeRef.current?.puuid === account.puuid) {
         if (historyResult.status === 'fulfilled') setHistory(historyResult.value);
@@ -222,6 +241,8 @@ export function useApp() {
             durationMs: 0,
           });
         if (marketsResult.status === 'fulfilled') setMarkets(marketsResult.value);
+        if (mailboxResult.status === 'fulfilled')
+          setMailUnread(unreadMailCount(decodeMailboxCache(mailboxResult.value)?.mails ?? []));
         if (accountsResult.status === 'fulfilled') {
           setAccounts(accountsResult.value);
           const updated = accountsResult.value.find((a) => a.puuid === account.puuid);
@@ -356,6 +377,7 @@ export function useApp() {
     setHistory([]);
     setMarkets([]);
     setWishlist([]);
+    setMailUnread(0);
     setCatalog({ ...EMPTY_CATALOG });
     setBusy(false);
     setMessage(null);
@@ -371,6 +393,7 @@ export function useApp() {
       setSnapshot(demo.snapshot);
       setCatalog(demo.catalog);
       setWishlist(demoWishes.current);
+      setMailUnread(unreadMailCount(demoMailbox(active.puuid)));
       setMarkets(
         demo.snapshot.store.status === 'ready'
           ? observedMarkets(active.puuid, demo.snapshot.store.data)
@@ -425,6 +448,12 @@ export function useApp() {
             async () => {
               const saved = await runtime.repository.marketHistory(active.puuid);
               if (selected()) setMarkets(saved);
+            },
+            async () => {
+              const cached = decodeMailboxCache(
+                await runtime.repository.notificationStamp(`mailbox.${active.puuid}.v1`),
+              );
+              if (selected()) setMailUnread(unreadMailCount(cached?.mails ?? []));
             },
             async () => {
               const savedCatalog = await runtime.loadCatalog(false, false);
@@ -1422,6 +1451,48 @@ export function useApp() {
       rank?.currentSeason ? rank.seasonId : undefined,
     );
   }, []);
+  const mailbox = useCallback(async (fresh = false): Promise<RiotMail[]> => {
+    const account = activeRef.current;
+    if (!account) throw new AppError('NO_ACCOUNT', 'Select an account.');
+    if (account.demo) return applySeenMail(demoMailbox(account.puuid), demoSeenMails.current);
+    const stamp = epoch.current,
+      runtime = await getRuntime(),
+      remoteMails = await (await runtime.client(account.puuid)).mailbox(fresh);
+    if (epoch.current !== stamp || activeRef.current?.puuid !== account.puuid)
+      throw new AppError('ACCOUNT_CHANGED', 'The selected account changed.');
+    const mails = applySeenMail(remoteMails, await readSeenMail(runtime.repository, account.puuid));
+    await runtime.repository.setNotificationStamp(
+      `mailbox.${account.puuid}.v1`,
+      encodeMailboxCache(mails),
+    );
+    setMailUnread(unreadMailCount(mails));
+    return mails;
+  }, []);
+  const markMailSeen = useCallback(async (mailId: string) => {
+    const account = activeRef.current;
+    if (!account) return;
+    if (account.demo) {
+      demoSeenMails.current.add(mailId.toLowerCase());
+      setMailUnread(unreadMailCount(applySeenMail(demoMailbox(account.puuid), demoSeenMails.current)));
+      return;
+    }
+    const runtime = await getRuntime(),
+      key = mailSeenKey(account.puuid),
+      seen = await readSeenMail(runtime.repository, account.puuid);
+    seen.add(mailId.toLowerCase());
+    await runtime.repository.setNotificationStamp(key, JSON.stringify([...seen].slice(-500)));
+    const cached = decodeMailboxCache(
+      await runtime.repository.notificationStamp(`mailbox.${account.puuid}.v1`),
+    );
+    if (cached) {
+      const mails = applySeenMail(cached.mails, seen);
+      await runtime.repository.setNotificationStamp(
+        `mailbox.${account.puuid}.v1`,
+        encodeMailboxCache(mails, cached.fetchedAt),
+      );
+      if (activeRef.current?.puuid === account.puuid) setMailUnread(unreadMailCount(mails));
+    }
+  }, []);
   const premier = useCallback(async (fresh = false) => {
     const account = activeRef.current;
     if (!account) throw new AppError('NO_ACCOUNT', 'Select an account.');
@@ -1484,6 +1555,9 @@ export function useApp() {
     playerRank,
     ownedAgentIds,
     mapRatings,
+    mailbox,
+    markMailSeen,
+    mailUnread,
     premier,
     refreshFriendPortrait,
     liveEquipment,

@@ -494,6 +494,21 @@ try {
     await shot('premier');
     await click('Back from Premier');
   });
+  await check('mail inbox exposes report feedback and bundled announcements', async () => {
+    await tab('Profile');
+    await page.getByRole('button', { name: 'Open Riot mail', exact: true }).scrollIntoViewIfNeeded();
+    await click('Open Riot mail');
+    await page.getByTestId('mailbox-screen').waitFor();
+    await page.getByText('In-game mailbox', { exact: true }).waitFor();
+    await page.getByText(/1 unread/).first().waitFor();
+    await page.getByText('Report feedback', { exact: true }).waitFor();
+    await click('Open mail: Report feedback');
+    await page.getByText('Reported player · ReportedPlayer#DEMO', { exact: true }).waitFor();
+    await page.getByText('News & announcements', { exact: true }).scrollIntoViewIfNeeded();
+    await page.getByText('Riot mail, Premier and Party upgrades', { exact: true }).waitFor();
+    await shot('mailbox-news');
+    await click('Back from mail and news');
+  });
   await check('friends support presence filters, conversations and profile links', async () => {
     await tab('Friends');
     await click('Open chats');
@@ -1034,6 +1049,11 @@ try {
       assert.equal(await toggle.isChecked(), name !== 'Allow VP purchases');
       assert.equal(await toggle.isDisabled(), true);
     }
+    const mailToggle = page.getByRole('switch', { name: 'Riot mail alerts', exact: true });
+    await mailToggle.scrollIntoViewIfNeeded();
+    assert.equal(await mailToggle.isChecked(), true);
+    const newsToggle = page.getByRole('switch', { name: 'News announcements', exact: true });
+    assert.equal(await newsToggle.isChecked(), false);
     await shot('notification-purchase-settings');
   });
   await check(

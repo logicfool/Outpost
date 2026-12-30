@@ -2253,6 +2253,19 @@ export function MatchesScreen({ model, onNavigate }: Props) {
   const menuRows = (
     <ListGroup>
       <ListRow
+        icon="mail"
+        title="Riot mail"
+        subtitle={
+          model.mailUnread
+            ? `${model.mailUnread} unread report feedback or account notice${model.mailUnread === 1 ? '' : 's'}`
+            : 'Report feedback and Riot account notices'
+        }
+        label="Open Riot mail"
+        testID="open-mailbox"
+        trailing={model.mailUnread ? <Badge text={String(model.mailUnread)} color={C.accent} /> : undefined}
+        onPress={() => onNavigate({ type: 'mailbox' })}
+      />
+      <ListRow
         icon="award"
         title="Rank History"
         subtitle={`${rank?.seasonName ? `${rank.seasonName} · ` : ''}Map ratings & act history`}
@@ -2725,6 +2738,20 @@ export function AccountScreen({ model, onLink, onBackToProfile, onOpenAccounts }
             value={!!model.settings.chatAlerts}
             disabled={active.demo || Platform.OS === 'web'}
             onChange={(value) => void model.saveSettings({ ...model.settings, chatAlerts: value })}
+          />
+          <Setting
+            title="Riot mail alerts"
+            detail="Report feedback and Riot account mail, checked with background refresh."
+            value={!!model.settings.mailAlerts}
+            disabled={active.demo || Platform.OS === 'web'}
+            onChange={(value) => void model.saveSettings({ ...model.settings, mailAlerts: value })}
+          />
+          <Setting
+            title="News announcements"
+            detail="New Outpost features and important changes."
+            value={!!model.settings.newsAlerts}
+            disabled={active.demo || Platform.OS === 'web'}
+            onChange={(value) => void model.saveSettings({ ...model.settings, newsAlerts: value })}
           />
           <Setting
             title="Notification previews"

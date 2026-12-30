@@ -9,6 +9,7 @@ export type ExplorerRoute =
   | { type: 'rank-history' }
   | { type: 'ranked-rewind' }
   | { type: 'premier' }
+  | { type: 'mailbox' }
   | { type: 'live' }
   | { type: 'live-player'; matchId: string; subject: string }
   | { type: 'identity'; initialTab?: 'card' | 'title' }

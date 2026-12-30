@@ -57,12 +57,12 @@ export function chatAlertEligible(
 }
 export function alertTarget(
   data: unknown,
-): { kind: 'chat' | 'wishlist' | 'reset'; accountId: string; peer?: string } | undefined {
+): { kind: 'chat' | 'wishlist' | 'reset' | 'mail' | 'news'; accountId: string; peer?: string } | undefined {
   try {
     const d = data as Record<string, unknown>;
-    if (!d || !['chat', 'wishlist', 'reset'].includes(String(d.kind))) return;
+    if (!d || !['chat', 'wishlist', 'reset', 'mail', 'news'].includes(String(d.kind))) return;
     return {
-      kind: d.kind as 'chat' | 'wishlist' | 'reset',
+      kind: d.kind as 'chat' | 'wishlist' | 'reset' | 'mail' | 'news',
       accountId: uuid(d.accountId),
       ...(d.kind === 'chat' ? { peer: uuid(d.peer) } : {}),
     };
