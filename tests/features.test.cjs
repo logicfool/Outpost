@@ -289,10 +289,10 @@ test('match detail failure retains found live state plus explicit error', async 
   assert.equal(result.state, 'in_game');
   assert.equal(result.detailError.code, 'SERVICE_UNAVAILABLE');
 });
-test('hidden player is not registered for profile browsing', () => {
+test('hidden players observed in a loaded match remain available for data lookup', () => {
   const scope = new PlayerScope(ID);
   scope.remember({ subject: OTHER, name: 'Hidden', tag: '', hidden: true });
-  assert.throws(() => scope.player(OTHER), code('PROFILE_SCOPE'));
+  assert.equal(scope.player(OTHER).player.subject, OTHER);
 });
 test('observed player and matches are isolated from other account scopes', () => {
   const a = new PlayerScope(ID),

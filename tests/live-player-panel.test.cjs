@@ -42,6 +42,18 @@ function fixture() {
       rankCalls++;
       return { tier: 0, name: 'Unranked', currentSeason: false, career: [] };
     },
+    cachedPlayerProfile: async () => null,
+    playerMatches: async () => [],
+    playerProfile: async () => ({
+      player: peer,
+      rank: { status: 'error', code: 'UNAVAILABLE', message: 'Unavailable' },
+      matches: { status: 'ready', data: [], fetchedAt: Date.now() },
+      fetchedAt: Date.now(),
+      identitySource: 'match',
+    }),
+    matchDetail: async () => {
+      throw new Error('No archived match in test');
+    },
     liveEquipment: async () => {
       calls++;
       return {
@@ -72,7 +84,7 @@ function fixture() {
 for (const platform of ['android', 'ios'])
   test(
     platform +
-      ': live player shows observed rank and inline equipment without historical profile requests',
+      ': live player shows observed rank and inline equipment',
     async (t) => {
       const f = fixture(),
         helper = harness({
@@ -169,10 +181,12 @@ test('stale player route cannot show the next matches loadout', async (t) => {
   assert.equal(tree.root.findByType('List').props.data.length, 0);
   assert.ok(renderedText(tree).includes('This match is no longer current'));
 });
-test('hidden current-roster player never gains a selectable profile or equipment list', async (t) => {
+test('hidden current-roster player keeps rank and equipment access', async (t) => {
   const f = fixture(),
     { LivePlayerPanel } = h().load('src/ui/LivePlayerPanel.tsx');
   f.peer.hidden = true;
+  f.peer.name = 'Hidden player';
+  f.peer.tag = '';
   let tree;
   await act(async () => {
     tree = Renderer.create(
@@ -187,9 +201,9 @@ test('hidden current-roster player never gains a selectable profile or equipment
     await settle();
   });
   t.after(() => act(() => tree.unmount()));
-  assert.equal(f.rankCalls, 0);
-  assert.equal(tree.root.findByType('List').props.data.length, 0);
-  assert.ok(renderedText(tree).includes('Player unavailable'));
+  assert.equal(f.rankCalls, 1);
+  assert.equal(tree.root.findByType('List').props.data[0].weapon, 'Vandal');
+  assert.ok(renderedText(tree).includes('Hidden player'));
 });
 
 test('the match-wide loadout selector keeps the selected participant across subpage navigation', async (t) => {

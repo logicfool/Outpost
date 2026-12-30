@@ -31,15 +31,19 @@ test('in-game scores produce a live notification view', () => {
   );
   assert.equal(view.title, '9 — 3');
   assert.equal(view.subtitle, 'Ascent');
-  assert.ok(view.share > 0.7 && view.share < 0.8);
   assert.ok(view.key.includes('m1'));
 });
 
 test('agent select without scores uses the phase label', () => {
   const view = liveNotifyView({ state: 'agent_select', matchId: 'm2' });
   assert.equal(view.title, 'Agent select');
-  assert.equal(view.subtitle, undefined);
-  assert.equal(view.share, 0.5);
+  assert.equal(view.subtitle, 'Waiting for agent locks');
+});
+
+test('in-game matches without scores still explain the pending state', () => {
+  const view = liveNotifyView({ state: 'in_game', matchId: 'm3' }, 'Bind');
+  assert.equal(view.title, 'Bind');
+  assert.equal(view.subtitle, 'Waiting for live score');
 });
 
 test('the dedupe key changes when the score changes', () => {

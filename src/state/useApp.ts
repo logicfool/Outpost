@@ -939,8 +939,6 @@ export function useApp() {
     async (player: PlayerRef): Promise<PlayerProfile> => {
       const account = activeRef.current;
       if (!account) throw new AppError('NO_ACCOUNT', 'Select an account.');
-      if (player.hidden)
-        throw new AppError('PROFILE_PRIVATE', 'This player has hidden their identity.');
       if (account.demo) {
         const demo = makeDemo();
         return {

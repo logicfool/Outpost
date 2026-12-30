@@ -161,7 +161,7 @@ test('reported zero kills render in aligned columns while missing peers stay exp
   );
   await act(async () => tree.unmount());
 });
-test('agent selection suppresses all combat stats and hidden identities cannot open profiles', async () => {
+test('agent selection suppresses combat stats while hidden identities remain inspectable', async () => {
   const { LiveRoster } = components('android'),
     g = game();
   g.state = 'agent_select';
@@ -177,7 +177,7 @@ test('agent selection suppresses all combat stats and hidden identities cannot o
       .findByProps({ accessibilityLabel: 'Opponents', accessibilityRole: 'tab' })
       .props.onPress(),
   );
-  assert.equal(tree.root.findByProps({ testID: 'live-player-' + OTHER }).props.disabled, true);
+  assert.equal(tree.root.findByProps({ testID: 'live-player-' + OTHER }).props.disabled, undefined);
   await act(async () => tree.unmount());
 });
 

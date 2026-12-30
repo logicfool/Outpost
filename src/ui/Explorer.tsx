@@ -197,7 +197,7 @@ function PlayerPanel({ model, player, onBack, onNavigate }: PanelProps & { playe
   const live =
     model.snapshot?.liveGame.status === 'ready' ? model.snapshot.liveGame.data : undefined;
   const liveParticipant =
-    !!live?.matchId && !!live.players?.some((p) => p.subject === player.subject && !p.hidden);
+    !!live?.matchId && !!live.players?.some((p) => p.subject === player.subject);
   const matches = useMemo(
     () =>
       (data?.matches.status === 'ready' ? data.matches.data : []).map((row) =>

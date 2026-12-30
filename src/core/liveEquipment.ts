@@ -22,7 +22,7 @@ export function normalizeLiveEquipment(
   if (!Array.isArray(root.Loadouts))
     throw new AppError('SCHEMA', 'Riot did not return match cosmetics.');
   const allowed = new Set(
-    game.players.filter((p) => !p.hidden || p.subject === self).map((p) => p.subject),
+    game.players.map((p) => p.subject),
   );
   const result = new Map<string, LiveWeapon[]>();
   for (const entry of root.Loadouts.slice(0, 64)) {

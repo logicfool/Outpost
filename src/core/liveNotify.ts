@@ -5,7 +5,6 @@ export interface LiveNotifyView {
   title: string;
   subtitle?: string;
   score?: { ally: number; enemy: number };
-  share: number;
   active: boolean;
 }
 
@@ -24,14 +23,23 @@ export function liveNotifyView(game?: LiveGame, mapName?: string): LiveNotifyVie
   const context =
     typeof round === 'number' && round >= 1 ? `${where} · Round ${round}` : where;
   const title = score ? `${score.ally} — ${score.enemy}` : where,
-    subtitle = score ? context : undefined;
-  const share = score ? score.ally / Math.max(1, score.ally + score.enemy) : 0.5;
+    subtitle = score
+      ? context
+      : game.state === 'agent_select'
+        ? 'Waiting for agent locks'
+        : 'Waiting for live score';
   return {
-    key: [game.matchId, game.state, score?.ally ?? '-', score?.enemy ?? '-'].join('|'),
+    key: [
+      game.matchId,
+      game.state,
+      score?.ally ?? '-',
+      score?.enemy ?? '-',
+      round ?? '-',
+      where,
+    ].join('|'),
     title,
     subtitle,
     score,
-    share,
     active: true,
   };
 }

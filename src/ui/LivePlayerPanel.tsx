@@ -1,16 +1,22 @@
 import { liveLoadoutRows, liveLoadoutCategories } from '../core/liveLoadoutView';
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { FlatList, RefreshControl, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import type { AppModel } from '../state/useApp';
+import type { MatchSummary } from '../core/types';
 import type { Navigate } from './explorerTypes';
 import type { LiveViewState } from '../core/livePresentation';
 import { liveRank } from '../core/livePresentation';
 import { hydrateItem } from '../core/catalog';
 import { playerLabel } from '../core/playerNames';
+import { mergeMatchSummaries } from '../core/matchArchive';
+import { performanceSummary } from '../core/performance';
+import { safeError } from '../core/validation';
 import { useLiveRanks, useLiveLoadout } from '../state/useLiveMatchData';
 import { useLivePolling } from '../state/useLivePolling';
-import { Empty, ModalHeader, ModalPage, Resource, SearchInput, Tabs } from './components';
+import { useMatchPreviews } from '../state/useMatchPreviews';
+import { Button, Empty, ModalHeader, ModalPage, Resource, SearchInput, Tabs } from './components';
+import { PerformanceCard } from './PerformanceCard';
 import { RankComparisonCard } from './RankCard';
 import { Skeleton } from './Skeleton';
 import { Image } from './CachedImage';
@@ -18,6 +24,82 @@ import { FriendActions } from './FriendActions';
 import { PartyInviteButton, usePartyInviteActions } from './PartyInvite';
 import { LiveWeaponRow } from './LiveWeaponRow';
 import { useTheme } from './theme';
+
+const recentCompetitive = (rows: readonly MatchSummary[]) =>
+  rows.filter((match) => match.queue === 'competitive').slice(0, 5);
+
+function useRecentCompetitive(
+  model: AppModel,
+  player?: import('../core/playerTypes').LivePlayer,
+) {
+  const key = `${model.active?.puuid ?? ''}:${player?.subject ?? ''}`,
+    subject = player?.subject,
+    previews = useMatchPreviews(model, subject);
+  const [version, setVersion] = useState(0);
+  const [state, setState] = useState<{
+    key: string;
+    matches: MatchSummary[];
+    loading: boolean;
+    error?: string;
+  }>({ key, matches: [], loading: false });
+  useEffect(() => {
+    let alive = true;
+    if (!player || !subject) {
+      setState({ key, matches: [], loading: false });
+      return;
+    }
+    setState({ key, matches: [], loading: true });
+    void (async () => {
+      let cached: MatchSummary[] = [];
+      if (model.active?.demo) {
+        const profile = await model.playerProfile(player).catch(() => undefined);
+        if (profile?.matches.status === 'ready') cached = profile.matches.data;
+      } else {
+        const local = await model.cachedPlayerProfile(player).catch(() => null);
+        if (local?.matches.status === 'ready') cached = local.matches.data;
+      }
+      const localMatches = recentCompetitive(cached);
+      if (alive) setState({ key, matches: localMatches, loading: true });
+      let fresh: MatchSummary[] = [],
+        error: string | undefined;
+      if (!model.active?.demo) {
+        try {
+          fresh = await model.playerMatches(subject, 0);
+        } catch (reason) {
+          error = safeError(reason).message;
+        }
+      }
+      const matches = recentCompetitive(mergeMatchSummaries(cached, fresh));
+      if (alive) setState({ key, matches, loading: false, error });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [key, subject, model.active?.demo, model.cachedPlayerProfile, model.playerMatches, model.playerProfile, version]);
+  const matches = state.key === key ? state.matches : [],
+    ids = matches.map((match) => match.id).join('|');
+  useEffect(() => {
+    if (ids) previews.preload(ids.split('|'));
+  }, [ids, previews.preload]);
+  const rows = useMemo(
+    () => matches.map((summary) => ({ summary, detail: previews.details[summary.id] })),
+    [matches, previews.details],
+  );
+  const performance = useMemo(
+    () => (subject ? performanceSummary(rows, subject) : undefined),
+    [rows, subject],
+  );
+  return {
+    matches,
+    performance,
+    loading: state.key === key && state.loading,
+    error: state.key === key ? state.error : undefined,
+    detailLoading:
+      !previews.issue && matches.some((match) => !previews.details[match.id] && !match.preview),
+    detailError: previews.issue?.message,
+    refresh: () => setVersion((value) => value + 1),
+  };
+}
 
 export function LivePlayerPanel({
   model,
@@ -48,7 +130,7 @@ export function LivePlayerPanel({
       view.matchId === matchId &&
       game?.matchId === matchId &&
       ['in_game', 'agent_select'].includes(game.state),
-    players = valid ? (game.players ?? []).filter((p) => !p.hidden) : [];
+    players = valid ? (game.players ?? []) : [];
   const player = players.find((p) => p.subject === selected),
     rankState = useLiveRanks(model, player ? [player] : [], view, true),
     loadout = useLiveLoadout(model, matchId, view, !!player);
@@ -61,6 +143,7 @@ export function LivePlayerPanel({
     player && loadout.data?.status === 'ready'
       ? loadout.data.data.players.find((p) => p.subject === player.subject)
       : undefined;
+  const recent = useRecentCompetitive(model, allowSwitch ? undefined : player);
   const [category, setCategory] = useState('All'),
     [query, setQuery] = useState('');
   const categories = liveLoadoutCategories(equipment?.weapons ?? [], model.catalog),
@@ -76,6 +159,7 @@ export function LivePlayerPanel({
     polling.refresh();
     rankState.refresh();
     loadout.refresh();
+    recent.refresh();
   };
   return (
     <ModalPage>
@@ -250,6 +334,50 @@ export function LivePlayerPanel({
                     <PartyInviteButton model={model} player={player} invites={partyInvites} />
                   </View>
                 ) : null}
+                {!allowSwitch ? (
+                  recent.performance?.games ? (
+                    <PerformanceCard
+                      performance={recent.performance}
+                      title={
+                        recent.detailLoading
+                          ? `Loading last ${recent.matches.length} competitive match${recent.matches.length === 1 ? '' : 'es'}`
+                          : `Last ${recent.matches.length} competitive match${recent.matches.length === 1 ? '' : 'es'}`
+                      }
+                    />
+                  ) : recent.loading || recent.detailLoading ? (
+                    <View
+                      testID="recent-competitive-loading"
+                      style={[S.card, { padding: 14, gap: 4 }]}
+                    >
+                      <Text style={[S.small, { fontSize: 10, letterSpacing: 0.8 }]}>
+                        RECENT COMPETITIVE
+                      </Text>
+                      <Text style={S.body}>Loading recent competitive performance...</Text>
+                    </View>
+                  ) : (
+                    <View
+                      testID="recent-competitive-empty"
+                      style={[S.card, { padding: 14, gap: 4 }]}
+                    >
+                      <Text style={[S.small, { fontSize: 10, letterSpacing: 0.8 }]}>
+                        RECENT COMPETITIVE
+                      </Text>
+                      <Text style={S.small}>
+                        {recent.error ||
+                          recent.detailError ||
+                          'No recent competitive matches are available.'}
+                      </Text>
+                    </View>
+                  )
+                ) : null}
+                {!allowSwitch && (
+                  <Button
+                    title="Full match history"
+                    secondary
+                    icon="clock"
+                    onPress={() => onNavigate({ type: 'player', player })}
+                  />
+                )}
                 <View style={S.between}>
                   <Text style={S.h2}>Loadout</Text>
                   <Text style={[S.small, { fontVariant: ['tabular-nums'] }]}>

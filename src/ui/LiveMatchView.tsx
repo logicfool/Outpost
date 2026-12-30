@@ -284,8 +284,6 @@ export function LiveRoster({
               testID={`live-player-${p.subject}`}
               accessibilityRole="button"
               accessibilityLabel={`View ${playerLabel(p, ownId)} profile`}
-              accessibilityState={{ disabled: !!p.hidden }}
-              disabled={!!p.hidden}
               onPress={() => onPlayer(p)}
               style={({ pressed }) => ({
                 opacity: pressed ? 0.72 : 1,
@@ -399,7 +397,7 @@ export function LiveRoster({
                   </Text>
                 </View>
               )}
-              {p.hidden ? (
+              {p.hidden && statsEnabled ? (
                 <Feather name="lock" size={14} color={C.subtle} />
               ) : (
                 !statsEnabled && <Feather name="chevron-right" size={14} color={C.subtle} />

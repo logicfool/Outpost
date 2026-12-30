@@ -74,7 +74,11 @@ export function useLiveNotifier(game: LiveGame | undefined, mapName?: string) {
         const module = liveActivity();
         if (activity.current && module)
           try {
-            module.stopActivity(activity.current, { title: 'Match ended' });
+            module.stopActivity(activity.current, {
+              title: 'Match ended',
+              imageName: 'outpost_live',
+              dynamicIslandImageName: 'outpost_live',
+            });
           } catch {}
         activity.current = undefined;
         if (Platform.OS === 'android') void clearAndroid();
@@ -89,7 +93,8 @@ export function useLiveNotifier(game: LiveGame | undefined, mapName?: string) {
       const state = {
         title: view.title,
         ...(view.subtitle ? { subtitle: view.subtitle } : {}),
-        progressBar: { progress: view.share } as const,
+        imageName: 'outpost_live',
+        dynamicIslandImageName: 'outpost_live',
       };
       try {
         if (activity.current) module.updateActivity(activity.current, state);
@@ -100,6 +105,8 @@ export function useLiveNotifier(game: LiveGame | undefined, mapName?: string) {
               titleColor: 'FFFFFF',
               subtitleColor: 'EBEBF5',
               progressViewTint: 'FF4655',
+              imageSize: { width: 44, height: 44 },
+              contentFit: 'contain',
               deepLinkUrl: 'outpost://live',
             }) ?? undefined;
       } catch {}

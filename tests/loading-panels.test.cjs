@@ -58,6 +58,11 @@ test('live cosmetics first load is a skeleton and a failed refresh preserves kno
     playerRank: async () => {
       throw Error('not returned');
     },
+    cachedPlayerProfile: async () => null,
+    playerMatches: async () => [],
+    matchDetail: async () => {
+      throw Error('not returned');
+    },
     snapshot: {
       liveGame: {
         status: 'ready',

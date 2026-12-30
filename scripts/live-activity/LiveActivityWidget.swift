@@ -95,6 +95,10 @@ struct LiveActivityWidget: Widget {
                 .foregroundStyle(.red)
             }
             .padding(.trailing, 8)
+          } else if let dynamicIslandImageName = context.state.dynamicIslandImageName {
+            resizableImage(imageName: dynamicIslandImageName)
+              .frame(maxWidth: 34, maxHeight: 34)
+              .padding(.trailing, 10)
           }
         }
         DynamicIslandExpandedRegion(.bottom) {

@@ -80,14 +80,14 @@ test('pre-game direct loadout rows normalize without the nested wrapper', () => 
     2,
   );
 });
-test('hidden and foreign participants are excluded from match skins', () => {
+test('foreign participants are excluded while hidden participants keep match skins', () => {
   const r = loadouts(),
     g = game();
   g.players[1].hidden = true;
   r.Loadouts.push({ Loadout: { Subject: SKIN, Items: {} } });
   assert.deepEqual(
     normalizeLiveEquipment(r, g, ID, cat()).players.map((p) => p.subject),
-    [ID],
+    [ID, OTHER],
   );
 });
 test('different match ID or roster lacking own account fails closed', () => {

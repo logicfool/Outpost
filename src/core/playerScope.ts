@@ -17,7 +17,6 @@ export class PlayerScope {
   }
   remember(player: PlayerRef, source: 'match' | 'friend' = 'match'): void {
     const id = uuid(player.subject);
-    if (player.hidden && id !== this.self) return;
     if (this.players.size >= 1500 && !this.players.has(id)) {
       const oldest = [...this.players.keys()].find((key) => key !== this.self);
       if (oldest) this.players.delete(oldest);
@@ -30,10 +29,10 @@ export class PlayerScope {
   }
   player(id: string) {
     const entry = this.players.get(uuid(id));
-    if (!entry || entry.player.hidden)
+    if (!entry)
       throw new AppError(
         'PROFILE_SCOPE',
-        'Open a visible player from a loaded match or your friends list.',
+        'Open a player from a loaded match or your friends list.',
       );
     return entry;
   }
