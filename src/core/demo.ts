@@ -917,13 +917,63 @@ export function demoPremier(subject = DEMO_ID): import('./premier').PremierOverv
       tag,
       role,
       joinedAt: now - offset * 86400000,
+      card: DEMO_ART.cards[0],
     });
   return {
     rosterId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    eligibility: {
+      accountVerified: true,
+      placementsComplete: true,
+      matchLimitReached: false,
+      onRoster: true,
+      restrictions: [],
+    },
+    activeSeason: {
+      id: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
+      name: 'Season 2026 // Act I',
+      start: now - 30 * 86400000,
+      end: now + 28 * 86400000,
+      active: true,
+      events: [
+        {
+          id: '88888888-8888-4888-8888-888888888888',
+          type: 'LEAGUE',
+          start: now + 86400000,
+          end: now + 90000000,
+          mapIds: [],
+          pointsRequired: 0,
+          windows: [
+            { start: now + 86400000, end: now + 90000000 },
+            { start: now + 4 * 86400000, end: now + 4 * 86400000 + 3600000 },
+          ],
+        },
+      ],
+      divisions: [
+        { division: 7, name: 'Division 7', group: 'Contender', eventPreset: 'Standard' },
+      ],
+      championshipPointRequirement: 600,
+      enrollmentStart: now - 7 * 86400000,
+      enrollmentEnd: now + 5 * 86400000,
+    },
+    crests: [
+      {
+        seasonId: '99999999-9999-4999-8999-999999999999',
+        rosterId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        rosterName: 'Outpost Five',
+        rosterTag: 'OP5',
+        conference: 'AP_SOUTH',
+        division: 8,
+        points: 675,
+        crest: 'PLAYOFFS',
+        championshipPointRequirement: 600,
+        gamesByEventType: { LEAGUE: 8, TOURNAMENT: 2 },
+      },
+    ],
     name: 'Outpost Five',
     tag: 'OP5',
     primaryColor: '#FF4655',
     secondaryColor: '#38E8C6',
+    tertiaryColor: '#111827',
     members: [
       member(subject, 'Nightshift', 'DEMO', 'OWNER', 150),
       member('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'Lumen', 'DEMO', 'MEMBER', 145),

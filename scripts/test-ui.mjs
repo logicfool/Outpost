@@ -485,6 +485,12 @@ try {
     await page.getByText('SiteAnchor', { exact: true }).waitFor();
     await page.getByText('+49', { exact: true }).waitFor();
     await page.getByText('#3 placement', { exact: true }).scrollIntoViewIfNeeded();
+    await page.getByText('Premier requirements', { exact: true }).waitFor();
+    await page.getByText('Finish ranked placements', { exact: true }).waitFor();
+    await page.getByText('UPCOMING WINDOWS', { exact: true }).waitFor();
+    await page.getByText('League match', { exact: true }).first().waitFor();
+    await page.getByText('Your crests', { exact: true }).waitFor();
+    await page.getByText('PLAYOFFS', { exact: true }).first().waitFor();
     await shot('premier');
     await click('Back from Premier');
   });

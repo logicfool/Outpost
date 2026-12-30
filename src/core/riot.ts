@@ -95,7 +95,15 @@ import {
   uuid,
 } from './validation';
 import { normalizeMapRatings } from './mapRatings';
-import { normalizePremierPlayer, normalizePremierRoster, type PremierOverview } from './premier';
+import {
+  normalizePremierCrests,
+  normalizePremierEligibility,
+  normalizePremierMatchHistory,
+  normalizePremierPlayer,
+  normalizePremierRoster,
+  normalizePremierSeasonMeta,
+  type PremierOverview,
+} from './premier';
 import { normalizePenalties, type PenaltyReport } from './penalties';
 import { itemFavorited, normalizeFavoriteIds } from './favorites';
 import {
@@ -382,7 +390,8 @@ export class RiotClient {
     return normalizeMapRatings(result.data, player, season, catalog);
   }
   async premierOverview(fresh = false): Promise<PremierOverview> {
-    const subject = this.session.account.puuid;
+    const subject = this.session.account.puuid,
+      affinity = this.session.account.region;
     let rosterId: string | undefined;
     try {
       const player = await this.read(
@@ -394,18 +403,142 @@ export class RiotClient {
       );
       rosterId = normalizePremierPlayer(player.data, subject);
     } catch (reason) {
-      if (safeError(reason).status !== 404) throw reason;
+      if (![400, 404].includes(safeError(reason).status ?? 0)) throw reason;
     }
-    if (!rosterId) return { members: [], matches: [], tournaments: [] };
-    const roster = await this.read(
-      `/premier/v2/rosters/${rosterId}/publicInfo`,
-      fresh ? 0 : 5 * 60000,
-      'GET',
-      undefined,
-      subject,
+    const optional = async <T>(loader: () => Promise<T>): Promise<T | undefined> => {
+      try {
+        return await loader();
+      } catch (reason) {
+        if ([400, 403, 404].includes(safeError(reason).status ?? 0)) return undefined;
+        throw reason;
+      }
+    };
+    const [roster, eligibility, activeSeason, playerCrests] = await Promise.all([
+      rosterId
+        ? optional(async () =>
+            this.read(
+              `/premier/v2/rosters/${rosterId}/publicInfo`,
+              fresh ? 0 : 5 * 60000,
+              'GET',
+              undefined,
+              subject,
+            ),
+          )
+        : Promise.resolve(undefined),
+      optional(async () =>
+        normalizePremierEligibility(
+          (
+            await this.read(
+              '/premier/v1/player/eligibility',
+              fresh ? 0 : 5 * 60000,
+              'GET',
+              undefined,
+              subject,
+            )
+          ).data,
+        ),
+      ),
+      optional(async () =>
+        (
+          await this.read(
+            `/premier/v1/affinities/${affinity}/premier-seasons/active`,
+            fresh ? 0 : 30 * 60000,
+            'GET',
+            undefined,
+            subject,
+          )
+        ).data,
+      ),
+      optional(async () =>
+        normalizePremierCrests(
+          (
+            await this.read(
+              `/premier/v2/players/${subject}/crests`,
+              fresh ? 0 : 5 * 60000,
+              'GET',
+              undefined,
+              subject,
+            )
+          ).data,
+        ),
+      ),
+    ]);
+    const base = roster
+      ? normalizePremierRoster(roster.data)
+      : { members: [], matches: [], tournaments: [], crests: [] };
+    const history = rosterId
+      ? await optional(async () =>
+          normalizePremierMatchHistory(
+            (
+              await this.read(
+                `/premier/v1/rosters/${rosterId}/matchhistory`,
+                fresh ? 0 : 5 * 60000,
+                'GET',
+                undefined,
+                subject,
+              )
+            ).data,
+          ),
+        )
+      : undefined;
+    const overview: PremierOverview = {
+      ...base,
+      matches: history?.matches.length ? history.matches : base.matches,
+      tournaments: history?.tournaments.length ? history.tournaments : base.tournaments,
+      eligibility,
+      activeSeason: normalizePremierSeasonMeta(activeSeason, base.season?.conference),
+      crests: playerCrests ?? [],
+    };
+    const enriched = await this.enrichPremierOverview(overview);
+    return { ...enriched, members: await this.resolveNames(enriched.members) };
+  }
+
+  private async enrichPremierOverview(overview: PremierOverview): Promise<PremierOverview> {
+    const ids = overview.matches.slice(0, 2).map((match) => match.id);
+    if (!ids.length || !overview.members.length) return overview;
+    const details = new Map<string, MatchDetail>();
+    await Promise.all(
+      ids.map(async (id) => {
+        try {
+          const raw = await this.read(`/match-details/v1/matches/${id}`, 10 * 60000);
+          details.set(
+            id,
+            normalizeMatchDetail(
+              raw.data,
+              this.session.account.puuid,
+              this.catalog,
+              this.session.account.puuid,
+            ),
+          );
+        } catch {}
+      }),
     );
-    const overview = normalizePremierRoster(roster.data);
-    return { ...overview, members: await this.resolveNames(overview.members) };
+    const cosmetics = new Map<string, Partial<(typeof overview.members)[number]>>();
+    for (const detail of details.values())
+      for (const player of detail.players)
+        if (!cosmetics.has(player.subject))
+          cosmetics.set(player.subject, {
+            card: player.card,
+            title: player.title,
+            level: player.level,
+            hidden: player.hidden,
+            hideLevel: player.hideLevel,
+          });
+    overview.members = overview.members.map((member) => ({
+      ...member,
+      ...cosmetics.get(member.subject),
+    }));
+    overview.matches = overview.matches.map((match) => {
+      const detail = details.get(match.id);
+      if (!detail) return match;
+      const self = detail.players.find((player) => player.self),
+        won = self ? detail.teams.find((team) => team.id === self.teamId)?.won : undefined;
+      return {
+        ...match,
+        outcome: won === true ? 'win' : won === false ? 'loss' : match.outcome,
+      };
+    });
+    return overview;
   }
 
   private async resolveNames<T extends PlayerRef>(players: T[]): Promise<T[]> {
