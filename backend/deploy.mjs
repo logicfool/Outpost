@@ -37,4 +37,8 @@ id = "${id}"
 const deployed = command(['deploy', '--config', 'wrangler.toml']);
 console.log(deployed);
 const url = /https:\/\/outpost-cloud\.[A-Za-z0-9.-]+\.workers\.dev/.exec(deployed)?.[0];
-if (url) console.log(`OUTPOST_CLOUD_URL=${url}`);
+if (url) {
+  console.log(`OUTPOST_CLOUD_URL=${url}`);
+  if (process.env.GITHUB_OUTPUT)
+    writeFileSync(process.env.GITHUB_OUTPUT, `cloud_url=${url}\n`, { flag: 'a' });
+}

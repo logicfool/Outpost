@@ -24,3 +24,4 @@ references/
 # OS and tool caches
 .DS_Store
 __pycache__/
+backend/wrangler.toml
