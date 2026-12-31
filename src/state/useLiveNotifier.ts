@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { liveNotifyView } from '../core/liveNotify';
@@ -73,6 +73,14 @@ export function useLiveNotifier(
   const activity = useRef<string | undefined>(undefined),
     lastKey = useRef<string | undefined>(undefined),
     pendingAndroidKey = useRef<string | undefined>(undefined);
+  const [retryTick, setRetryTick] = useState(0);
+
+  useEffect(() => {
+    if (!enabled || !game?.matchId || (game.state !== 'in_game' && game.state !== 'agent_select'))
+      return;
+    const timer = setInterval(() => setRetryTick((value) => value + 1), 5000);
+    return () => clearInterval(timer);
+  }, [enabled, game?.matchId, game?.state]);
 
   useEffect(() => {
     if (Platform.OS !== 'ios') return;
@@ -158,5 +166,5 @@ export function useLiveNotifier(
       .catch(() => {
         if (pendingAndroidKey.current === view.key) pendingAndroidKey.current = undefined;
       });
-  }, [game, mapName, enabled, liveProgress]);
+  }, [game, mapName, enabled, liveProgress, retryTick]);
 }

@@ -25,6 +25,7 @@ function loadNotifier(platform, liveActivity) {
   const react = {
     useEffect: (fn) => effects.push(fn),
     useRef: (current) => ({ current }),
+    useState: (value) => [value, () => {}],
   };
   const customRequire = (name) => {
     if (name === 'react') return react;
@@ -64,9 +65,9 @@ test('iOS live activity start failures do not consume the notification key', () 
   };
   const h = loadNotifier('ios', live);
   h.useLiveNotifier(game);
-  h.effects[1]();
+  h.effects[2]();
   assert.equal(starts, 1);
-  h.effects[1]();
+  h.effects[2]();
   assert.equal(starts, 2);
 });
 
@@ -87,10 +88,10 @@ test('a dismissed iOS live activity is forgotten and started again', () => {
   };
   const h = loadNotifier('ios', live);
   h.useLiveNotifier(game);
-  h.effects[0]();
   h.effects[1]();
+  h.effects[2]();
   assert.equal(starts, 1);
   listener({ activityID: 'activity-1', activityState: 'dismissed' });
-  h.effects[1]();
+  h.effects[2]();
   assert.equal(starts, 2);
 });
