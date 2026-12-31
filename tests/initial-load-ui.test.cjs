@@ -202,6 +202,9 @@ async function harness(t, options = {}) {
         },
       };
     if (name.endsWith('/homeWidgets')) return { syncHomeWidgets: async () => {} };
+    if (name.endsWith('/cloud'))
+      return { cloudAvailable: () => false, savedCloudKey: async () => undefined };
+    if (name.endsWith('/cloudSync')) return { syncEncryptedCloudBackup: async () => 'synced' };
     if (name.endsWith('/chatStorage'))
       return { chatStorageUsage: async () => ({ bytes: 0, entries: 0 }) };
     if (name.endsWith('/notifications')) return notifications;

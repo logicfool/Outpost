@@ -57,6 +57,9 @@ import { decodeMailboxCache, encodeMailboxCache, unreadMailCount, type RiotMail 
 import type { EsportsMatch } from '../core/esports';
 import { getRuntime } from '../platform/runtime';
 import { configureBackground } from '../platform/background';
+import { cloudIdentityFromKey } from '../core/cloudCrypto';
+import { cloudAvailable, savedCloudKey } from '../platform/cloud';
+import { syncEncryptedCloudBackup } from '../platform/cloudSync';
 import { syncHomeWidgets } from '../platform/homeWidgets';
 import { chatStorageUsage } from '../platform/chatStorage';
 import type { DeletableStorageKind } from '../platform/storage.types';
@@ -1449,6 +1452,41 @@ export function useApp() {
     },
     [actions.listPresets, actions.savePreset, aim.aimPresets, aim.saveAimPreset, settings],
   );
+  const cloudSyncAttempts = useRef(new Map<string, number>());
+  const syncCloudBackup = useCallback(async () => {
+    const account = activeRef.current;
+    if (!account || account.demo || !cloudAvailable()) return false;
+    const key = await savedCloudKey(account.puuid);
+    if (!key || activeRef.current?.puuid !== account.puuid) return false;
+    const identity = cloudIdentityFromKey(key, account.puuid);
+    await syncEncryptedCloudBackup(
+      identity,
+      () => exportBackupData(false),
+      (merged) => restoreBackupData(merged, false, true),
+    );
+    return activeRef.current?.puuid === account.puuid;
+  }, [exportBackupData, restoreBackupData]);
+  useEffect(() => {
+    const account = active;
+    if (!account || account.demo || !cloudAvailable()) return;
+    const last = cloudSyncAttempts.current.get(account.puuid) ?? 0;
+    if (Date.now() - last < 6 * 3600000) return;
+    cloudSyncAttempts.current.set(account.puuid, Date.now());
+    let live = true;
+    void (async () => {
+      try {
+        if (live) await syncCloudBackup();
+      } catch (error) {
+        cloudSyncAttempts.current.set(
+          account.puuid,
+          (error as AppError).code === 'DELETED' ? Number.MAX_SAFE_INTEGER : Date.now() - 5.5 * 3600000,
+        );
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [active, syncCloudBackup]);
   const playerRank = useCallback(async (player: PlayerRef) => {
     const account = activeRef.current;
     if (!account) throw new AppError('NO_ACCOUNT', 'Select an account.');

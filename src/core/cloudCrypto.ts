@@ -14,6 +14,8 @@ export interface CloudIdentity {
   backupId: string;
   readToken: string;
   writeToken: string;
+  publicProfileId: string;
+  publicProfileSecret: string;
 }
 
 const base64url = (bytes: Uint8Array) =>
@@ -31,6 +33,8 @@ export function cloudIdentityFromKey(key: Uint8Array, accountId: string): CloudI
     backupId: token(key, `backup-id:${id}`),
     readToken: token(key, `backup-read:${id}`),
     writeToken: token(key, `backup-write:${id}`),
+    publicProfileId: token(key, `public-profile-id:${id}`).slice(0, 24),
+    publicProfileSecret: token(key, `public-profile-owner:${id}`),
   };
 }
 

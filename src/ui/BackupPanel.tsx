@@ -1,20 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Platform, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import type { AppModel } from '../state/useApp';
-import { backupCounts, decodeBackup, encodeBackup, validateBackupData, type BackupFile } from '../core/backup';
-import { mergeCloudBackup, slimCloudBackup } from '../core/cloudBackup';
+import { backupCounts, decodeBackup, encodeBackup, type BackupFile } from '../core/backup';
 import { cloudIdentityFromKey, deriveCloudIdentity } from '../core/cloudCrypto';
 import {
   cloudAvailable,
-  decryptCloudBackup,
   deleteCloudBackup,
-  downloadCloudBackup,
-  encryptCloudBackup,
   removeCloudKey,
   savedCloudKey,
   saveCloudKey,
-  uploadCloudBackup,
 } from '../platform/cloud';
+import { syncEncryptedCloudBackup } from '../platform/cloudSync';
 import { Feather } from '@expo/vector-icons';
 
 import { backupHash, saveBackupFile, selectBackupFile } from '../platform/backupFile';
@@ -62,30 +58,14 @@ function CloudBackupSection({
       if (model.active?.demo) throw new AppError('CLOUD_DEMO', 'Cloud backup requires a linked Riot account.');
       const cloudIdentity = await identity();
       guard();
-      const local = slimCloudBackup(await model.exportBackupData(false));
-      const remote = await downloadCloudBackup(cloudIdentity);
+      const result = await syncEncryptedCloudBackup(
+        cloudIdentity,
+        () => model.exportBackupData(false),
+        (merged) => model.restoreBackupData(merged, false, true),
+        { allowRecreate: true },
+      );
       guard();
-      let merged = local,
-        created = !remote?.payload;
-      if (remote?.payload) {
-        const decrypted = validateBackupData(await decryptCloudBackup(remote.payload, cloudIdentity.key));
-        merged = mergeCloudBackup(local, slimCloudBackup(decrypted));
-      }
-      await model.restoreBackupData(merged, false, true);
-      guard();
-      const payload = await encryptCloudBackup(merged, cloudIdentity.key);
-      try {
-        await uploadCloudBackup(cloudIdentity, payload, remote?.revision);
-      } catch (error) {
-        if ((error as AppError).code === 'REVISION')
-          throw new AppError(
-            'CLOUD_REVISION',
-            'Another device changed the cloud backup. Sync once more to merge it safely.',
-          );
-        throw error;
-      }
-      guard();
-      return created
+      return result === 'created'
         ? 'Encrypted cloud backup created. Wishlist, presets and store history are protected locally before upload.'
         : 'Encrypted cloud backup synced.';
     });
@@ -94,17 +74,21 @@ function CloudBackupSection({
       const cloudIdentity = await identity();
       guard();
       await deleteCloudBackup(cloudIdentity);
+      if (accountId) await removeCloudKey(accountId);
       guard();
       setConfirmDelete(false);
-      return 'Cloud backup deleted. The passphrase key remains only on this device.';
+      setHasKey(false);
+      setPassphrase('');
+      return 'Cloud backup deleted. Automatic cloud sync is off on this device until you enter a passphrase again.';
     });
   return (
     <View style={S.card}>
       <Text style={S.h3}>Cloud backup</Text>
       <Text style={S.body}>
         End-to-end encrypted sync for your wishlist, loadout and aim presets, and store history.
-        Outpost encrypts data on this device before upload; full match reports and Riot sign-in data
-        are never included.
+        Once you set a passphrase, Outpost syncs automatically in the background on this device.
+        Data is encrypted locally before upload; full match reports and Riot sign-in data are never
+        included.
       </Text>
       {!cloudAvailable() ? (
         <Text style={[S.small, { color: C.gold }]}>

@@ -180,10 +180,15 @@ function detailSections(data) {
     });
     html.push(`<section class="section"><h2>Recent matches</h2><div class="rows">${rows.join('')}</div></section>`);
   }
+  const owned = data.collection && Array.isArray(data.collection.owned) ? data.collection.owned : [];
+  if (owned.length) {
+    const rows = owned.slice(0, 24).map((item) => row(oneLine(item?.skin, 70) || 'Skin', [oneLine(item?.weapon, 40), oneLine(item?.value, 30)].filter(Boolean).join(' · ')));
+    html.push(`<section class="section"><h2>Collection</h2><div class="rows">${rows.join('')}</div></section>`);
+  }
   const equipped = data.collection && Array.isArray(data.collection.equipped) ? data.collection.equipped : [];
   if (equipped.length) {
     const rows = equipped.slice(0, 14).map((item) => row(oneLine(item?.weapon, 40) || 'Weapon', oneLine(item?.skin, 70)));
-    html.push(`<section class="section"><h2>Equipped collection</h2><div class="rows">${rows.join('')}</div></section>`);
+    html.push(`<section class="section"><h2>Equipped loadout</h2><div class="rows">${rows.join('')}</div></section>`);
   }
   if (data.premier && typeof data.premier === 'object') {
     const premier = data.premier;
@@ -210,7 +215,7 @@ async function backupRoutes(request, env, id) {
   const key = keyFor('backup', id);
   const existing = await record(env, key);
   if (request.method === 'GET') {
-    if (!existing) return error(404, 'NOT_FOUND', 'Backup not found.');
+    if (!existing || existing.deleted) return error(404, 'NOT_FOUND', 'Backup not found.');
     if (!timingSafeEqual(existing.readTokenHash, tokenHash)) return error(403, 'FORBIDDEN', 'The backup token is invalid.');
     return json({
       ok: true,
@@ -221,9 +226,12 @@ async function backupRoutes(request, env, id) {
     });
   }
   if (request.method === 'DELETE') {
-    if (!existing) return error(404, 'NOT_FOUND', 'Backup not found.');
+    if (!existing || existing.deleted) return error(404, 'NOT_FOUND', 'Backup not found.');
     if (!timingSafeEqual(existing.writeTokenHash, tokenHash)) return error(403, 'FORBIDDEN', 'The backup token is invalid.');
-    await env.OUTPOST_KV.delete(key);
+    await env.OUTPOST_KV.put(
+      key,
+      JSON.stringify({ deleted: true, deletedAt: Date.now(), writeTokenHash: existing.writeTokenHash }),
+    );
     return json({ ok: true, deleted: true });
   }
   if (request.method !== 'PUT') return error(405, 'METHOD', 'Unsupported backup method.');
@@ -238,9 +246,11 @@ async function backupRoutes(request, env, id) {
     return error(400, 'READ_TOKEN', 'A valid read token is required.');
   if (typeof body.payload !== 'string' || !body.payload.length || bytes(body.payload) > MAX_BACKUP_BYTES)
     return error(400, 'PAYLOAD', 'Encrypted backup payload is missing or too large.');
+  if (existing?.deleted && body.recreate !== true)
+    return error(409, 'DELETED', 'This cloud backup was deleted. Use an explicit sync to recreate it.');
   const revision = crypto.randomUUID();
   const baseRevision = typeof body.baseRevision === 'string' ? body.baseRevision : undefined;
-  if (existing && baseRevision && existing.revision !== baseRevision)
+  if (existing && !existing.deleted && baseRevision && existing.revision !== baseRevision)
     return error(409, 'REVISION', 'The cloud backup changed on another device. Download and merge it first.');
   const updatedAt = Date.now();
   await env.OUTPOST_KV.put(
@@ -272,22 +282,41 @@ async function profileRoutes(request, env, path, url) {
   if (!apiMatch) return;
   const [, id] = apiMatch;
   if (request.method === 'POST' && !id) {
-    if (await rateLimited(request, env, 'profile-create', 10, 3600))
-      return error(429, 'RATE_LIMITED', 'Too many public profiles created. Try again later.');
     const body = await readJsonBody(request, MAX_PROFILE_BYTES + 4096);
     const data = publicData(body.data);
     if (!data) return error(400, 'PROFILE', 'Invalid public profile payload.');
     if (typeof body.secret !== 'string' || !TOKEN_PATTERN.test(body.secret))
       return error(400, 'SECRET', 'A valid owner secret is required.');
-    let publicId = randomId();
-    for (let attempt = 0; attempt < 5 && (await record(env, keyFor('profile', publicId))); attempt++)
-      publicId = randomId();
+    const requestedId = typeof body.id === 'string' && /^[A-Za-z0-9_-]{16,32}$/.test(body.id) ? body.id : undefined;
+    if (body.id !== undefined && !requestedId) return error(400, 'BAD_ID', 'Invalid public profile identifier.');
+    const secretHash = await sha256(body.secret);
+    if (requestedId) {
+      const existing = await record(env, keyFor('profile', requestedId));
+      if (existing) {
+        if (!timingSafeEqual(existing.secretHash, secretHash))
+          return error(409, 'CONFLICT', 'A public profile already uses this identifier.');
+        if (await rateLimited(request, env, 'profile-write', 60, 3600))
+          return error(429, 'RATE_LIMITED', 'Too many public profile updates. Try again later.');
+        const updatedAt = Date.now();
+        await env.OUTPOST_KV.put(
+          keyFor('profile', requestedId),
+          JSON.stringify({ updatedAt, secretHash, data }),
+        );
+        return json({ ok: true, id: requestedId, path: `/p/${requestedId}`, updatedAt });
+      }
+    }
+    if (await rateLimited(request, env, 'profile-create', 10, 3600))
+      return error(429, 'RATE_LIMITED', 'Too many public profiles created. Try again later.');
+    let publicId = requestedId ?? randomId();
+    if (!requestedId)
+      for (let attempt = 0; attempt < 5 && (await record(env, keyFor('profile', publicId))); attempt++)
+        publicId = randomId();
     const updatedAt = Date.now();
     await env.OUTPOST_KV.put(
       keyFor('profile', publicId),
-      JSON.stringify({ updatedAt, secretHash: await sha256(body.secret), data }),
+      JSON.stringify({ updatedAt, secretHash, data }),
     );
-    return json({ ok: true, id: publicId, path: `/p/${publicId}`, updatedAt }, 201);
+    return json({ ok: true, id: publicId, path: `/p/${publicId}`, updatedAt }, requestedId ? 200 : 201);
   }
   if (!id) return error(400, 'BAD_ID', 'A public profile id is required.');
   const key = keyFor('profile', id);

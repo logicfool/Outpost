@@ -88,9 +88,8 @@ export async function decryptCloudBackup<T>(payload: string, key: Uint8Array): P
 }
 
 export interface StoredPublicProfile {
-  id: string;
-  secret: string;
   privacy: PublicProfilePrivacy;
+  published: boolean;
 }
 const profileKey = (accountId: string) => `outpost.publicprofile.${accountId}`;
 export async function loadPublicProfile(accountId: string): Promise<StoredPublicProfile | undefined> {
@@ -98,13 +97,8 @@ export async function loadPublicProfile(accountId: string): Promise<StoredPublic
   if (!raw) return undefined;
   try {
     const parsed = JSON.parse(raw);
-    if (
-      typeof parsed?.id === 'string' &&
-      typeof parsed?.secret === 'string' &&
-      parsed.privacy &&
-      typeof parsed.privacy === 'object'
-    )
-      return parsed as StoredPublicProfile;
+    if (parsed?.privacy && typeof parsed.privacy === 'object')
+      return { privacy: parsed.privacy, published: parsed.published === true };
   } catch {}
   return undefined;
 }
@@ -114,10 +108,25 @@ export async function savePublicProfile(accountId: string, profile: StoredPublic
 export async function removeStoredPublicProfile(accountId: string): Promise<void> {
   await SecureStore.deleteItemAsync(profileKey(accountId), secureOptions).catch(() => {});
 }
-export async function createPublicProfile(secret: string, data: unknown): Promise<{ id: string; url: string }> {
+
+export async function readPublicProfile(id: string): Promise<unknown | undefined> {
+  try {
+    const result = await request<{ data: unknown }>(`/v1/public-profiles/${id}`);
+    return result.data;
+  } catch (error) {
+    if ((error as AppError).code === 'NOT_FOUND') return undefined;
+    throw error;
+  }
+}
+
+export async function createPublicProfile(
+  secret: string,
+  data: unknown,
+  id?: string,
+): Promise<{ id: string; url: string }> {
   const result = await request<{ id: string; path: string }>('/v1/public-profiles', {
     method: 'POST',
-    body: { secret, data },
+    body: { secret, data, ...(id ? { id } : {}) },
   });
   return { id: result.id, url: `${cloudEndpoint()}${result.path}` };
 }
@@ -152,6 +161,7 @@ export async function uploadCloudBackup(
   identity: CloudIdentity,
   encryptedPayload: string,
   baseRevision?: string,
+  options: { recreate?: boolean } = {},
 ): Promise<CloudBackupEnvelope> {
   return request<CloudBackupEnvelope>(`/v1/backups/${identity.backupId}`, {
     method: 'PUT',
@@ -162,6 +172,7 @@ export async function uploadCloudBackup(
       readToken: identity.readToken,
       payload: encryptedPayload,
       ...(baseRevision ? { baseRevision } : {}),
+      ...(options.recreate ? { recreate: true } : {}),
     },
   });
 }

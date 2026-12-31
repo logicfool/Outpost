@@ -1,5 +1,6 @@
 import type { PremierOverview } from './premier';
-import type { Account, Loadout, MatchSummary, Ranked } from './types';
+import type { Account, Catalog, CatalogItem, HistoryEntry, Loadout, MatchSummary, Ranked, Store } from './types';
+import { collectionValue } from './collectionValue';
 
 export interface PublicProfilePrivacy {
   rank: boolean;
@@ -25,6 +26,10 @@ export interface PublicProfileInput {
   level?: number;
   matches?: MatchSummary[];
   loadout?: Loadout;
+  collectionItems?: CatalogItem[];
+  catalog?: Catalog;
+  store?: Store;
+  history?: HistoryEntry[];
   premier?: PremierOverview;
 }
 const clean = (value: unknown, max = 80): string | undefined =>
@@ -72,7 +77,23 @@ export function buildPublicProfile(input: PublicProfileInput, privacy: PublicPro
           skin: clean(gun.skin.name, 70) ?? '',
         }))
       : undefined;
-  if (equipped?.length) stats.collection = `${input.loadout!.guns.length} equipped weapon looks`;
+  const ownedReport =
+    privacy.collection && input.collectionItems?.length
+      ? collectionValue(input.collectionItems, input.store, input.history ?? [], input.catalog)
+      : undefined;
+  const topOwned = ownedReport
+    ? [...ownedReport.items]
+        .sort((a, b) => (b.vp ?? -1) - (a.vp ?? -1) || a.item.name.localeCompare(b.item.name))
+        .slice(0, 24)
+        .map((entry) => ({
+          skin: clean(entry.item.name, 70) ?? '',
+          weapon: clean(entry.item.weapon, 40) ?? '',
+          value: entry.vp ? `${entry.vp} VP` : entry.source ?? '',
+        }))
+    : undefined;
+  if (ownedReport?.owned)
+    stats.collection = `${ownedReport.owned} weapon skins${ownedReport.value ? ` · about ${ownedReport.value} VP` : ''}`;
+  else if (equipped?.length) stats.collection = `${input.loadout!.guns.length} equipped weapon looks`;
   const premier =
     privacy.premier && input.premier?.season
       ? {
@@ -105,7 +126,23 @@ export function buildPublicProfile(input: PublicProfileInput, privacy: PublicPro
       : {}),
     stats,
     ...(recentMatches?.length ? { matches: recentMatches } : {}),
-    ...(equipped?.length ? { collection: { equipped } } : {}),
+    ...(equipped?.length || topOwned?.length
+      ? { collection: { ...(equipped?.length ? { equipped } : {}), ...(topOwned?.length ? { owned: topOwned } : {}) } }
+      : {}),
     ...(premier ? { premier } : {}),
+  };
+}
+
+/** Recreates visibility toggles from a published payload when managing it on another device. */
+export function inferPublicProfilePrivacy(payload: any): PublicProfilePrivacy {
+  const stats = payload?.stats && typeof payload.stats === 'object' ? payload.stats : {};
+  return {
+    rank: !!payload?.rank,
+    season: !!(stats.winRate || stats.seasonRecord),
+    peak: !!stats.peak,
+    level: !!stats.level,
+    matches: Array.isArray(payload?.matches) && payload.matches.length > 0,
+    collection: !!payload?.collection,
+    premier: !!payload?.premier,
   };
 }

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, Share, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, Share, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import ViewShot, { captureRef, releaseCapture } from 'react-native-view-shot';
@@ -8,20 +8,21 @@ import type { AppModel } from '../state/useApp';
 import { hydrateItem } from '../core/catalog';
 import { squareCardCandidates } from '../core/friends';
 import { cardArtworkCandidates } from '../core/playerCardArt';
-import { buildPublicProfile, DEFAULT_PUBLIC_PROFILE_PRIVACY, type PublicProfilePrivacy } from '../core/publicProfile';
+import { buildPublicProfile, DEFAULT_PUBLIC_PROFILE_PRIVACY, type PublicProfilePrivacy, inferPublicProfilePrivacy } from '../core/publicProfile';
 import {
   cloudAvailable,
   cloudEndpoint,
   createPublicProfile,
   deletePublicProfile,
   loadPublicProfile,
-  removeStoredPublicProfile,
+  readPublicProfile,
   savePublicProfile,
-  updatePublicProfile,
+  savedCloudKey,
+  saveCloudKey,
   type StoredPublicProfile,
 } from '../platform/cloud';
-import { safeError } from '../core/validation';
-import { randomUUID } from 'expo-crypto';
+import { AppError, safeError } from '../core/validation';
+import { cloudIdentityFromKey, deriveCloudIdentity } from '../core/cloudCrypto';
 
 import { Button, ModalHeader, ModalPage, Toggle } from './components';
 import { NavSurface } from './NavSurface';
@@ -204,6 +205,8 @@ function PublicProfileSection({ model }: { model: AppModel }) {
   const { C, S } = useTheme();
   const [stored, setStored] = useState<StoredPublicProfile>(),
     [privacy, setPrivacy] = useState<PublicProfilePrivacy>(DEFAULT_PUBLIC_PROFILE_PRIVACY),
+    [passphrase, setPassphrase] = useState(''),
+    [hasKey, setHasKey] = useState(false),
     [busy, setBusy] = useState(false),
     [confirmDelete, setConfirmDelete] = useState(false),
     [url, setUrl] = useState(''),
@@ -213,32 +216,60 @@ function PublicProfileSection({ model }: { model: AppModel }) {
     let live = true;
     setStored(undefined);
     setPrivacy(DEFAULT_PUBLIC_PROFILE_PRIVACY);
+    setPassphrase('');
+    setHasKey(false);
     setUrl('');
     setNotice('');
     setConfirmDelete(false);
-    if (accountId && !model.active?.demo)
-      void loadPublicProfile(accountId).then((saved) => {
-        if (!live || !saved) return;
-        setStored(saved);
-        setPrivacy({ ...DEFAULT_PUBLIC_PROFILE_PRIVACY, ...saved.privacy });
-        if (cloudEndpoint()) setUrl(`${cloudEndpoint()}/p/${saved.id}`);
-      });
+    if (accountId && !model.active?.demo) {
+      void (async () => {
+        const [saved, key] = await Promise.all([loadPublicProfile(accountId), savedCloudKey(accountId)]);
+        if (!live) return;
+        if (saved) {
+          setStored(saved);
+          setPrivacy({ ...DEFAULT_PUBLIC_PROFILE_PRIVACY, ...saved.privacy });
+        }
+        if (key && cloudEndpoint()) {
+          setHasKey(true);
+          const cloudIdentity = cloudIdentityFromKey(key, accountId),
+            publicUrl = `${cloudEndpoint()}/p/${cloudIdentity.publicProfileId}`;
+          setUrl(publicUrl);
+          const remote = await readPublicProfile(cloudIdentity.publicProfileId).catch(() => undefined);
+          if (!live || !remote) return;
+          const inferred = inferPublicProfilePrivacy(remote);
+          setPrivacy(inferred);
+          setStored({ privacy: inferred, published: true });
+        }
+      })();
+    }
     return () => {
       live = false;
     };
   }, [accountId, model.active?.demo]);
   const setField = (key: keyof PublicProfilePrivacy) => (value: boolean) =>
     setPrivacy((current) => ({ ...current, [key]: value }));
+  const identity = async () => {
+    if (!accountId) throw new AppError('NO_ACCOUNT', 'Select an account.');
+    const saved = await savedCloudKey(accountId);
+    if (saved) return cloudIdentityFromKey(saved, accountId);
+    const derived = await deriveCloudIdentity(passphrase, accountId);
+    await saveCloudKey(accountId, derived);
+    setHasKey(true);
+    return derived;
+  };
   const publish = async () => {
     if (!accountId || busy) return;
     setBusy(true);
     setNotice('');
     try {
       if (model.active?.demo) throw new Error('Public profiles require a linked Riot account.');
+      const cloudIdentity = await identity();
       const rank = model.snapshot?.rank.status === 'ready' ? model.snapshot.rank.data : undefined,
         xp = model.snapshot?.xp.status === 'ready' ? model.snapshot.xp.data : undefined,
         matches = model.snapshot?.matches.status === 'ready' ? model.snapshot.matches.data : undefined,
         loadout = model.snapshot?.loadout.status === 'ready' ? model.snapshot.loadout.data : undefined,
+        collectionItems = model.snapshot?.collection.status === 'ready' ? model.snapshot.collection.data : undefined,
+        store = model.snapshot?.store.status === 'ready' ? model.snapshot.store.data : undefined,
         premier = privacy.premier ? await model.premier().catch(() => undefined) : undefined;
       const payload = buildPublicProfile(
         {
@@ -247,23 +278,24 @@ function PublicProfileSection({ model }: { model: AppModel }) {
           level: xp?.level,
           matches,
           loadout,
+          collectionItems,
+          catalog: model.catalog,
+          store,
+          history: model.history,
           premier,
         },
         privacy,
       );
-      const secret = stored?.secret ?? randomUUID();
-      let id = stored?.id;
-      if (id) await updatePublicProfile(id, secret, payload);
-      else {
-        const created = await createPublicProfile(secret, payload);
-        id = created.id;
-      }
-      const next = { id: id!, secret, privacy };
+      const created = await createPublicProfile(
+        cloudIdentity.publicProfileSecret,
+        payload,
+        cloudIdentity.publicProfileId,
+      );
+      const next = { privacy, published: true };
       await savePublicProfile(accountId, next);
       setStored(next);
-      const publicUrl = `${cloudEndpoint()}/p/${id}`;
-      setUrl(publicUrl);
-      setNotice(stored ? 'Public profile updated.' : 'Public profile published.');
+      setUrl(created.url);
+      setNotice(stored?.published ? 'Public profile updated.' : 'Public profile published.');
     } catch (error) {
       setNotice(safeError(error).message);
     } finally {
@@ -275,10 +307,11 @@ function PublicProfileSection({ model }: { model: AppModel }) {
     setBusy(true);
     setNotice('');
     try {
-      if (stored) await deletePublicProfile(stored.id, stored.secret);
-      await removeStoredPublicProfile(accountId);
-      setStored(undefined);
-      setUrl('');
+      const cloudIdentity = await identity();
+      await deletePublicProfile(cloudIdentity.publicProfileId, cloudIdentity.publicProfileSecret);
+      const next = { privacy, published: false };
+      await savePublicProfile(accountId, next);
+      setStored(next);
       setConfirmDelete(false);
       setNotice('Public profile removed.');
     } catch (error) {
@@ -301,15 +334,40 @@ function PublicProfileSection({ model }: { model: AppModel }) {
     <View style={[S.card, { width: '100%', maxWidth: 520 }]}>
       <Text style={S.h3}>Public profile link</Text>
       <Text style={S.body}>
-        Publish a hosted page with only the fields you enable. Your sign-in data, inventory details,
-        wishlist, and match reports are never included.
+        Publish a hosted page with only the fields you enable. Your sign-in data, wishlist, and match
+        reports are never included. The same backup passphrase lets you manage the page on another
+        device and enables automatic encrypted backup sync on this device; the server cannot read it.
       </Text>
+      {hasKey ? (
+        <View style={[S.row, { gap: 8 }]}>
+          <Feather name="key" size={14} color={C.mint} />
+          <Text style={[S.small, { flex: 1 }]}>Cloud key saved securely on this device.</Text>
+        </View>
+      ) : (
+        <>
+          <TextInput
+            value={passphrase}
+            onChangeText={setPassphrase}
+            accessibilityLabel="Public profile passphrase"
+            placeholder="Cloud backup passphrase"
+            placeholderTextColor={C.subtle}
+            secureTextEntry
+            autoCapitalize="none"
+            autoCorrect={false}
+            style={S.input}
+          />
+          <Text style={S.small}>
+            Use at least 12 characters. You need the same passphrase to manage this public profile
+            or restore encrypted backup data on a new phone.
+          </Text>
+        </>
+      )}
       <PrivacyRow label="Current rank" value={privacy.rank} onChange={setField('rank')} />
       <PrivacyRow label="Season record and win rate" value={privacy.season} onChange={setField('season')} />
       <PrivacyRow label="Peak rank" value={privacy.peak} onChange={setField('peak')} />
       <PrivacyRow label="Account level" value={privacy.level} onChange={setField('level')} />
       <PrivacyRow label="Recent match results" value={privacy.matches} onChange={setField('matches')} />
-      <PrivacyRow label="Equipped collection" value={privacy.collection} onChange={setField('collection')} />
+      <PrivacyRow label="Collection and equipped loadout" value={privacy.collection} onChange={setField('collection')} />
       <PrivacyRow label="Premier team standing" value={privacy.premier} onChange={setField('premier')} />
       {url ? (
         <Text selectable style={[S.small, { color: C.accent }]}>
@@ -322,12 +380,12 @@ function PublicProfileSection({ model }: { model: AppModel }) {
         </Text>
       ) : null}
       <Button
-        title={busy ? 'Publishing...' : stored ? 'Update public profile' : 'Publish public profile'}
+        title={busy ? 'Publishing...' : stored?.published ? 'Update public profile' : 'Publish public profile'}
         icon="link"
-        disabled={busy || model.active?.demo}
+        disabled={busy || model.active?.demo || (!hasKey && passphrase.length < 12)}
         onPress={() => void publish()}
       />
-      {stored && url ? (
+      {stored?.published && url ? (
         <Button
           title="Share public link"
           secondary
@@ -338,7 +396,7 @@ function PublicProfileSection({ model }: { model: AppModel }) {
           }}
         />
       ) : null}
-      {stored ? (
+      {stored?.published ? (
         confirmDelete ? (
           <>
             <Text style={[S.body, { color: C.danger }]}>Remove the hosted public profile?</Text>

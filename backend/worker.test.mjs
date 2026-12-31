@@ -63,6 +63,19 @@ test('backup requires auth, writes, reads, rejects wrong token, and deletes', as
   assert.equal(wrongDelete.status, 403);
   const del = await call(kv, `/v1/backups/${backupId}`, { method: 'DELETE', headers: { authorization: `Bearer ${token}` } });
   assert.equal(del.status, 200);
+  assert.equal((await call(kv, `/v1/backups/${backupId}`, { headers: { authorization: `Bearer ${readToken}` } })).status, 404);
+  const automaticRecreate = await call(kv, `/v1/backups/${backupId}`, {
+    method: 'PUT',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  assert.equal(automaticRecreate.status, 409);
+  const explicitRecreate = await call(kv, `/v1/backups/${backupId}`, {
+    method: 'PUT',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ ...payload, recreate: true }),
+  });
+  assert.equal(explicitRecreate.status, 200);
 });
 
 test('public profiles are owner-write/public-read and render escaped link-preview HTML', async () => {
@@ -108,4 +121,23 @@ test('public profiles are owner-write/public-read and render escaped link-previe
   const del = await call(kv, `/v1/public-profiles/${created.id}`, { method: 'DELETE', headers: { authorization: `Bearer ${secret}` } });
   assert.equal(del.status, 200);
   assert.equal((await call(kv, `/p/${created.id}`)).status, 404);
+
+  const deterministic = await call(kv, '/v1/public-profiles', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ secret, data, id: 'deterministic-profile-01' }),
+  });
+  assert.equal(deterministic.status, 200);
+  const repeat = await call(kv, '/v1/public-profiles', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ secret, data, id: 'deterministic-profile-01' }),
+  });
+  assert.equal(repeat.status, 200);
+  const conflict = await call(kv, '/v1/public-profiles', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ secret: token, data, id: 'deterministic-profile-01' }),
+  });
+  assert.equal(conflict.status, 409);
 });

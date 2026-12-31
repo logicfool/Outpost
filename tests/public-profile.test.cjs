@@ -3,6 +3,7 @@ const test = require('node:test'),
 const {
   buildPublicProfile,
   DEFAULT_PUBLIC_PROFILE_PRIVACY,
+  inferPublicProfilePrivacy,
 } = require('../.test-build/publicProfile.js');
 const { backup } = require('./archive-fixture.cjs');
 const { makeDemo } = require('../.test-build/demo.js');
@@ -22,6 +23,8 @@ test('public profile includes identity and only enabled stat fields', () => {
             }))
           : [],
       loadout: demo.loadout.status === 'ready' ? demo.loadout.data : undefined,
+      collectionItems: demo.collection.status === 'ready' ? demo.collection.data : undefined,
+      store: demo.store.status === 'ready' ? demo.store.data : undefined,
     },
     { ...DEFAULT_PUBLIC_PROFILE_PRIVACY, matches: true, collection: true, premier: true },
   );
@@ -33,6 +36,12 @@ test('public profile includes identity and only enabled stat fields', () => {
   assert.ok(built.stats.collection);
   assert.equal(built.matches.length, 5);
   assert.ok(built.collection.equipped.length > 0);
+  assert.ok(built.collection.owned.length > 0);
+  const inferred = inferPublicProfilePrivacy(built);
+  assert.equal(inferred.rank, true);
+  assert.equal(inferred.matches, true);
+  assert.equal(inferred.collection, true);
+  assert.equal(inferred.premier, false);
 });
 test('public profile privacy toggles omit rank, level, peak, season, and collection data', () => {
   const demo = makeDemo().snapshot;
