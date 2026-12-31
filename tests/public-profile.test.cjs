@@ -23,7 +23,7 @@ test('public profile includes identity and only enabled stat fields', () => {
           : [],
       loadout: demo.loadout.status === 'ready' ? demo.loadout.data : undefined,
     },
-    { ...DEFAULT_PUBLIC_PROFILE_PRIVACY, matches: true, collection: true },
+    { ...DEFAULT_PUBLIC_PROFILE_PRIVACY, matches: true, collection: true, premier: true },
   );
   assert.equal(built.format, 'outpost-public-profile');
   assert.equal(built.identity.gameName, 'Player');
@@ -31,6 +31,8 @@ test('public profile includes identity and only enabled stat fields', () => {
   assert.ok(built.stats.winRate);
   assert.ok(built.stats.matches);
   assert.ok(built.stats.collection);
+  assert.equal(built.matches.length, 5);
+  assert.ok(built.collection.equipped.length > 0);
 });
 test('public profile privacy toggles omit rank, level, peak, season, and collection data', () => {
   const demo = makeDemo().snapshot;
@@ -42,7 +44,7 @@ test('public profile privacy toggles omit rank, level, peak, season, and collect
       matches: [],
       loadout: demo.loadout.status === 'ready' ? demo.loadout.data : undefined,
     },
-    { rank: false, season: false, peak: false, level: false, matches: false, collection: false },
+    { rank: false, season: false, peak: false, level: false, matches: false, collection: false, premier: false },
   );
   assert.equal(built.rank, undefined);
   assert.deepEqual(built.stats, {});
