@@ -441,10 +441,13 @@ export function makeDemo(now = Date.now()): {
     quantity: 1,
     price: o.prices[0]!.amount,
   }));
-  const matchAges = [3600000, 3 * 3600000, 26 * 3600000, 28 * 3600000, 52 * 3600000];
+  const startOfToday = new Date(now);
+  startOfToday.setHours(0, 0, 0, 0);
+  const dayEnd = startOfToday.getTime() - 60000,
+    matchTimes = [dayEnd, dayEnd - 2 * 3600000, now - 26 * 3600000, now - 28 * 3600000, now - 52 * 3600000];
   const matches = ['Ascent', 'Lotus', 'Haven', 'Bind', 'Split'].map((map, index) => ({
     id: `00000000-0000-4000-8003-${String(index + 1).padStart(12, '0')}`,
-    startedAt: now - matchAges[index]!,
+    startedAt: matchTimes[index]!,
     queue: QUEUES[index]!,
     map,
     mapImage: DEMO_ART.maps[map]?.image,

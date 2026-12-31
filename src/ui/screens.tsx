@@ -38,6 +38,7 @@ import type { Navigate } from './explorerTypes';
 import { playerLabel } from '../core/playerNames';
 import { PlayerCover } from './profileViews';
 import { ShareProfileButton } from './ShareProfileCard';
+import { ShareMatchButton } from './ShareMatchCard';
 import { PlayerAvatar } from './PlayerAvatar';
 import { RankComparisonCard } from './RankCard';
 import { groupRankedRewind, rewindEntryLabel } from '../core/rankedRewind';
@@ -1886,6 +1887,7 @@ export function MatchReport({
                 <LinearGradient colors={[`${tone}40`, C.surface]} style={fill} />
               )}
               <LinearGradient colors={[`${C.background}80`, `${C.background}F2`]} style={fill} />
+              <ShareMatchButton detail={detail} />
               <View
                 style={{
                   flexDirection: 'row',
@@ -1900,10 +1902,13 @@ export function MatchReport({
                     {detail.map}
                   </Text>
                   <Text style={S.small} numberOfLines={1}>
-                    {[queueName(detail.queue), duration(detail.durationMs)]
-                      .filter(Boolean)
-                      .join(' · ')}
+                    {queueName(detail.queue)}
                   </Text>
+                  {duration(detail.durationMs) ? (
+                    <Text style={S.small} numberOfLines={1}>
+                      {duration(detail.durationMs)}
+                    </Text>
+                  ) : null}
                 </View>
                 <View style={{ alignItems: 'flex-end', gap: 2 }}>
                   {gauntletMode ? (
