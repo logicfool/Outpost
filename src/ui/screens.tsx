@@ -8,6 +8,10 @@ import { usePullRefresh } from '../state/usePullRefresh';
 import { useLivePolling } from '../state/useLivePolling';
 import { BackupPanel } from './BackupPanel';
 import { Skeleton, MATCH_ROW_MIN_HEIGHT } from './Skeleton';
+import { StoragePanel } from './StoragePanel';
+import { AppIconPicker } from './AppIconPicker';
+import { SettingsGuidePanel } from './SettingsGuidePanel';
+import { UpdatePanel } from './UpdatePanel';
 import { ArtworkBoundary } from './ArtworkBoundary';
 import type { PreviewIssue } from '../state/useMatchPreviews';
 import { CollectionHub } from './CollectionHub';
@@ -33,6 +37,7 @@ import { DiagnosticsPanel } from './DiagnosticsPanel';
 import type { Navigate } from './explorerTypes';
 import { playerLabel } from '../core/playerNames';
 import { PlayerCover } from './profileViews';
+import { ShareProfileButton } from './ShareProfileCard';
 import { PlayerAvatar } from './PlayerAvatar';
 import { RankComparisonCard } from './RankCard';
 import { groupRankedRewind, rewindEntryLabel } from '../core/rankedRewind';
@@ -68,6 +73,7 @@ import {
 } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import Constants from 'expo-constants';
 import { SkinVideo } from './SkinVideo';
 import type { AppModel } from '../state/useApp';
 import type {
@@ -1039,24 +1045,27 @@ function ProfileBanner({ model, onNavigate }: { model: AppModel; onNavigate: Nav
   if (!loadout && !model.observedIdentity && (!model.snapshot || model.busy))
     return <Skeleton kind="profile" label="Loading your profile" />;
   return (
-    <PlayerCover
-      player={{
-        subject: model.active!.puuid,
-        name: model.active!.gameName,
-        tag: model.active!.tagLine,
-        card: loadout?.card ?? model.observedIdentity?.player.card,
-        title: loadout?.title ?? model.observedIdentity?.player.title,
-        level: xp?.level,
-      }}
-      catalog={model.catalog}
-      note={
-        !loadout?.card && model.observedIdentity
-          ? `Last ${model.observedIdentity.source === 'match' ? 'match' : 'equipped'} identity · ${date(model.observedIdentity.at)}`
-          : undefined
-      }
-      xp={xp?.xp}
-      onEdit={() => onNavigate({ type: 'identity' })}
-    />
+    <View style={{ position: 'relative' }}>
+      <PlayerCover
+        player={{
+          subject: model.active!.puuid,
+          name: model.active!.gameName,
+          tag: model.active!.tagLine,
+          card: loadout?.card ?? model.observedIdentity?.player.card,
+          title: loadout?.title ?? model.observedIdentity?.player.title,
+          level: xp?.level,
+        }}
+        catalog={model.catalog}
+        note={
+          !loadout?.card && model.observedIdentity
+            ? `Last ${model.observedIdentity.source === 'match' ? 'match' : 'equipped'} identity · ${date(model.observedIdentity.at)}`
+            : undefined
+        }
+        xp={xp?.xp}
+        onEdit={() => onNavigate({ type: 'identity' })}
+      />
+      <ShareProfileButton model={model} />
+    </View>
   );
 }
 
@@ -2637,6 +2646,7 @@ export function AccountScreen({ model, onLink, onBackToProfile, onOpenAccounts }
           </>
         )}
 
+        <SettingsGuidePanel />
         <SectionHeader small title="Appearance" />
         <View style={S.card}>
           <Tabs
@@ -2651,6 +2661,7 @@ export function AccountScreen({ model, onLink, onBackToProfile, onOpenAccounts }
             ]}
           />
           {accentRow}
+          <AppIconPicker />
         </View>
         <SectionHeader small title="Gameplay" />
         <View style={S.card}>
@@ -2807,6 +2818,7 @@ export function AccountScreen({ model, onLink, onBackToProfile, onOpenAccounts }
           <PurchaseHistory model={model} />
         </View>
         <SectionHeader small title="Data" />
+        <StoragePanel model={model} />
         <BackupPanel model={model} />
         <DiagnosticsPanel model={model} />
         <Button
@@ -2825,13 +2837,14 @@ export function AccountScreen({ model, onLink, onBackToProfile, onOpenAccounts }
           />
         )}
         <SectionHeader small title="About" />
+        <UpdatePanel />
         <View style={S.card}>
           <Text style={S.body}>Unofficial VALORANT companion. Not endorsed by Riot Games.</Text>
           <Text style={S.body}>
             Sessions are saved securely. Chats are encrypted on this device. Sign out ends the saved
             Riot web session; Remove locally only deletes local data.
           </Text>
-          <Text style={S.small}>Outpost 0.9.2</Text>
+          <Text style={S.small}>Outpost {Constants.expoConfig?.version ?? '0.10.3'}</Text>
         </View>
               {active.demo && (
           <Pressable

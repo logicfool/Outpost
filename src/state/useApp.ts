@@ -58,6 +58,8 @@ import type { EsportsMatch } from '../core/esports';
 import { getRuntime } from '../platform/runtime';
 import { configureBackground } from '../platform/background';
 import { syncHomeWidgets } from '../platform/homeWidgets';
+import { chatStorageUsage } from '../platform/chatStorage';
+import type { DeletableStorageKind } from '../platform/storage.types';
 import {
   cancelResetNotifications,
   cancelAllNotifications,
@@ -1549,6 +1551,23 @@ export function useApp() {
       throw new AppError('ACCOUNT_CHANGED', 'The selected account changed.');
     return data;
   }, []);
+  const storageUsage = useCallback(async () => {
+    const runtime = await getRuntime(),
+      [groups, linked] = await Promise.all([
+        runtime.repository.storageUsage(),
+        runtime.repository.accounts(),
+      ]),
+      chats = await chatStorageUsage(linked.map((account) => account.puuid));
+    return [...groups, { kind: 'chats' as const, ...chats }];
+  }, []);
+  const deleteStorageData = useCallback(async (kind: DeletableStorageKind) => {
+    const runtime = await getRuntime();
+    await runtime.repository.deleteStorageData(kind);
+    if (kind === 'market-history') {
+      setHistory([]);
+      setMarkets([]);
+    }
+  }, []);
   return {
     ...social,
     ...actions,
@@ -1606,6 +1625,8 @@ export function useApp() {
     markMailSeen,
     mailUnread,
     premier,
+    storageUsage,
+    deleteStorageData,
     refreshFriendPortrait,
     liveEquipment,
     selectAgent,

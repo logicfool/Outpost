@@ -92,6 +92,12 @@ for (const platform of ['android', 'ios'])
             useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
           };
         if (n === 'expo-status-bar') return { StatusBar: () => null };
+        if (n === 'expo-quick-actions')
+          return {
+            initial: undefined,
+            setItems: async () => {},
+            addListener: () => ({ remove() {} }),
+          };
         if (n === '@expo/vector-icons') return { Feather: 'Icon' };
         if (n === 'expo-linear-gradient') return { LinearGradient: 'Gradient' };
         if (n.endsWith('/theme'))

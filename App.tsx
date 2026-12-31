@@ -37,6 +37,7 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import * as QuickActions from 'expo-quick-actions';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useApp, type AppModel } from './src/state/useApp';
@@ -335,13 +336,14 @@ function AppContent({ model }: { model: AppModel }) {
     },
     [onNavigate],
   );
-  useEffect(() => {
-    const openUrl = (url?: string | null) => {
+  const openUrl = useCallback(
+    (url?: string | null) => {
       if (!url || !url.toLowerCase().startsWith('outpost://')) return;
       const target = (url.replace(/^outpost:\/\//i, '').split(/[?#]/)[0] ?? '')
         .replace(/^\/+|\/+$/g, '')
         .toLowerCase();
       if (target === 'live') onNavigate({ type: 'live' });
+      else if (target === 'party') onNavigate({ type: 'party' });
       else if (['store', 'progress', 'collection', 'friends', 'matches'].includes(target)) {
         setExplorer(null);
         setTab(target as ScreenName);
@@ -349,11 +351,55 @@ function AppContent({ model }: { model: AppModel }) {
         setExplorer(null);
         setTab('matches');
       }
-    };
+    },
+    [onNavigate],
+  );
+  useEffect(() => {
     void Linking.getInitialURL().then(openUrl).catch(() => {});
     const subscription = Linking.addEventListener('url', ({ url }) => openUrl(url));
     return () => subscription.remove();
-  }, [onNavigate]);
+  }, [openUrl]);
+  useEffect(() => {
+    if (!['ios', 'android'].includes(Platform.OS)) return;
+    const actionIcon = (symbol: string) => (Platform.OS === 'ios' ? `symbol:${symbol}` : 'ic_launcher');
+    const openAction = (action?: { params?: Record<string, unknown> | null } | null) => {
+      const href = action?.params?.href;
+      if (typeof href === 'string') openUrl(href);
+    };
+    void QuickActions.setItems([
+      {
+        id: 'live',
+        title: 'Live match',
+        subtitle: 'Open current game',
+        icon: actionIcon('gamecontroller.fill'),
+        params: { href: 'outpost://live' },
+      },
+      {
+        id: 'store',
+        title: 'Daily shop',
+        subtitle: 'Check today’s offers',
+        icon: actionIcon('bag.fill'),
+        params: { href: 'outpost://store' },
+      },
+      {
+        id: 'party',
+        title: 'Party',
+        subtitle: 'Queue and invites',
+        icon: actionIcon('person.2.fill'),
+        params: { href: 'outpost://party' },
+      },
+      {
+        id: 'progress',
+        title: 'Battle Pass',
+        subtitle: 'Missions and rewards',
+        icon: actionIcon('star.fill'),
+        params: { href: 'outpost://progress' },
+      },
+    ]).catch(() => {});
+    openAction(QuickActions.initial);
+    const subscription = QuickActions.addListener(openAction);
+    return () => subscription.remove();
+  }, [openUrl]);
   useEffect(() => listenNotificationTaps(setNotice), []);
   useEffect(() => {
     if (!notice || model.booting || accountRoute) return;

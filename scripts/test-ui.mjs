@@ -1273,7 +1273,7 @@ try {
       false,
     );
     assert.equal(await page.getByText(/Assets:|valorant-api\.com/).count(), 0);
-    await page.getByText('Outpost 0.9.2', { exact: true }).scrollIntoViewIfNeeded();
+    await page.getByText(/Outpost 0\.10\.3/, { exact: true }).scrollIntoViewIfNeeded();
     await shot('about-clean');
     await tab('Profile');
     assert.equal(await page.getByText('Saved locally', { exact: true }).count(), 0);

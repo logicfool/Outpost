@@ -3,7 +3,7 @@ const config: ExpoConfig = {
   owner: 'logicfool',
   name: 'Outpost',
   slug: 'outpost-valorant',
-  version: '0.10.2',
+  version: '0.10.3',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   scheme: 'outpost',
@@ -11,8 +11,8 @@ const config: ExpoConfig = {
   icon: './assets/icon.png',
   ios: {
     bundleIdentifier: 'app.outpost.valorant',
-    version: '0.10.2',
-    buildNumber: '31',
+    version: '0.10.3',
+    buildNumber: '32',
     supportsTablet: true,
     icon: './assets/icon.png',
     infoPlist: {
@@ -26,7 +26,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: 'app.outpost.valorant',
-    versionCode: 31,
+    versionCode: 32,
     allowBackup: false,
 
     blockedPermissions: [
@@ -139,6 +139,50 @@ const config: ExpoConfig = {
     ],
     'expo-image',
     'expo-background-task',
+    [
+      'expo-quick-actions',
+      {
+        iosActions: [
+          {
+            id: 'live',
+            title: 'Live match',
+            subtitle: 'Open current game',
+            icon: 'symbol:gamecontroller.fill',
+            params: { href: 'outpost://live' },
+          },
+          {
+            id: 'store',
+            title: 'Daily shop',
+            subtitle: 'Check today’s offers',
+            icon: 'symbol:bag.fill',
+            params: { href: 'outpost://store' },
+          },
+          {
+            id: 'party',
+            title: 'Party',
+            subtitle: 'Queue and invites',
+            icon: 'symbol:person.2.fill',
+            params: { href: 'outpost://party' },
+          },
+          {
+            id: 'progress',
+            title: 'Battle Pass',
+            subtitle: 'Missions and rewards',
+            icon: 'symbol:star.fill',
+            params: { href: 'outpost://progress' },
+          },
+        ],
+      },
+    ],
+    [
+      'expo-quick-actions/icon/plugin',
+      {
+        crimson: { image: './assets/icon-crimson.png' },
+        emerald: { image: './assets/icon-emerald.png' },
+        violet: { image: './assets/icon-violet.png' },
+      },
+    ],
+    'expo-sharing',
     'expo-status-bar',
     'expo-video',
     'react-native-bottom-tabs',

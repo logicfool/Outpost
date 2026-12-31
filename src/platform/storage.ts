@@ -439,6 +439,56 @@ async function create(): Promise<Repository> {
         );
       });
     },
+    async storageUsage() {
+      const usage = async (table: string) => {
+        const row = await db.getFirstAsync<{ entries: number; bytes: number }>(
+          `SELECT COUNT(*) AS entries, COALESCE(SUM(LENGTH(data)),0) AS bytes FROM ${table}`,
+        );
+        return { entries: row?.entries ?? 0, bytes: row?.bytes ?? 0 };
+      };
+      const combine = async (kind: import('./storage.types').StorageUsageKind, tables: string[]) => {
+        const rows = await Promise.all(tables.map(usage));
+        return {
+          kind,
+          entries: rows.reduce((sum, row) => sum + row.entries, 0),
+          bytes: rows.reduce((sum, row) => sum + row.bytes, 0),
+        };
+      };
+      const catalogRow = await db.getFirstAsync<{ bytes: number }>(
+        "SELECT COALESCE(LENGTH(data),0) AS bytes FROM settings WHERE key = 'catalog'",
+      );
+      const settingsRow = await db.getFirstAsync<{ entries: number; bytes: number }>(
+        "SELECT COUNT(*) AS entries, COALESCE(SUM(LENGTH(data)),0) AS bytes FROM settings WHERE key <> 'catalog'",
+      );
+      return [
+        await combine('match-reports', ['match_reports']),
+        await combine('match-index', ['match_summaries']),
+        await combine('market-history', ['market_history', 'history']),
+        await combine('snapshots', ['snapshots']),
+        {
+          kind: 'catalog' as const,
+          entries: catalogRow ? 1 : 0,
+          bytes: catalogRow?.bytes ?? 0,
+        },
+        {
+          kind: 'settings' as const,
+          entries: settingsRow?.entries ?? 0,
+          bytes: settingsRow?.bytes ?? 0,
+        },
+        await combine('presets', ['presets', 'aim_state', 'aim_presets']),
+        await combine('purchases', ['purchases']),
+        await combine('wishlist', ['wishlist']),
+        await combine('accounts', ['accounts', 'refresh_gates']),
+      ];
+    },
+    async deleteStorageData(kind) {
+      await write(async () => {
+        if (kind === 'match-reports') await db.execAsync('DELETE FROM match_reports;');
+        else if (kind === 'market-history')
+          await db.execAsync('DELETE FROM market_history; DELETE FROM history;');
+        else throw new AppError('STORAGE_KIND', 'This storage category cannot be deleted safely.');
+      });
+    },
     async clearCache() {
       await write(async () => {
         await db.execAsync("DELETE FROM snapshots; DELETE FROM settings WHERE key = 'catalog';");

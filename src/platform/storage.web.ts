@@ -1,4 +1,4 @@
-import type { Repository } from './storage.types';
+import type { Repository, StorageUsageKind } from './storage.types';
 import type { Settings, Catalog } from '../core/types';
 import { DEFAULT_SETTINGS } from '../core/types';
 import { themePreference, accentPreference } from '../core/theme';
@@ -67,6 +67,20 @@ const repository: Repository = {
   },
   notificationStamp: async () => null,
   setNotificationStamp: async () => {},
+  storageUsage: async () =>
+    [
+      'match-reports',
+      'match-index',
+      'market-history',
+      'snapshots',
+      'catalog',
+      'settings',
+      'presets',
+      'purchases',
+      'wishlist',
+      'accounts',
+    ].map((kind) => ({ kind: kind as StorageUsageKind, bytes: 0, entries: 0 })),
+  deleteStorageData: async () => {},
   clearCache: async () => {
     catalog = null;
   },

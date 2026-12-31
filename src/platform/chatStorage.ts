@@ -75,6 +75,31 @@ async function initialize(id: string): Promise<OpenStore> {
   }
 }
 
+
+/** Measures encrypted per-account chat database files without opening or decrypting them. */
+export async function chatStorageUsage(accountIds: string[]): Promise<{ bytes: number; entries: number }> {
+  try {
+    const directory = SQLite.defaultDatabaseDirectory as string;
+    const uri = directory.startsWith('file://') ? directory : 'file://' + directory;
+    let bytes = 0,
+      entries = 0;
+    for (const accountId of accountIds) {
+      let present = false;
+      for (const suffix of ['', '-wal', '-shm', '-journal']) {
+        const file = new File(uri, databaseName(uuid(accountId)) + suffix);
+        if (file.exists) {
+          present = true;
+          bytes += Math.max(0, file.size ?? 0);
+        }
+      }
+      if (present) entries++;
+    }
+    return { bytes, entries };
+  } catch {
+    return { bytes: 0, entries: 0 };
+  }
+}
+
 export async function removeChatStorage(accountId: string): Promise<void> {
   const id = uuid(accountId);
   removing.add(id);

@@ -202,6 +202,8 @@ async function harness(t, options = {}) {
         },
       };
     if (name.endsWith('/homeWidgets')) return { syncHomeWidgets: async () => {} };
+    if (name.endsWith('/chatStorage'))
+      return { chatStorageUsage: async () => ({ bytes: 0, entries: 0 }) };
     if (name.endsWith('/notifications')) return notifications;
     if (name === '../core/progressiveCache') {
       const { restoreProgressively } = require('../.test-build/progressiveCache.js');

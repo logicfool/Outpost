@@ -2,6 +2,25 @@ import type { BackupStore as importBackupStore } from '../core/backup';
 import type { MatchArchiveStore } from '../core/matchArchive';
 import type { AimStore as importAimStore } from '../core/aimTypes';
 import type { Account, Catalog, HistoryEntry, Settings, Snapshot } from '../core/types';
+
+export type StorageUsageKind =
+  | 'match-reports'
+  | 'match-index'
+  | 'market-history'
+  | 'snapshots'
+  | 'catalog'
+  | 'settings'
+  | 'presets'
+  | 'purchases'
+  | 'wishlist'
+  | 'accounts';
+export type DeletableStorageKind = 'match-reports' | 'market-history';
+export interface StorageUsageGroup {
+  kind: StorageUsageKind | 'chats';
+  bytes: number;
+  entries: number;
+}
+
 export interface Repository extends importAimStore, MatchArchiveStore, importBackupStore {
   presets(id: string): Promise<import('../core/presets').LoadoutPreset[]>;
   savePreset(preset: import('../core/presets').LoadoutPreset): Promise<void>;
@@ -33,5 +52,7 @@ export interface Repository extends importAimStore, MatchArchiveStore, importBac
   saveCatalog(catalog: Catalog): Promise<void>;
   notificationStamp(key: string): Promise<string | null>;
   setNotificationStamp(key: string, value: string): Promise<void>;
+  storageUsage(): Promise<StorageUsageGroup[]>;
+  deleteStorageData(kind: DeletableStorageKind): Promise<void>;
   clearCache(): Promise<void>;
 }
