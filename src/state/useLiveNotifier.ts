@@ -37,9 +37,9 @@ async function ensurePermission() {
   return (await Notifications.getPermissionsAsync()).granted;
 }
 
-async function postAndroid(title: string, body?: string) {
+async function postAndroid(title: string, body?: string): Promise<boolean> {
   await ensureChannel();
-  if (!(await ensurePermission())) return;
+  if (!(await ensurePermission())) return false;
   await Notifications.scheduleNotificationAsync({
     identifier: NOTIFICATION_ID,
     content: {
@@ -52,6 +52,7 @@ async function postAndroid(title: string, body?: string) {
     },
     trigger: { channelId: CHANNEL },
   });
+  return true;
 }
 
 async function clearAndroid() {
@@ -70,29 +71,47 @@ export function useLiveNotifier(
   liveProgress?: MatchProgress,
 ) {
   const activity = useRef<string | undefined>(undefined),
-    lastKey = useRef<string | undefined>(undefined);
+    lastKey = useRef<string | undefined>(undefined),
+    pendingAndroidKey = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const module = liveActivity(),
+      subscription = module?.addActivityUpdatesListener?.((event) => {
+        if (
+          event.activityID === activity.current &&
+          (event.activityState === 'dismissed' ||
+            event.activityState === 'stale' ||
+            event.activityState === 'ended')
+        ) {
+          activity.current = undefined;
+          lastKey.current = undefined;
+        }
+      });
+    if (!subscription) return;
+    return () => subscription.remove();
+  }, []);
+
   useEffect(() => {
     if (Platform.OS !== 'ios' && Platform.OS !== 'android') return;
     const view = enabled ? liveNotifyView(game, mapName, liveProgress) : undefined;
     if (!view) {
-      if (lastKey.current !== undefined) {
-        lastKey.current = undefined;
-        const module = liveActivity();
-        if (activity.current && module)
-          try {
-            module.stopActivity(activity.current, {
-              title: 'Match ended',
-              imageName: 'outpost_live',
-              dynamicIslandImageName: 'outpost_live',
-            });
-          } catch {}
-        activity.current = undefined;
-        if (Platform.OS === 'android') void clearAndroid();
-      }
+      pendingAndroidKey.current = undefined;
+      lastKey.current = undefined;
+      const module = liveActivity();
+      if (activity.current && module)
+        try {
+          module.stopActivity(activity.current, {
+            title: 'Match ended',
+            imageName: 'outpost_live',
+            dynamicIslandImageName: 'outpost_live',
+          });
+        } catch {}
+      activity.current = undefined;
+      if (Platform.OS === 'android') void clearAndroid();
       return;
     }
-    if (view.key === lastKey.current) return;
-    lastKey.current = view.key;
+    if (view.key === lastKey.current || view.key === pendingAndroidKey.current) return;
     if (Platform.OS === 'ios') {
       const module = liveActivity();
       if (!module) return;
@@ -104,9 +123,16 @@ export function useLiveNotifier(
         ...(view.timerEndAt ? { progressBar: { date: view.timerEndAt } } : {}),
         ...(view.timerStartAt ? { timerStartDate: view.timerStartAt } : {}),
       };
-      try {
-        if (activity.current) module.updateActivity(activity.current, state);
-        else
+      let delivered = false;
+      if (activity.current)
+        try {
+          module.updateActivity(activity.current, state);
+          delivered = true;
+        } catch {
+          activity.current = undefined;
+        }
+      if (!activity.current)
+        try {
           activity.current =
             module.startActivity(state, {
               backgroundColor: '101014',
@@ -117,9 +143,20 @@ export function useLiveNotifier(
               contentFit: 'contain',
               deepLinkUrl: 'outpost://live',
             }) ?? undefined;
-      } catch {}
+          delivered = !!activity.current;
+        } catch {}
+      if (delivered) lastKey.current = view.key;
       return;
     }
-    void postAndroid(view.title, view.subtitle).catch(() => {});
+    pendingAndroidKey.current = view.key;
+    void postAndroid(view.title, view.subtitle)
+      .then((posted) => {
+        if (pendingAndroidKey.current !== view.key) return;
+        pendingAndroidKey.current = undefined;
+        if (posted) lastKey.current = view.key;
+      })
+      .catch(() => {
+        if (pendingAndroidKey.current === view.key) pendingAndroidKey.current = undefined;
+      });
   }, [game, mapName, enabled, liveProgress]);
 }
