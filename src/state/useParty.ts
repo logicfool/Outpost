@@ -83,14 +83,16 @@ export function useParty(model: AppModel, active: boolean): PartyModel {
 
     const timer = setInterval(() => {
       if (AppState.currentState !== 'active') return;
-      setNextRefreshAt(Date.now() + PARTY_POLL_MS);
       const current = sectionRef.current;
       if (
         current?.status === 'error' &&
         current.code === 'PARTY_ABSENT' &&
         valorantRunning !== true
-      )
+      ) {
+        setNextRefreshAt(undefined);
         return;
+      }
+      setNextRefreshAt(Date.now() + PARTY_POLL_MS);
       void load(false);
     }, PARTY_POLL_MS);
     return () => {

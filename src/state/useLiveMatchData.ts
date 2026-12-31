@@ -11,16 +11,18 @@ import { safeError } from '../core/validation';
 import { keepCached } from '../core/refreshPolicy';
 
 export function useOwnLiveProgress(model: AppModel) {
+  const game =
+      model.snapshot?.liveGame.status === 'ready' ? model.snapshot.liveGame.data : undefined,
+    liveActive = game?.state === 'in_game' || game?.state === 'agent_select';
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
+    if (!liveActive) return;
     const timer = setInterval(() => {
       if (AppState.currentState === 'active') setNow(Date.now());
     }, 5000);
     return () => clearInterval(timer);
-  }, []);
-  const game =
-    model.snapshot?.liveGame.status === 'ready' ? model.snapshot.liveGame.data : undefined,
-    currentTime = Math.max(now, Date.now());
+  }, [liveActive]);
+  const currentTime = Math.max(now, Date.now());
   const current = ownLiveProgress(
     game,
     model.chat.selfPresence,

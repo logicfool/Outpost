@@ -1215,7 +1215,9 @@ export function PartyPanel({
             testID="party-refresh-timer"
             intervalMs={PARTY_POLL_MS}
             dueAt={party.nextRefreshAt}
-            active={model.settings?.autoDetect !== false && !gameOffline}
+            active={
+              model.settings?.autoDetect !== false && !gameOffline && !!party.nextRefreshAt
+            }
             busy={party.busy}
             onRefresh={party.refresh}
             accessibilityLabel="Refresh party now"
