@@ -51,6 +51,7 @@ export interface BackupStore {
     data: BackupData,
     restoreSettings: boolean,
     guard: () => void,
+    overwrite?: boolean,
   ): Promise<void>;
 }
 export type BackupHash = (text: string) => Promise<string>;

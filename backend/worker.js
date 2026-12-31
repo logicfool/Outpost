@@ -62,6 +62,18 @@ function parseJson(text) {
     throw Object.assign(new Error('invalid json'), { status: 400 });
   }
 }
+
+async function rateLimited(request, env, scope, limit, windowSeconds) {
+  const ip = request.headers.get('cf-connecting-ip');
+  if (!ip) return false;
+  const bucket = Math.floor(Date.now() / (windowSeconds * 1000));
+  const key = `rate:${scope}:${ip}:${bucket}`;
+  const count = Number((await env.OUTPOST_KV.get(key, 'text')) || 0);
+  if (count >= limit) return true;
+  await env.OUTPOST_KV.put(key, String(count + 1), { expirationTtl: windowSeconds + 120 });
+  return false;
+}
+
 function keyFor(kind, id) {
   return `${kind}:${id}`;
 }
@@ -181,6 +193,8 @@ async function backupRoutes(request, env, id) {
     return json({ ok: true, deleted: true });
   }
   if (request.method !== 'PUT') return error(405, 'METHOD', 'Unsupported backup method.');
+  if (await rateLimited(request, env, 'backup-write', 120, 3600))
+    return error(429, 'RATE_LIMITED', 'Too many backup writes. Try again later.');
   if (existing && !timingSafeEqual(existing.writeTokenHash, tokenHash))
     return error(403, 'FORBIDDEN', 'The backup token is invalid.');
   const body = await readJsonBody(request, MAX_BACKUP_BYTES + 8192);
@@ -224,6 +238,8 @@ async function profileRoutes(request, env, path, url) {
   if (!apiMatch) return;
   const [, id] = apiMatch;
   if (request.method === 'POST' && !id) {
+    if (await rateLimited(request, env, 'profile-create', 10, 3600))
+      return error(429, 'RATE_LIMITED', 'Too many public profiles created. Try again later.');
     const body = await readJsonBody(request, MAX_PROFILE_BYTES + 4096);
     const data = publicData(body.data);
     if (!data) return error(400, 'PROFILE', 'Invalid public profile payload.');
@@ -256,6 +272,8 @@ async function profileRoutes(request, env, path, url) {
     return json({ ok: true, deleted: true });
   }
   if (request.method !== 'PUT') return error(405, 'METHOD', 'Unsupported public profile method.');
+  if (await rateLimited(request, env, 'profile-write', 60, 3600))
+    return error(429, 'RATE_LIMITED', 'Too many public profile updates. Try again later.');
   const body = await readJsonBody(request, MAX_PROFILE_BYTES + 4096);
   const data = publicData(body.data);
   if (!data) return error(400, 'PROFILE', 'Invalid public profile payload.');

@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Modal, Platform, Pressable, ScrollView, Share, Text, useWindowDimensions, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import ViewShot, { captureRef, releaseCapture } from 'react-native-view-shot';
@@ -8,8 +8,22 @@ import type { AppModel } from '../state/useApp';
 import { hydrateItem } from '../core/catalog';
 import { squareCardCandidates } from '../core/friends';
 import { cardArtworkCandidates } from '../core/playerCardArt';
+import { buildPublicProfile, DEFAULT_PUBLIC_PROFILE_PRIVACY, type PublicProfilePrivacy } from '../core/publicProfile';
+import {
+  cloudAvailable,
+  cloudEndpoint,
+  createPublicProfile,
+  deletePublicProfile,
+  loadPublicProfile,
+  removeStoredPublicProfile,
+  savePublicProfile,
+  updatePublicProfile,
+  type StoredPublicProfile,
+} from '../platform/cloud';
 import { safeError } from '../core/validation';
-import { Button, ModalHeader, ModalPage } from './components';
+import { randomUUID } from 'expo-crypto';
+
+import { Button, ModalHeader, ModalPage, Toggle } from './components';
 import { NavSurface } from './NavSurface';
 import { Image } from './CachedImage';
 import { useTheme } from './theme';
@@ -168,6 +182,174 @@ function ShareCardCanvas({
   );
 }
 
+
+function PrivacyRow({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: boolean;
+  onChange(value: boolean): void;
+}) {
+  const { S } = useTheme();
+  return (
+    <View style={S.between}>
+      <Text style={S.body}>{label}</Text>
+      <Toggle value={value} onValueChange={onChange} accessibilityLabel={label} />
+    </View>
+  );
+}
+function PublicProfileSection({ model }: { model: AppModel }) {
+  const { C, S } = useTheme();
+  const [stored, setStored] = useState<StoredPublicProfile>(),
+    [privacy, setPrivacy] = useState<PublicProfilePrivacy>(DEFAULT_PUBLIC_PROFILE_PRIVACY),
+    [busy, setBusy] = useState(false),
+    [confirmDelete, setConfirmDelete] = useState(false),
+    [url, setUrl] = useState(''),
+    [notice, setNotice] = useState('');
+  const accountId = model.active?.puuid;
+  useEffect(() => {
+    let live = true;
+    setStored(undefined);
+    setPrivacy(DEFAULT_PUBLIC_PROFILE_PRIVACY);
+    setUrl('');
+    setNotice('');
+    setConfirmDelete(false);
+    if (accountId && !model.active?.demo)
+      void loadPublicProfile(accountId).then((saved) => {
+        if (!live || !saved) return;
+        setStored(saved);
+        setPrivacy({ ...DEFAULT_PUBLIC_PROFILE_PRIVACY, ...saved.privacy });
+        if (cloudEndpoint()) setUrl(`${cloudEndpoint()}/p/${saved.id}`);
+      });
+    return () => {
+      live = false;
+    };
+  }, [accountId, model.active?.demo]);
+  const setField = (key: keyof PublicProfilePrivacy) => (value: boolean) =>
+    setPrivacy((current) => ({ ...current, [key]: value }));
+  const publish = async () => {
+    if (!accountId || busy) return;
+    setBusy(true);
+    setNotice('');
+    try {
+      if (model.active?.demo) throw new Error('Public profiles require a linked Riot account.');
+      const rank = model.snapshot?.rank.status === 'ready' ? model.snapshot.rank.data : undefined,
+        xp = model.snapshot?.xp.status === 'ready' ? model.snapshot.xp.data : undefined,
+        matches = model.snapshot?.matches.status === 'ready' ? model.snapshot.matches.data : undefined,
+        loadout = model.snapshot?.loadout.status === 'ready' ? model.snapshot.loadout.data : undefined;
+      const payload = buildPublicProfile(
+        {
+          account: model.active!,
+          rank,
+          level: xp?.level,
+          matches,
+          loadout,
+        },
+        privacy,
+      );
+      const secret = stored?.secret ?? randomUUID();
+      let id = stored?.id;
+      if (id) await updatePublicProfile(id, secret, payload);
+      else {
+        const created = await createPublicProfile(secret, payload);
+        id = created.id;
+      }
+      const next = { id: id!, secret, privacy };
+      await savePublicProfile(accountId, next);
+      setStored(next);
+      const publicUrl = `${cloudEndpoint()}/p/${id}`;
+      setUrl(publicUrl);
+      setNotice(stored ? 'Public profile updated.' : 'Public profile published.');
+    } catch (error) {
+      setNotice(safeError(error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const remove = async () => {
+    if (!accountId || busy) return;
+    setBusy(true);
+    setNotice('');
+    try {
+      if (stored) await deletePublicProfile(stored.id, stored.secret);
+      await removeStoredPublicProfile(accountId);
+      setStored(undefined);
+      setUrl('');
+      setConfirmDelete(false);
+      setNotice('Public profile removed.');
+    } catch (error) {
+      setNotice(safeError(error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (!cloudAvailable())
+    return (
+      <View style={[S.card, { width: '100%', maxWidth: 520 }]}>
+        <Text style={S.h3}>Public profile link</Text>
+        <Text style={[S.small, { color: C.gold }]}>
+          Hosted public profiles are not configured in this build yet. Image sharing below is local
+          and already available.
+        </Text>
+      </View>
+    );
+  return (
+    <View style={[S.card, { width: '100%', maxWidth: 520 }]}>
+      <Text style={S.h3}>Public profile link</Text>
+      <Text style={S.body}>
+        Publish a hosted page with only the fields you enable. Your sign-in data, inventory details,
+        wishlist, and match reports are never included.
+      </Text>
+      <PrivacyRow label="Current rank" value={privacy.rank} onChange={setField('rank')} />
+      <PrivacyRow label="Season record and win rate" value={privacy.season} onChange={setField('season')} />
+      <PrivacyRow label="Peak rank" value={privacy.peak} onChange={setField('peak')} />
+      <PrivacyRow label="Account level" value={privacy.level} onChange={setField('level')} />
+      <PrivacyRow label="Recent match results" value={privacy.matches} onChange={setField('matches')} />
+      <PrivacyRow label="Equipped collection count" value={privacy.collection} onChange={setField('collection')} />
+      {url ? (
+        <Text selectable style={[S.small, { color: C.accent }]}>
+          {url}
+        </Text>
+      ) : null}
+      {notice ? (
+        <Text accessibilityRole="alert" style={[S.small, { color: notice.includes('removed') || notice.includes('updated') || notice.includes('published') ? C.mint : C.gold }]}>
+          {notice}
+        </Text>
+      ) : null}
+      <Button
+        title={busy ? 'Publishing...' : stored ? 'Update public profile' : 'Publish public profile'}
+        icon="link"
+        disabled={busy || model.active?.demo}
+        onPress={() => void publish()}
+      />
+      {stored && url ? (
+        <Button
+          title="Share public link"
+          secondary
+          icon="share-2"
+          disabled={busy}
+          onPress={() => {
+            if (Platform.OS !== 'web') void Share.share({ message: url, title: 'Public VALORANT profile' }).catch(() => {});
+          }}
+        />
+      ) : null}
+      {stored ? (
+        confirmDelete ? (
+          <>
+            <Text style={[S.body, { color: C.danger }]}>Remove the hosted public profile?</Text>
+            <Button title="Confirm remove public profile" disabled={busy} onPress={() => void remove()} />
+            <Button title="Cancel remove" secondary disabled={busy} onPress={() => setConfirmDelete(false)} />
+          </>
+        ) : (
+          <Button title="Remove public profile" secondary icon="trash-2" disabled={busy} onPress={() => setConfirmDelete(true)} />
+        )
+      ) : null}
+    </View>
+  );
+}
+
 export function ShareProfileButton({ model }: { model: AppModel }) {
   const { C } = useTheme();
   const [open, setOpen] = useState(false),
@@ -262,6 +444,7 @@ export function ShareProfileButton({ model }: { model: AppModel }) {
               <Button title={busy ? 'Creating image...' : Platform.OS === 'web' ? 'Download image' : 'Share image'} icon="share-2" disabled={busy} onPress={() => void share()} />
               <Button title="Close" secondary disabled={busy} onPress={() => setOpen(false)} />
             </View>
+            <PublicProfileSection model={model} />
           </ScrollView>
         </ModalPage>
       </Modal>

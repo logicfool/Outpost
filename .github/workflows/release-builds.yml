@@ -40,6 +40,8 @@ jobs:
     if: github.event_name == 'push' || inputs.platform != 'ios'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      OUTPOST_CLOUD_URL: ${{ vars.OUTPOST_CLOUD_URL }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -123,6 +125,8 @@ jobs:
     if: github.event_name == 'push' || inputs.platform != 'android'
     runs-on: macos-26
     timeout-minutes: 90
+    env:
+      OUTPOST_CLOUD_URL: ${{ vars.OUTPOST_CLOUD_URL }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # expo-modules-jsi (Expo SDK 57) declares Swift tools 6.2 and uses `weak let`, which needs

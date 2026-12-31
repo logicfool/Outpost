@@ -193,6 +193,7 @@ const config: ExpoConfig = {
   extra: {
     experimentalRiotClientAccess: true,
     dataMode: 'local-first',
+    cloudUrl: process.env.OUTPOST_CLOUD_URL ?? '',
     eas: { projectId: '1513294e-122e-4886-9d4b-0cace0e240e4' },
   },
 };

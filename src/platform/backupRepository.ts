@@ -135,7 +135,7 @@ export function backupRepository(
         return result!;
       });
     },
-    async restoreAccountData(id, input, restoreSettings, guard) {
+    async restoreAccountData(id, input, restoreSettings, guard, overwrite = false) {
       id = uuid(id);
       const data = validateBackupData(input);
       if (data.account.puuid !== id)
@@ -173,7 +173,7 @@ export function backupRepository(
             for (const item of items) {
               guard();
               await db.runAsync(
-                `INSERT OR IGNORE INTO ${table}(account_id,id,data) VALUES(?,?,?)`,
+                `INSERT OR ${overwrite ? 'REPLACE' : 'IGNORE'} INTO ${table}(account_id,id,data) VALUES(?,?,?)`,
                 id,
                 item.id,
                 JSON.stringify(item),

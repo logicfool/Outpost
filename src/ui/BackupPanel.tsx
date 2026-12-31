@@ -1,11 +1,185 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, ScrollView, Switch, Text, View } from 'react-native';
+import { Modal, Platform, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import type { AppModel } from '../state/useApp';
-import { backupCounts, decodeBackup, encodeBackup, type BackupFile } from '../core/backup';
+import { backupCounts, decodeBackup, encodeBackup, validateBackupData, type BackupFile } from '../core/backup';
+import { mergeCloudBackup, slimCloudBackup } from '../core/cloudBackup';
+import { cloudIdentityFromKey, deriveCloudIdentity } from '../core/cloudCrypto';
+import {
+  cloudAvailable,
+  decryptCloudBackup,
+  deleteCloudBackup,
+  downloadCloudBackup,
+  encryptCloudBackup,
+  removeCloudKey,
+  savedCloudKey,
+  saveCloudKey,
+  uploadCloudBackup,
+} from '../platform/cloud';
+import { Feather } from '@expo/vector-icons';
+
 import { backupHash, saveBackupFile, selectBackupFile } from '../platform/backupFile';
 import { AppError, safeError } from '../core/validation';
 import { Button, ModalHeader, ModalPage, Toggle } from './components';
 import { useTheme } from './theme';
+function CloudBackupSection({
+  model,
+  busy,
+  run,
+}: {
+  model: AppModel;
+  busy: boolean;
+  run: (fn: (guard: () => void) => Promise<string>) => void;
+}) {
+  const { C, S } = useTheme();
+  const [passphrase, setPassphrase] = useState(''),
+    [hasKey, setHasKey] = useState(false),
+    [confirmDelete, setConfirmDelete] = useState(false);
+  const accountId = model.active?.puuid;
+  useEffect(() => {
+    let live = true;
+    setHasKey(false);
+    setPassphrase('');
+    setConfirmDelete(false);
+    if (accountId && !model.active?.demo && ['ios', 'android'].includes(Platform.OS))
+      void savedCloudKey(accountId).then((key) => {
+        if (live) setHasKey(!!key);
+      });
+    return () => {
+      live = false;
+    };
+  }, [accountId, model.active?.demo]);
+  const identity = async () => {
+    if (!accountId) throw new AppError('NO_ACCOUNT', 'Select an account.');
+    const saved = await savedCloudKey(accountId);
+    if (saved) return cloudIdentityFromKey(saved, accountId);
+    const derived = await deriveCloudIdentity(passphrase, accountId);
+    await saveCloudKey(accountId, derived);
+    setHasKey(true);
+    return derived;
+  };
+  const sync = () =>
+    run(async (guard) => {
+      if (model.active?.demo) throw new AppError('CLOUD_DEMO', 'Cloud backup requires a linked Riot account.');
+      const cloudIdentity = await identity();
+      guard();
+      const local = slimCloudBackup(await model.exportBackupData(false));
+      const remote = await downloadCloudBackup(cloudIdentity);
+      guard();
+      let merged = local,
+        created = !remote?.payload;
+      if (remote?.payload) {
+        const decrypted = validateBackupData(await decryptCloudBackup(remote.payload, cloudIdentity.key));
+        merged = mergeCloudBackup(local, slimCloudBackup(decrypted));
+      }
+      await model.restoreBackupData(merged, false, true);
+      guard();
+      const payload = await encryptCloudBackup(merged, cloudIdentity.key);
+      try {
+        await uploadCloudBackup(cloudIdentity, payload, remote?.revision);
+      } catch (error) {
+        if ((error as AppError).code === 'REVISION')
+          throw new AppError(
+            'CLOUD_REVISION',
+            'Another device changed the cloud backup. Sync once more to merge it safely.',
+          );
+        throw error;
+      }
+      guard();
+      return created
+        ? 'Encrypted cloud backup created. Wishlist, presets and store history are protected locally before upload.'
+        : 'Encrypted cloud backup synced.';
+    });
+  const remove = () =>
+    run(async (guard) => {
+      const cloudIdentity = await identity();
+      guard();
+      await deleteCloudBackup(cloudIdentity);
+      guard();
+      setConfirmDelete(false);
+      return 'Cloud backup deleted. The passphrase key remains only on this device.';
+    });
+  return (
+    <View style={S.card}>
+      <Text style={S.h3}>Cloud backup</Text>
+      <Text style={S.body}>
+        End-to-end encrypted sync for your wishlist, loadout and aim presets, and store history.
+        Outpost encrypts data on this device before upload; full match reports and Riot sign-in data
+        are never included.
+      </Text>
+      {!cloudAvailable() ? (
+        <Text style={[S.small, { color: C.gold }]}>
+          Cloud sync is not configured in this build yet. Local backup export remains available.
+        </Text>
+      ) : model.active?.demo ? (
+        <Text style={S.small}>Sign in to a real Riot account to use cloud backup.</Text>
+      ) : (
+        <>
+          {hasKey ? (
+            <View style={[S.row, { gap: 8 }]}>
+              <Feather name="key" size={14} color={C.mint} />
+              <Text style={[S.small, { flex: 1 }]}>Cloud key saved securely on this device.</Text>
+            </View>
+          ) : (
+            <>
+              <TextInput
+                value={passphrase}
+                onChangeText={setPassphrase}
+                accessibilityLabel="Cloud backup passphrase"
+                placeholder="Cloud backup passphrase"
+                placeholderTextColor={C.subtle}
+                secureTextEntry
+                autoCapitalize="none"
+                autoCorrect={false}
+                style={S.input}
+              />
+              <Text style={S.small}>
+                Use at least 12 characters. You need the same passphrase on a new phone; it is never
+                sent to the cloud service.
+              </Text>
+            </>
+          )}
+          <Button
+            title={busy ? 'Syncing...' : 'Sync encrypted backup now'}
+            icon="upload-cloud"
+            disabled={busy || (!hasKey && passphrase.length < 12)}
+            onPress={sync}
+          />
+          {confirmDelete ? (
+            <>
+              <Text style={[S.body, { color: C.danger }]}>
+                Delete this account's cloud backup? Local data on this device is kept.
+              </Text>
+              <Button title="Confirm delete cloud backup" disabled={busy} onPress={remove} />
+              <Button title="Cancel delete" secondary disabled={busy} onPress={() => setConfirmDelete(false)} />
+            </>
+          ) : (
+            <Button
+              title="Delete cloud backup"
+              secondary
+              icon="trash-2"
+              disabled={busy}
+              onPress={() => setConfirmDelete(true)}
+            />
+          )}
+          {hasKey ? (
+            <Button
+              title="Forget saved cloud key"
+              secondary
+              disabled={busy}
+              onPress={() =>
+                void removeCloudKey(accountId!).then(() => {
+                  setHasKey(false);
+                  setPassphrase('');
+                })
+              }
+            />
+          ) : null}
+        </>
+      )}
+    </View>
+  );
+}
+
 export function BackupPanel({ model }: { model: AppModel }) {
   const { C, S } = useTheme();
   const [open, setOpen] = useState(false),
@@ -209,6 +383,7 @@ export function BackupPanel({ model }: { model: AppModel }) {
                     onPress={exportFile}
                   />
                 </View>
+                <CloudBackupSection model={model} busy={busy} run={run} />
                 <View style={S.card}>
                   <Text style={S.h3}>Restore a backup</Text>
                   <Text style={S.body}>

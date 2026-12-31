@@ -1380,7 +1380,7 @@ export function useApp() {
     return estimate ? estimate(a.puuid, includeReports) : 0;
   }, []);
   const restoreBackupData = useCallback(
-    async (input: BackupData, restoreSettings: boolean) => {
+    async (input: BackupData, restoreSettings: boolean, overwrite = false) => {
       const a = activeRef.current,
         stamp = epoch.current;
       if (!a) throw new AppError('NO_ACCOUNT', 'Select an account.');
@@ -1430,7 +1430,7 @@ export function useApp() {
       }
       const runtime = await getRuntime();
       guard();
-      await runtime.repository.restoreAccountData(a.puuid, data, restoreSettings, guard);
+      await runtime.repository.restoreAccountData(a.puuid, data, restoreSettings, guard, overwrite);
       guard();
       const [saved, wishes, entries, savedMarketRows, prefs] = await Promise.all([
         runtime.repository.snapshot(a.puuid),
