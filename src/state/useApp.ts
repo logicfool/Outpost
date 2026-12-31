@@ -1453,40 +1453,56 @@ export function useApp() {
     [actions.listPresets, actions.savePreset, aim.aimPresets, aim.saveAimPreset, settings],
   );
   const cloudSyncAttempts = useRef(new Map<string, number>());
+  const cloudSyncRuns = useRef(new Map<string, Promise<boolean>>());
   const syncCloudBackup = useCallback(async () => {
     const account = activeRef.current;
     if (!account || account.demo || !cloudAvailable()) return false;
-    const key = await savedCloudKey(account.puuid);
-    if (!key || activeRef.current?.puuid !== account.puuid) return false;
-    const identity = cloudIdentityFromKey(key, account.puuid);
-    await syncEncryptedCloudBackup(
-      identity,
-      () => exportBackupData(false),
-      (merged) => restoreBackupData(merged, false, true),
-    );
-    return activeRef.current?.puuid === account.puuid;
+    const running = cloudSyncRuns.current.get(account.puuid);
+    if (running) return running;
+    const work = (async () => {
+      const key = await savedCloudKey(account.puuid);
+      if (!key || activeRef.current?.puuid !== account.puuid) return false;
+      const identity = cloudIdentityFromKey(key, account.puuid);
+      await syncEncryptedCloudBackup(
+        identity,
+        () => exportBackupData(false),
+        (merged) => restoreBackupData(merged, false, true),
+      );
+      return activeRef.current?.puuid === account.puuid;
+    })().finally(() => {
+      if (cloudSyncRuns.current.get(account.puuid) === work) cloudSyncRuns.current.delete(account.puuid);
+    });
+    cloudSyncRuns.current.set(account.puuid, work);
+    return work;
   }, [exportBackupData, restoreBackupData]);
-  useEffect(() => {
-    const account = active;
-    if (!account || account.demo || !cloudAvailable()) return;
-    const last = cloudSyncAttempts.current.get(account.puuid) ?? 0;
-    if (Date.now() - last < 6 * 3600000) return;
-    cloudSyncAttempts.current.set(account.puuid, Date.now());
-    let live = true;
-    void (async () => {
-      try {
-        if (live) await syncCloudBackup();
-      } catch (error) {
+  const tryCloudSync = useCallback(
+    (minInterval: number) => {
+      const account = activeRef.current;
+      if (!account || account.demo || !cloudAvailable()) return false;
+      const last = cloudSyncAttempts.current.get(account.puuid) ?? 0;
+      if (Date.now() - last < minInterval) return false;
+      cloudSyncAttempts.current.set(account.puuid, Date.now());
+      void syncCloudBackup().catch((error) => {
         cloudSyncAttempts.current.set(
           account.puuid,
           (error as AppError).code === 'DELETED' ? Number.MAX_SAFE_INTEGER : Date.now() - 5.5 * 3600000,
         );
-      }
-    })();
-    return () => {
-      live = false;
-    };
-  }, [active, syncCloudBackup]);
+      });
+      return true;
+    },
+    [syncCloudBackup],
+  );
+  useEffect(() => {
+    if (!active || active.demo) return;
+    tryCloudSync(6 * 3600000);
+  }, [active, tryCloudSync]);
+  useEffect(() => {
+    if (!['ios', 'android'].includes(Platform.OS)) return;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'background' || state === 'inactive') tryCloudSync(15 * 60000);
+    });
+    return () => subscription.remove();
+  }, [tryCloudSync]);
   const playerRank = useCallback(async (player: PlayerRef) => {
     const account = activeRef.current;
     if (!account) throw new AppError('NO_ACCOUNT', 'Select an account.');

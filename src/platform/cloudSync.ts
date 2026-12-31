@@ -24,8 +24,8 @@ export async function syncEncryptedCloudBackup(
     if (remote?.payload) {
       const decrypted = validateBackupData(await decryptCloudBackup(remote.payload, identity.key));
       merged = mergeCloudBackup(local, slimCloudBackup(decrypted));
+      await restoreMerged(merged);
     }
-    await restoreMerged(merged);
     const payload = await encryptCloudBackup(merged, identity.key);
     try {
       await uploadCloudBackup(identity, payload, remote?.revision, { recreate: options.allowRecreate });
