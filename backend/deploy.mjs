@@ -15,13 +15,22 @@ const command = (args) => {
   });
   if (result.status !== 0)
     throw new Error(`wrangler ${args.join(' ')} failed\n${result.stdout}\n${result.stderr}`);
-  return `${result.stdout}\n${result.stderr}`;
+  return result.stdout;
 };
 let config = existsSync(configPath) ? readFileSync(configPath, 'utf8') : '';
 if (!/^id\s*=\s*"[^"]+"/m.test(config)) {
-  const output = command(['kv', 'namespace', 'create', 'OUTPOST_KV']);
-  const id = /"id"\s*:\s*"([^"]+)"|id\s*=\s*"([^"]+)"|id:\s*([A-Za-z0-9]+)/.exec(output)?.slice(1).find(Boolean);
-  if (!id) throw new Error(`Could not find the KV namespace id in wrangler output:\n${output}`);
+  let id;
+  try {
+    const output = command(['kv', 'namespace', 'list']);
+    const jsonText = /\[[\s\S]*\]/.exec(output)?.[0];
+    const namespaces = jsonText ? JSON.parse(jsonText) : [];
+    if (Array.isArray(namespaces)) id = namespaces.find((row) => row?.title === 'OUTPOST_KV')?.id;
+  } catch {}
+  if (!id) {
+    const output = command(['kv', 'namespace', 'create', 'OUTPOST_KV']);
+    id = /"id"\s*:\s*"([^"]+)"|id\s*=\s*"([^"]+)"|id:\s*([A-Za-z0-9]+)/.exec(output)?.slice(1).find(Boolean);
+    if (!id) throw new Error(`Could not find the KV namespace id in wrangler output:\n${output}`);
+  }
   config = `name = "outpost-cloud"
 main = "worker.js"
 compatibility_date = "2026-01-01"
