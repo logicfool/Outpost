@@ -290,7 +290,7 @@ function PublicProfileSection({ model }: { model: AppModel }) {
       <View style={[S.card, { width: '100%', maxWidth: 520 }]}>
         <Text style={S.h3}>Public profile link</Text>
         <Text style={[S.small, { color: C.gold }]}>
-          Hosted public profiles are not configured in this build yet. Image sharing below is local
+          Hosted public profiles are not configured in this build yet. Image sharing above is local
           and already available.
         </Text>
       </View>
