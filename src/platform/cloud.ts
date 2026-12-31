@@ -49,14 +49,26 @@ async function request<T>(
       'CLOUD_UNCONFIGURED',
       'Cloud sync is not configured in this build yet.',
     );
-  const response = await fetch(endpoint + path, {
-    method: options.method ?? 'GET',
-    headers: {
-      ...(options.token ? { authorization: `Bearer ${options.token}` } : {}),
-      ...(options.body !== undefined ? { 'content-type': 'application/json' } : {}),
-    },
-    ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
-  });
+  const controller = new AbortController(),
+    timeout = setTimeout(() => controller.abort(), 20000);
+  let response: Response;
+  try {
+    response = await fetch(endpoint + path, {
+      method: options.method ?? 'GET',
+      signal: controller.signal,
+      headers: {
+        ...(options.token ? { authorization: `Bearer ${options.token}` } : {}),
+        ...(options.body !== undefined ? { 'content-type': 'application/json' } : {}),
+      },
+      ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
+    });
+  } catch (error) {
+    if ((error as Error).name === 'AbortError')
+      throw new AppError('CLOUD_TIMEOUT', 'The cloud service did not respond in time.');
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
   let data: any = null;
   try {
     data = await response.json();
