@@ -1,0 +1,12 @@
+{
+  "name": "outpost-cloud",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test worker.test.mjs",
+    "deploy": "npx wrangler deploy --config wrangler.toml"
+  },
+  "devDependencies": {
+    "wrangler": "^4.59.2"
+  }
+}

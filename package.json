@@ -10,7 +10,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "test": "node scripts/test-core.cjs",
+    "test": "node scripts/test-core.cjs && node --test backend/worker.test.mjs",
     "typecheck": "tsc --noEmit",
     "check:syntax": "node scripts/check-syntax.cjs",
     "doctor": "npx expo-doctor",

@@ -1,0 +1,11 @@
+name = "outpost-cloud"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# Create the namespace once with:
+#   npx wrangler kv namespace create OUTPOST_KV
+# then copy the returned id below and deploy with:
+#   npx wrangler deploy --config wrangler.toml
+[[kv_namespaces]]
+binding = "OUTPOST_KV"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
