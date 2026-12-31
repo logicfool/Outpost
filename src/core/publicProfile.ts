@@ -1,3 +1,4 @@
+import type { PremierOverview } from './premier';
 import type { Account, Loadout, MatchSummary, Ranked } from './types';
 
 export interface PublicProfilePrivacy {
@@ -7,6 +8,7 @@ export interface PublicProfilePrivacy {
   level: boolean;
   matches: boolean;
   collection: boolean;
+  premier: boolean;
 }
 export const DEFAULT_PUBLIC_PROFILE_PRIVACY: PublicProfilePrivacy = {
   rank: true,
@@ -15,6 +17,7 @@ export const DEFAULT_PUBLIC_PROFILE_PRIVACY: PublicProfilePrivacy = {
   level: true,
   matches: false,
   collection: false,
+  premier: false,
 };
 export interface PublicProfileInput {
   account: Pick<Account, 'gameName' | 'tagLine' | 'region'>;
@@ -22,6 +25,7 @@ export interface PublicProfileInput {
   level?: number;
   matches?: MatchSummary[];
   loadout?: Loadout;
+  premier?: PremierOverview;
 }
 const clean = (value: unknown, max = 80): string | undefined =>
   typeof value === 'string' && value.trim() ? value.trim().replace(/[\r\n\t]+/g, ' ').slice(0, max) : undefined;
@@ -46,8 +50,41 @@ export function buildPublicProfile(input: PublicProfileInput, privacy: PublicPro
       wins = decided.filter((match) => match.preview?.result === 'WIN').length;
     if (decided.length) stats.matches = `${wins}/${decided.length} recent wins`;
   }
-  if (privacy.collection && input.loadout?.guns.length)
-    stats.collection = `${input.loadout.guns.length} equipped weapon looks`;
+  const recentMatches =
+    privacy.matches && input.matches?.length
+      ? input.matches.slice(0, 5).map((match) => ({
+          map: clean(match.map, 40) ?? '',
+          queue: clean(match.queue, 30) ?? '',
+          result: match.preview?.result === 'WIN' || match.preview?.result === 'LOSS' || match.preview?.result === 'DRAW' ? match.preview.result : 'UNKNOWN',
+          score: clean(match.preview?.score, 20) ?? '',
+          agent: clean(match.preview?.agent, 40) ?? '',
+          kda:
+            match.preview?.kills != null && match.preview?.deaths != null && match.preview?.assists != null
+              ? `${match.preview.kills}/${match.preview.deaths}/${match.preview.assists}`
+              : '',
+          startedAt: match.startedAt,
+        }))
+      : undefined;
+  const equipped =
+    privacy.collection && input.loadout?.guns.length
+      ? input.loadout.guns.slice(0, 14).map((gun) => ({
+          weapon: clean(gun.weapon, 40) ?? '',
+          skin: clean(gun.skin.name, 70) ?? '',
+        }))
+      : undefined;
+  if (equipped?.length) stats.collection = `${input.loadout!.guns.length} equipped weapon looks`;
+  const premier =
+    privacy.premier && input.premier?.season
+      ? {
+          team: [clean(input.premier.name, 60), clean(input.premier.tag, 12) ? `#${clean(input.premier.tag, 12)}` : '']
+            .filter(Boolean)
+            .join(' '),
+          division: clean(input.premier.season.division?.toString(), 8) ?? '',
+          conference: clean(input.premier.season.conference, 60) ?? '',
+          points: Math.max(0, Math.round(input.premier.season.points)),
+          record: `${input.premier.season.wins}W · ${Math.max(0, input.premier.season.gamesPlayed - input.premier.season.wins)}L`,
+        }
+      : undefined;
   return {
     format: 'outpost-public-profile' as const,
     version: 1 as const,
@@ -67,5 +104,8 @@ export function buildPublicProfile(input: PublicProfileInput, privacy: PublicPro
         }
       : {}),
     stats,
+    ...(recentMatches?.length ? { matches: recentMatches } : {}),
+    ...(equipped?.length ? { collection: { equipped } } : {}),
+    ...(premier ? { premier } : {}),
   };
 }

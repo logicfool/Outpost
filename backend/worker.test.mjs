@@ -74,6 +74,9 @@ test('public profiles are owner-write/public-read and render escaped link-previe
     identity: { gameName: 'Night <script>', tagLine: 'DEMO' },
     rank: { name: 'Diamond 2', rr: 67, image: 'https://media.valorant-api.com/example.png' },
     stats: { winRate: '61%', peak: 'Diamond 3' },
+    matches: [{ map: 'Abyss <img>', agent: 'Jett', result: 'WIN', score: '13-8', kda: '21/9/4' }],
+    collection: { equipped: [{ weapon: 'Vandal', skin: 'Prime <b>Vandal</b>' }] },
+    premier: { team: 'Outpost <script>', division: '5', conference: 'EU Central', points: 620, record: '7W · 2L' },
   };
   const create = await call(kv, '/v1/public-profiles', {
     method: 'POST',
@@ -98,6 +101,10 @@ test('public profiles are owner-write/public-read and render escaped link-previe
   assert.match(html, /og:title/);
   assert.match(html, /Night &lt;script&gt;/);
   assert.doesNotMatch(html, /<script>Night/);
+  assert.match(html, /Abyss &lt;img&gt;/);
+  assert.match(html, /Prime &lt;b&gt;Vandal&lt;\/b&gt;/);
+  assert.match(html, /Outpost &lt;script&gt;/);
+  assert.doesNotMatch(html, /<b>Vandal<\/b>/);
   const del = await call(kv, `/v1/public-profiles/${created.id}`, { method: 'DELETE', headers: { authorization: `Bearer ${secret}` } });
   assert.equal(del.status, 200);
   assert.equal((await call(kv, `/p/${created.id}`)).status, 404);

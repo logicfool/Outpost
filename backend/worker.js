@@ -138,7 +138,7 @@ function profilePage(id, data, origin) {
 <meta property="og:url" content="${htmlEscape(canonical)}">
 ${image}
 <style>
-:root{color-scheme:dark;--bg:#070b14;--panel:#111827;--line:#263244;--text:#f8fafc;--muted:#9ca3af;--red:#ff4655}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;display:grid;place-items:center;padding:24px}main{width:min(560px,100%);background:linear-gradient(180deg,rgba(255,70,85,.12),transparent 38%),var(--panel);border:1px solid var(--line);border-radius:24px;padding:28px;box-shadow:0 24px 80px rgba(0,0,0,.35)}.eyebrow{color:var(--red);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}h1{margin:12px 0 4px;font-size:clamp(30px,8vw,48px);line-height:1.02}.tag{color:var(--muted);font-size:20px}.rank{display:flex;align-items:center;gap:16px;margin:28px 0;padding:18px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.04)}.rank img{width:64px;height:64px;object-fit:contain}.rank strong{display:block;font-size:24px}.rank span,.muted{color:var(--muted)}dl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:24px 0}div.stat{padding:12px;border-radius:12px;background:rgba(255,255,255,.045)}dt{color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}dd{margin:4px 0 0;font-size:19px;font-weight:800}footer{margin-top:28px;color:var(--muted);font-size:13px}a{color:#fff}@media(max-width:430px){main{padding:20px}dl{grid-template-columns:1fr 1fr}.rank img{width:52px;height:52px}}
+:root{color-scheme:dark;--bg:#070b14;--panel:#111827;--line:#263244;--text:#f8fafc;--muted:#9ca3af;--red:#ff4655}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;display:grid;place-items:center;padding:24px}main{width:min(560px,100%);background:linear-gradient(180deg,rgba(255,70,85,.12),transparent 38%),var(--panel);border:1px solid var(--line);border-radius:24px;padding:28px;box-shadow:0 24px 80px rgba(0,0,0,.35)}.eyebrow{color:var(--red);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}h1{margin:12px 0 4px;font-size:clamp(30px,8vw,48px);line-height:1.02}.tag{color:var(--muted);font-size:20px}.rank{display:flex;align-items:center;gap:16px;margin:28px 0;padding:18px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.04)}.rank img{width:64px;height:64px;object-fit:contain}.rank strong{display:block;font-size:24px}.rank span,.muted{color:var(--muted)}dl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:24px 0}div.stat{padding:12px;border-radius:12px;background:rgba(255,255,255,.045)}dt{color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}dd{margin:4px 0 0;font-size:19px;font-weight:800}footer{margin-top:28px;color:var(--muted);font-size:13px}a{color:#fff}.section{margin-top:22px}.section h2{font-size:15px;margin:0 0 10px}.rows{display:grid;gap:8px}.row{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);font-size:13px}.row span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row span:last-child{color:var(--muted);text-align:right;flex-shrink:0}@media(max-width:430px){main{padding:20px}dl{grid-template-columns:1fr 1fr}.rank img{width:52px;height:52px}}
 </style>
 </head>
 <body><main>
@@ -146,6 +146,7 @@ ${image}
 <h1>${htmlEscape(view.title)}</h1>
 <div class="rank">${view.image ? `<img alt="" src="${htmlEscape(view.image)}">` : ''}<div><strong>${htmlEscape(view.rankName || 'VALORANT profile')}</strong><span>${htmlEscape(view.rr ? view.rr.trim() : 'Competitive profile')}</span></div></div>
 ${renderProfileSections(data)}
+${detailSections(data)}
 <footer>Shared through Outpost. Data visibility is controlled by the player.</footer>
 </main></body></html>`;
 }
@@ -165,6 +166,39 @@ function renderProfileSections(data) {
   if (!sections.length) return '<p class="muted">The player has not published additional stats.</p>';
   return `<dl>${sections.join('')}</dl>`;
 }
+
+function detailSections(data) {
+  const html = [];
+  const row = (left, right) => `<div class="row"><span>${htmlEscape(left)}</span><span>${htmlEscape(right)}</span></div>`;
+  if (Array.isArray(data.matches) && data.matches.length) {
+    const rows = data.matches.slice(0, 5).map((match) => {
+      const result = oneLine(match?.result, 12) || 'UNKNOWN';
+      const score = oneLine(match?.score, 20);
+      const label = [oneLine(match?.map, 40), oneLine(match?.agent, 40)].filter(Boolean).join(' · ') || 'Match';
+      const detail = [result, score, oneLine(match?.kda, 20)].filter(Boolean).join(' · ');
+      return row(label, detail);
+    });
+    html.push(`<section class="section"><h2>Recent matches</h2><div class="rows">${rows.join('')}</div></section>`);
+  }
+  const equipped = data.collection && Array.isArray(data.collection.equipped) ? data.collection.equipped : [];
+  if (equipped.length) {
+    const rows = equipped.slice(0, 14).map((item) => row(oneLine(item?.weapon, 40) || 'Weapon', oneLine(item?.skin, 70)));
+    html.push(`<section class="section"><h2>Equipped collection</h2><div class="rows">${rows.join('')}</div></section>`);
+  }
+  if (data.premier && typeof data.premier === 'object') {
+    const premier = data.premier;
+    const rows = [
+      premier.team ? row('Team', oneLine(premier.team, 80)) : '',
+      premier.division ? row('Division', oneLine(premier.division, 20)) : '',
+      premier.conference ? row('Conference', oneLine(premier.conference, 60)) : '',
+      Number.isFinite(premier.points) ? row('Points', String(Math.max(0, Math.round(premier.points)))) : '',
+      premier.record ? row('Record', oneLine(premier.record, 30)) : '',
+    ].filter(Boolean);
+    if (rows.length) html.push(`<section class="section"><h2>Premier</h2><div class="rows">${rows.join('')}</div></section>`);
+  }
+  return html.join('');
+}
+
 async function readJsonBody(request, limit) {
   return parseJson(await bodyText(request, limit));
 }

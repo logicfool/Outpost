@@ -238,7 +238,8 @@ function PublicProfileSection({ model }: { model: AppModel }) {
       const rank = model.snapshot?.rank.status === 'ready' ? model.snapshot.rank.data : undefined,
         xp = model.snapshot?.xp.status === 'ready' ? model.snapshot.xp.data : undefined,
         matches = model.snapshot?.matches.status === 'ready' ? model.snapshot.matches.data : undefined,
-        loadout = model.snapshot?.loadout.status === 'ready' ? model.snapshot.loadout.data : undefined;
+        loadout = model.snapshot?.loadout.status === 'ready' ? model.snapshot.loadout.data : undefined,
+        premier = privacy.premier ? await model.premier().catch(() => undefined) : undefined;
       const payload = buildPublicProfile(
         {
           account: model.active!,
@@ -246,6 +247,7 @@ function PublicProfileSection({ model }: { model: AppModel }) {
           level: xp?.level,
           matches,
           loadout,
+          premier,
         },
         privacy,
       );
@@ -307,7 +309,8 @@ function PublicProfileSection({ model }: { model: AppModel }) {
       <PrivacyRow label="Peak rank" value={privacy.peak} onChange={setField('peak')} />
       <PrivacyRow label="Account level" value={privacy.level} onChange={setField('level')} />
       <PrivacyRow label="Recent match results" value={privacy.matches} onChange={setField('matches')} />
-      <PrivacyRow label="Equipped collection count" value={privacy.collection} onChange={setField('collection')} />
+      <PrivacyRow label="Equipped collection" value={privacy.collection} onChange={setField('collection')} />
+      <PrivacyRow label="Premier team standing" value={privacy.premier} onChange={setField('premier')} />
       {url ? (
         <Text selectable style={[S.small, { color: C.accent }]}>
           {url}
