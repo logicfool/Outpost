@@ -4,9 +4,12 @@
   "type": "module",
   "scripts": {
     "test": "node --test worker.test.mjs",
-    "deploy": "npx wrangler deploy --config wrangler.toml"
+    "deploy": "node deploy.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.59.2"
+  },
+  "overrides": {
+    "ws": "8.23.4"
   }
 }
