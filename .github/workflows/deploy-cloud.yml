@@ -33,4 +33,5 @@ jobs:
           CLOUD_URL: ${{ steps.deploy.outputs.cloud_url }}
         run: |
           gh variable set OUTPOST_CLOUD_URL --body "$CLOUD_URL"
+          gh variable set OUTPOST_CLOUD_ENABLED --body true
           gh workflow run release-builds.yml

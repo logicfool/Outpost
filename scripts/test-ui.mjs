@@ -167,6 +167,16 @@ try {
   await check('live game opens a team-switching roster and contextual player details', async () => {
     await click('View live game details');
     await page.getByTestId('live-roster').waitFor();
+    const liveTimer = page.getByTestId('live-refresh-timer');
+    await liveTimer.waitFor();
+    const liveTimerBox = await liveTimer.boundingBox();
+    assert.ok(liveTimerBox, 'live refresh timer is rendered');
+    assert.ok(liveTimerBox.x > 300, `live refresh timer is at the top right: x=${liveTimerBox.x}`);
+    assert.ok(liveTimerBox.y < 90, `live refresh timer is in the header: y=${liveTimerBox.y}`);
+    assert.match(
+      (await liveTimer.getAttribute('aria-label')) ?? '',
+      /Refresh live match now, (10|[0-9]) seconds remaining/,
+    );
     assert.equal(await page.locator('[data-testid^="live-player-"]').count(), 5);
     await page.getByRole('button', { name: 'View You profile', exact: true }).waitFor();
     await tab('Opponents');
@@ -1273,7 +1283,14 @@ try {
       false,
     );
     assert.equal(await page.getByText(/Assets:|valorant-api\.com/).count(), 0);
-    await page.getByText(/Outpost 0\.10\.3/, { exact: true }).scrollIntoViewIfNeeded();
+    await page.getByText(/Outpost 0\.10\.\d+/, { exact: true }).scrollIntoViewIfNeeded();
+    await click('Backup & restore');
+    await page.getByRole('heading', { name: 'Backup & restore', exact: true }).waitFor();
+    await page.getByText('Keep your data', { exact: true }).waitFor();
+    assert.equal(await page.getByText('Cloud backup', { exact: true }).count(), 0);
+    assert.equal(await page.getByText('Cloud backup passphrase', { exact: true }).count(), 0);
+    await shot('backup-cloud-disabled');
+    await click('Close backup and restore');
     await shot('about-clean');
     await tab('Profile');
     assert.equal(await page.getByText('Saved locally', { exact: true }).count(), 0);

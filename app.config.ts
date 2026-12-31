@@ -3,7 +3,7 @@ const config: ExpoConfig = {
   owner: 'logicfool',
   name: 'Outpost',
   slug: 'outpost-valorant',
-  version: '0.10.3',
+  version: '0.10.4',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   scheme: 'outpost',
@@ -11,8 +11,8 @@ const config: ExpoConfig = {
   icon: './assets/icon.png',
   ios: {
     bundleIdentifier: 'app.outpost.valorant',
-    version: '0.10.3',
-    buildNumber: '32',
+    version: '0.10.4',
+    buildNumber: '33',
     supportsTablet: true,
     icon: './assets/icon.png',
     infoPlist: {
@@ -26,7 +26,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: 'app.outpost.valorant',
-    versionCode: 32,
+    versionCode: 33,
     allowBackup: false,
 
     blockedPermissions: [
@@ -193,6 +193,7 @@ const config: ExpoConfig = {
   extra: {
     experimentalRiotClientAccess: true,
     dataMode: 'local-first',
+    cloudEnabled: process.env.OUTPOST_CLOUD_ENABLED === 'true',
     cloudUrl: process.env.OUTPOST_CLOUD_URL ?? '',
     eas: { projectId: '1513294e-122e-4886-9d4b-0cace0e240e4' },
   },

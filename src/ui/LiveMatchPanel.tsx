@@ -14,6 +14,7 @@ import { AgentSelectPanel } from './AgentSelectPanel';
 import { useTheme } from './theme';
 import { safeError } from '../core/validation';
 import { PenaltyCard } from './PenaltyCard';
+import { RefreshTimer } from './RefreshTimer';
 
 function LiveQuitCard({ model, game }: { model: AppModel; game: LiveGame }) {
   const { C, S } = useTheme();
@@ -87,7 +88,26 @@ export function LiveMatchPanel({
   };
   return (
     <ModalPage>
-      <ModalHeader title="Live match" closeLabel="Back from live match" onClose={onBack} />
+      <ModalHeader
+        title="Live match"
+        closeLabel="Back from live match"
+        onClose={onBack}
+        action={
+          <RefreshTimer
+            testID="live-refresh-timer"
+            intervalMs={10000}
+            dueAt={game?.nextCheckAt ?? (section?.status === 'error' ? section.retryAt : undefined)}
+            since={game?.observedAt}
+            active={model.settings?.autoDetect !== false}
+            busy={polling.busy}
+            onRefresh={() => {
+              polling.refresh();
+              rankState.refresh();
+            }}
+            accessibilityLabel="Refresh live match now"
+          />
+        }
+      />
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={

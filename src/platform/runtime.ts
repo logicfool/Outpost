@@ -1268,6 +1268,7 @@ export class Runtime {
             data: {
               ...sample.data,
               startedAt:
+                sample.data.startedAt ??
                 previous.startedAt ??
                 (previous.state === 'in_game' ? previous.observedAt : sample.data.observedAt),
             },
@@ -1291,7 +1292,7 @@ export class Runtime {
         (gate?.sample?.status === 'ready' &&
           ['in_game', 'agent_select'].includes(gate.sample.data.state));
       if (inActiveGame)
-        notBefore = Math.min(notBefore, Math.max(now + 20000, error?.retryAt ?? 0));
+        notBefore = Math.min(notBefore, Math.max(now + 10000, error?.retryAt ?? 0));
       sample =
         sample.status === 'ready'
           ? { ...sample, data: { ...sample.data, nextCheckAt: notBefore } }

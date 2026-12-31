@@ -26,6 +26,7 @@ import {
 } from './components';
 import { useTheme } from './theme';
 import { PenaltyCard } from './PenaltyCard';
+import { RefreshTimer } from './RefreshTimer';
 import { queueName } from '../core/normalize';
 import { invitableFriends } from '../core/party';
 import type { Party, PartyMember } from '../core/partyTypes';
@@ -60,75 +61,6 @@ function useNow(active: boolean) {
     return () => clearInterval(timer);
   }, [active]);
   return now;
-}
-
-function RefreshCountdown({
-  since,
-  busy,
-  autoDetect,
-  onRefresh,
-}: {
-  since: number;
-  busy: boolean;
-  autoDetect: boolean;
-  onRefresh(): void;
-}) {
-  const { C, S } = useTheme();
-  const now = useNow(autoDetect && !busy);
-  const elapsed = Math.max(0, Math.min(PARTY_POLL_MS, now - since)),
-    remaining = Math.max(0, Math.ceil((PARTY_POLL_MS - elapsed) / 1000)),
-    progress = elapsed / PARTY_POLL_MS;
-  const ringColor = (threshold: number) => (progress >= threshold ? C.accent : C.border);
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 10,
-        backgroundColor: C.surface,
-        borderRadius: 14,
-        paddingHorizontal: 12,
-        paddingVertical: 9,
-      }}
-    >
-      <Pressable
-        testID="party-refresh-countdown"
-        accessibilityRole="button"
-        accessibilityLabel="Refresh party now"
-        onPress={onRefresh}
-        disabled={busy}
-        hitSlop={6}
-        style={{
-          width: 36,
-          height: 36,
-          borderRadius: 18,
-          borderWidth: 2,
-          borderTopColor: ringColor(0.02),
-          borderRightColor: ringColor(0.25),
-          borderBottomColor: ringColor(0.5),
-          borderLeftColor: ringColor(0.75),
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {busy ? (
-          <ActivityIndicator size="small" color={C.accent} />
-        ) : autoDetect ? (
-          <Text style={[digits, S.small, { fontSize: 11, fontWeight: '800', color: C.accent }]}>
-            {remaining}s
-          </Text>
-        ) : (
-          <Feather name="refresh-cw" size={15} color={C.accent} />
-        )}
-      </Pressable>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={[S.h3, { fontSize: 13 }]}>Party status</Text>
-        <Text testID="party-refresh-label" style={[S.small, { fontSize: 11 }]} numberOfLines={1}>
-          {autoDetect ? `Auto refresh in ${remaining}s · tap the ring to refresh now` : 'Automatic refresh is off · tap to refresh'}
-        </Text>
-      </View>
-    </View>
-  );
 }
 
 function usePartyMemberRanks(
@@ -924,9 +856,6 @@ function PartyBody({
   handlers,
   joinField,
   safeMode,
-  busy,
-  autoDetect,
-  onRefresh,
 }: {
   party: Party;
   model: AppModel;
@@ -936,9 +865,6 @@ function PartyBody({
   handlers: PartyHandlers;
   joinField: React.ReactNode;
   safeMode: boolean;
-  busy: boolean;
-  autoDetect: boolean;
-  onRefresh(): void;
 }) {
   const { C, S } = useTheme();
   const [editing, setEditing] = useState(false);
@@ -968,12 +894,6 @@ function PartyBody({
     <View style={{ gap: 14 }}>
       <PenaltyCard model={model} />
       <PartyHero party={party} />
-      <RefreshCountdown
-        since={party.observedAt}
-        busy={busy}
-        autoDetect={autoDetect}
-        onRefresh={onRefresh}
-      />
       {safeMode ? (
         <View
           testID="party-safe-mode"
@@ -1285,7 +1205,23 @@ export function PartyPanel({
 
   return (
     <ModalPage>
-      <ModalHeader title="Party" detail={detail} closeLabel="Back from party" onClose={onBack} />
+      <ModalHeader
+        title="Party"
+        detail={detail}
+        closeLabel="Back from party"
+        onClose={onBack}
+        action={
+          <RefreshTimer
+            testID="party-refresh-timer"
+            intervalMs={PARTY_POLL_MS}
+            dueAt={party.nextRefreshAt}
+            active={model.settings?.autoDetect !== false && !gameOffline}
+            busy={party.busy}
+            onRefresh={party.refresh}
+            accessibilityLabel="Refresh party now"
+          />
+        }
+      />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -1327,9 +1263,6 @@ export function PartyPanel({
             joinField={joinField}
             working={party.working}
             safeMode={!model.active?.demo && model.settings?.safeMode === true}
-            busy={party.busy}
-            autoDetect={model.settings?.autoDetect !== false}
-            onRefresh={party.refresh}
             onNavigate={onNavigate}
             handlers={{
               setReady: (ready) => void party.run('ready', (c) => c.setReady(ready)),

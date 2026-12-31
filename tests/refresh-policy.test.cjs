@@ -213,11 +213,11 @@ test('automatic reset reuses collection less than a day old, while manual refres
   assert.equal(snapshotPlan(s, 'manual', f.now).collection, true);
   assert.equal(snapshotPlan(s, 'auto', f.now + DAY_MS).collection, true);
 });
-test('visible idle discovery is sampled once per fifteen seconds across runtimes', async () => {
+test('visible idle discovery is sampled once per ten seconds across runtimes', async () => {
   const f = fixture();
   f.snapshots.set(ID, f.gameSnapshot());
   await f.runtime.live(ID);
-  f.advance(14999);
+  f.advance(9999);
   await f.runtime.live(ID);
   await f.create().live(ID);
   assert.equal(f.calls.live, 1);
@@ -824,7 +824,7 @@ test('live gate retains Gauntlet team evidence across partial roster refreshes',
   });
   const first = await f.runtime.live(ID);
   assert.equal(first.data.gauntlet.teams.length, 8);
-  f.advance(5001);
+  f.advance(10001);
   game = gauntletFixture({ health: false, now: f.now }).game;
   game.players = game.players.slice(0, 12);
   game.gauntlet.teams = game.gauntlet.teams.slice(0, 6);
@@ -835,7 +835,7 @@ test('live gate retains Gauntlet team evidence across partial roster refreshes',
   const cached = await f.runtime.live(ID);
   assert.equal(calls, 2);
   assert.equal(cached.data.gauntlet.teams.length, 8);
-  f.advance(5001);
+  f.advance(10001);
   game = { state: 'idle', observedAt: f.now };
   assert.equal((await f.runtime.live(ID)).data.gauntlet, undefined);
 });

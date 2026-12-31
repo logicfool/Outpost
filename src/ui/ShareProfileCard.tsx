@@ -11,6 +11,7 @@ import { cardArtworkCandidates } from '../core/playerCardArt';
 import { buildPublicProfile, DEFAULT_PUBLIC_PROFILE_PRIVACY, type PublicProfilePrivacy, inferPublicProfilePrivacy } from '../core/publicProfile';
 import {
   cloudAvailable,
+  cloudFeatureEnabled,
   cloudEndpoint,
   createPublicProfile,
   deletePublicProfile,
@@ -330,6 +331,7 @@ function PublicProfileSection({ model }: { model: AppModel }) {
       setBusy(false);
     }
   };
+  if (!cloudFeatureEnabled()) return null;
   if (!cloudAvailable())
     return (
       <View style={[S.card, { width: '100%', maxWidth: 520 }]}>

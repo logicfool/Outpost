@@ -26,8 +26,11 @@ export function cloudEndpoint(): string | undefined {
   const value = Constants.expoConfig?.extra?.cloudUrl;
   return typeof value === 'string' && /^https:\/\//.test(value) ? value.replace(/\/+$/g, '') : undefined;
 }
+export function cloudFeatureEnabled(): boolean {
+  return Constants.expoConfig?.extra?.cloudEnabled === true;
+}
 export function cloudAvailable(): boolean {
-  return ['ios', 'android'].includes(Platform.OS) && !!cloudEndpoint();
+  return cloudFeatureEnabled() && ['ios', 'android'].includes(Platform.OS) && !!cloudEndpoint();
 }
 export async function savedCloudKey(accountId: string): Promise<Uint8Array | undefined> {
   const encoded = await SecureStore.getItemAsync(keyName(accountId), secureOptions).catch(() => null);

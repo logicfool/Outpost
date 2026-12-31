@@ -133,9 +133,17 @@ try {
     await page.getByText('2 of 3 ready', { exact: true }).waitFor();
     assert.equal(await page.getByText('Not ready', { exact: true }).count(), 1);
     assert.equal(await page.getByText('Leader', { exact: true }).count(), 1);
-    await page.getByTestId('party-refresh-countdown').waitFor();
-    await page.getByTestId('party-refresh-label').waitFor();
-    assert.match(await page.getByTestId('party-refresh-label').innerText(), /Auto refresh in \d+s/);
+    const timer = page.getByTestId('party-refresh-timer');
+    await timer.waitFor();
+    const timerBox = await timer.boundingBox();
+    assert.ok(timerBox, 'party refresh timer is rendered');
+    assert.ok(timerBox.x > 300, `party refresh timer is at the top right: x=${timerBox.x}`);
+    assert.ok(timerBox.y < 90, `party refresh timer is in the header: y=${timerBox.y}`);
+    assert.match(
+      (await timer.getAttribute('aria-label')) ?? '',
+      /Refresh party now, (10|[0-9]) seconds remaining/,
+    );
+    assert.equal(await page.getByTestId('party-refresh-label').count(), 0);
     await page.getByText(/64 RR/).first().waitFor();
     await shot('party-lobby');
   });

@@ -61,6 +61,16 @@ const loadout = () => ({
   Sprays: [{ SprayID: OTHER }],
 });
 
+test('live games use a plausible server object version as the match start clock', () => {
+  const started = Date.now() - 12 * 60000;
+  const game = normalizeLive({ ...roster(), Version: started }, 'in_game', MATCH, ID, catalog());
+  assert.equal(game.startedAt, started);
+  assert.equal(
+    normalizeLive({ ...roster(), Version: 42 }, 'in_game', MATCH, ID, catalog()).startedAt,
+    undefined,
+  );
+});
+
 test('wallet shows only VP, RP and KC; agent token is not a fourth money balance', () => {
   const raw = normalizeWallet({
     Balances: {

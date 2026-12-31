@@ -42,6 +42,7 @@ import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useApp, type AppModel } from './src/state/useApp';
 import { useLiveNotifier } from './src/state/useLiveNotifier';
+import { useOwnLiveProgress } from './src/state/useLiveMatchData';
 import type { CatalogItem } from './src/core/types';
 import { PrivacyGuard } from './src/ui/PrivacyGuard';
 import {
@@ -191,11 +192,13 @@ function BoundaryFallback({
   );
 }
 function Main() {
-  const model = useApp();
+  const model = useApp(),
+    live = useOwnLiveProgress(model);
   useLiveNotifier(
-    model.snapshot?.liveGame.status === 'ready' ? model.snapshot.liveGame.data : undefined,
+    live.game,
     undefined,
     model.settings.liveMatchAlerts !== false,
+    live.current,
   );
   return (
     <ThemeProvider preference={model.settings.theme} accent={model.settings.accent}>

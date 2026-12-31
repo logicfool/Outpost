@@ -62,6 +62,21 @@ private func timerDate(_ state: LiveActivityAttributes.ContentState) -> Date? {
   return nil
 }
 
+
+private func islandImageOrLabel(imageName: String?, maxWidth: CGFloat, maxHeight: CGFloat) -> some View {
+  ZStack {
+    Text("LIVE")
+      .font(.system(size: maxWidth < 25 ? 7 : 9, weight: .black, design: .rounded))
+      .foregroundStyle(.white.opacity(0.72))
+      .minimumScaleFactor(0.7)
+    if let imageName {
+      resizableImage(imageName: imageName)
+        .frame(maxWidth: maxWidth, maxHeight: maxHeight)
+    }
+  }
+  .frame(maxWidth: maxWidth, maxHeight: maxHeight)
+}
+
 struct LiveActivityWidget: Widget {
   private let accent = Color(hex: "FF4655")
 
@@ -106,10 +121,13 @@ struct LiveActivityWidget: Widget {
                 .foregroundStyle(.red)
             }
             .padding(.trailing, 8)
-          } else if let dynamicIslandImageName = context.state.dynamicIslandImageName {
-            resizableImage(imageName: dynamicIslandImageName)
-              .frame(maxWidth: 34, maxHeight: 34)
-              .padding(.trailing, 10)
+          } else {
+            islandImageOrLabel(
+              imageName: context.state.dynamicIslandImageName,
+              maxWidth: 34,
+              maxHeight: 34
+            )
+            .padding(.trailing, 10)
           }
         }
         DynamicIslandExpandedRegion(.bottom) {
@@ -144,10 +162,11 @@ struct LiveActivityWidget: Widget {
             .font(.system(size: 13, weight: .bold, design: .rounded))
             .foregroundStyle(Color(hex: context.attributes.progressViewTint ?? "FF4655"))
         } else {
-          if let dynamicIslandImageName = context.state.dynamicIslandImageName {
-            resizableImage(imageName: dynamicIslandImageName)
-              .frame(maxWidth: 23, maxHeight: 23)
-          }
+          islandImageOrLabel(
+            imageName: context.state.dynamicIslandImageName,
+            maxWidth: 23,
+            maxHeight: 23
+          )
         }
       } compactTrailing: {
         if let date = timerDate(context.state) {
@@ -159,15 +178,22 @@ struct LiveActivityWidget: Widget {
           Text(score.enemy)
             .font(.system(size: 15, weight: .bold, design: .rounded))
             .foregroundStyle(.red)
+        } else {
+          Text("LIVE")
+            .font(.system(size: 9, weight: .black, design: .rounded))
+            .foregroundStyle(.white.opacity(0.72))
         }
       } minimal: {
         if let score = scoreParts(context.state.title) {
           Text("\(score.ally)–\(score.enemy)")
             .font(.system(size: 12, weight: .bold, design: .rounded))
             .foregroundStyle(.white)
-        } else if let dynamicIslandImageName = context.state.dynamicIslandImageName {
-          resizableImage(imageName: dynamicIslandImageName)
-            .frame(maxWidth: 23, maxHeight: 23)
+        } else {
+          islandImageOrLabel(
+            imageName: context.state.dynamicIslandImageName,
+            maxWidth: 23,
+            maxHeight: 23
+          )
         }
       }
     }

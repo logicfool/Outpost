@@ -17,6 +17,7 @@ export interface PartyModel {
   working: string | null;
   error: string | null;
   gameOffline: boolean;
+  nextRefreshAt?: number;
   refresh(): void;
   run(action: string, command: (client: RiotClient) => Promise<Party>): Promise<boolean>;
   dismissError(): void;
@@ -26,6 +27,7 @@ export function useParty(model: AppModel, active: boolean): PartyModel {
   const accountId = model.active?.puuid,
     demo = !!model.active?.demo;
   const [section, setSection] = useState<Section<Party> | undefined>(undefined);
+  const [nextRefreshAt, setNextRefreshAt] = useState<number | undefined>(undefined);
   const [busy, setBusy] = useState(false),
     [working, setWorking] = useState<string | null>(null),
     [error, setError] = useState<string | null>(null);
@@ -77,9 +79,11 @@ export function useParty(model: AppModel, active: boolean): PartyModel {
   useEffect(() => {
     if (!active || !accountId || gameOffline || !autoDetect) return;
     void load(false);
+    setNextRefreshAt(Date.now() + PARTY_POLL_MS);
 
     const timer = setInterval(() => {
       if (AppState.currentState !== 'active') return;
+      setNextRefreshAt(Date.now() + PARTY_POLL_MS);
       const current = sectionRef.current;
       if (
         current?.status === 'error' &&
@@ -89,7 +93,10 @@ export function useParty(model: AppModel, active: boolean): PartyModel {
         return;
       void load(false);
     }, PARTY_POLL_MS);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      setNextRefreshAt(undefined);
+    };
   }, [active, accountId, load, gameOffline, valorantRunning, autoDetect]);
 
   const refresh = useCallback(() => {
@@ -136,6 +143,7 @@ export function useParty(model: AppModel, active: boolean): PartyModel {
   return {
     section,
     gameOffline,
+    nextRefreshAt,
     busy,
     working,
     error,

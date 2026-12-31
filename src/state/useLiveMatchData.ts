@@ -10,7 +10,7 @@ import { ownLiveProgress, progressLabel, hasScorePair } from '../core/liveProgre
 import { safeError } from '../core/validation';
 import { keepCached } from '../core/refreshPolicy';
 
-export function useLiveScore(model: AppModel, view: LiveViewState) {
+export function useOwnLiveProgress(model: AppModel) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const timer = setInterval(() => {
@@ -19,18 +19,26 @@ export function useLiveScore(model: AppModel, view: LiveViewState) {
     return () => clearInterval(timer);
   }, []);
   const game =
-    model.snapshot?.liveGame.status === 'ready' ? model.snapshot.liveGame.data : undefined;
+    model.snapshot?.liveGame.status === 'ready' ? model.snapshot.liveGame.data : undefined,
+    currentTime = Math.max(now, Date.now());
   const current = ownLiveProgress(
     game,
     model.chat.selfPresence,
     model.chat.status === 'ready',
-    Math.max(now, Date.now()),
+    currentTime,
     model.chat.friends,
   );
+  return { game, current, now: currentTime };
+}
+
+export function useLiveScore(model: AppModel, view: LiveViewState) {
+  const own = useOwnLiveProgress(model),
+    game = own.game,
+    current = own.current;
   const scoped = view.accountId === model.active?.puuid && view.matchId === game?.matchId;
   const progress = scoped ? retainedLiveScore(view, game, current) : undefined;
-  const live = hasScorePair(current) && !!progressLabel(current, Math.max(now, Date.now()));
-  return { progress, live, now: Math.max(now, Date.now()) };
+  const live = hasScorePair(current) && !!progressLabel(current, own.now);
+  return { progress, live, now: own.now };
 }
 
 async function loadRank(

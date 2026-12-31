@@ -5,6 +5,7 @@ import { backupCounts, decodeBackup, encodeBackup, type BackupFile } from '../co
 import { cloudIdentityFromKey, deriveCloudIdentity } from '../core/cloudCrypto';
 import {
   cloudAvailable,
+  cloudFeatureEnabled,
   deleteCloudBackup,
   removeCloudKey,
   savedCloudKey,
@@ -81,6 +82,7 @@ function CloudBackupSection({
       setPassphrase('');
       return 'Cloud backup deleted. Automatic cloud sync is off on this device until you enter a passphrase again.';
     });
+  if (!cloudFeatureEnabled()) return null;
   return (
     <View style={S.card}>
       <Text style={S.h3}>Cloud backup</Text>
@@ -90,7 +92,7 @@ function CloudBackupSection({
         Data is encrypted locally before upload; full match reports and Riot sign-in data are never
         included.
       </Text>
-      {!cloudAvailable() ? (
+      {!cloudFeatureEnabled() ? null : !cloudAvailable() ? (
         <Text style={[S.small, { color: C.gold }]}>
           Cloud sync is not configured in this build yet. Local backup export remains available.
         </Text>

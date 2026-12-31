@@ -100,22 +100,25 @@ async function fixture(t) {
     },
   };
 }
-test('current game polls at five seconds, while visible idle discovery checks every fifteen seconds', async (t) => {
+test('current game polls at ten seconds, while visible idle discovery also checks every ten seconds', async (t) => {
   const h = await fixture(t),
     first = await h.runtime.live(ID);
-  assert.equal(first.data.nextCheckAt - h.now, 5000);
+  assert.equal(first.data.nextCheckAt - h.now, 10000);
   await h.runtime.live(ID);
   assert.equal(h.calls.live, 1);
-  h.advance(5000);
+  h.advance(10000);
   await h.runtime.live(ID);
   assert.equal(h.calls.live, 2);
-  h.advance(5000);
+  h.advance(10000);
   h.idle();
   const idle = await h.runtime.live(ID);
-  assert.equal(idle.data.nextCheckAt - h.now, 15000);
+  assert.equal(idle.data.nextCheckAt - h.now, 10000);
   h.advance(5000);
   await h.runtime.live(ID);
   assert.equal(h.calls.live, 3);
+  h.advance(5000);
+  await h.runtime.live(ID);
+  assert.equal(h.calls.live, 4);
 });
 test('Profile refresh is independent of store reset and preserves cached store and old history', async (t) => {
   const h = await fixture(t),
@@ -135,7 +138,7 @@ test('Profile refresh is independent of store reset and preserves cached store a
   await h.runtime.profile(ID);
   assert.equal(h.calls.profile, 2);
 });
-test('failed live polling obeys Retry-After rather than continuing at five seconds', async (t) => {
+test('failed live polling obeys Retry-After rather than continuing at ten seconds', async (t) => {
   const h = await fixture(t);
   h.rateLimit();
   const result = await h.runtime.live(ID);
@@ -150,7 +153,7 @@ test('a match ending requests earlier Profile reconciliation after the short min
   await h.runtime.live(ID);
   await h.runtime.profile(ID);
   const due = (await h.repo.refreshGate(ID, 'profile')).notBefore;
-  h.advance(5000);
+  h.advance(10000);
   h.idle();
   await h.runtime.live(ID);
   const gate = await h.repo.refreshGate(ID, 'profile');
@@ -212,7 +215,7 @@ test('live sampling persists only the lightweight gate instead of rewriting the 
     return save(value);
   };
   await h.runtime.live(ID);
-  h.advance(5000);
+  h.advance(10000);
   await h.runtime.live(ID);
   assert.equal(snapshots, 0);
   const saved = await h.repo.snapshot(ID);
@@ -381,7 +384,7 @@ test('manual live refresh also retains server backoff and concurrent requests st
   await Promise.all([h.runtime.live(ID, 'manual'), h.runtime.live(ID, 'manual')]);
   assert.equal(h.calls.live, 1);
 });
-test('five-second live schedule includes network time rather than adding five more seconds afterward', async (t) => {
+test('ten-second live schedule includes network time rather than adding ten more seconds afterward', async (t) => {
   const h = await fixture(t);
   h.client.liveGame = async () => {
     h.calls.live++;
@@ -389,5 +392,5 @@ test('five-second live schedule includes network time rather than adding five mo
     return { state: 'in_game', matchId: MATCH, observedAt: h.now };
   };
   const sample = await h.runtime.live(ID);
-  assert.equal(sample.data.nextCheckAt - h.now, 2500);
+  assert.equal(sample.data.nextCheckAt - h.now, 7500);
 });

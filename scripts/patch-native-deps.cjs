@@ -126,6 +126,28 @@ if (fs.existsSync(liveActivityModule)) {
   }
 }
 
+for (const liveActivityTypes of [
+  path.join(__dirname, '..', 'node_modules', 'expo-live-activity', 'src', 'index.ts'),
+  path.join(__dirname, '..', 'node_modules', 'expo-live-activity', 'build', 'index.d.ts'),
+]) {
+  if (!fs.existsSync(liveActivityTypes)) continue;
+  let source = fs.readFileSync(liveActivityTypes, 'utf8');
+  if (!source.includes('timerStartDate')) {
+    const declaration = source.includes('    progressBar?: ProgressBarType;')
+      ? '    progressBar?: ProgressBarType;\n'
+      : '  progressBar?: ProgressBarType\n';
+    source = replaceExactly(
+      source,
+      declaration,
+      declaration.trimEnd() + '\n' + (declaration.startsWith('    ') ? '    ' : '  ') + 'timerStartDate?: number' + (declaration.startsWith('    ') ? ';' : '') + '\n',
+      1,
+      'live activity TypeScript state shape',
+    );
+    fs.writeFileSync(liveActivityTypes, source);
+    console.log('Applied Outpost Live Activity elapsed-time types');
+  }
+}
+
 const liveActivityAttributes = path.join(
   __dirname,
   '..',

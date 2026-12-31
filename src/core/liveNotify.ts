@@ -1,3 +1,4 @@
+import type { MatchProgress } from './matchTypes';
 import type { LiveGame } from './types';
 
 export interface LiveNotifyView {
@@ -12,18 +13,21 @@ export interface LiveNotifyView {
   active: boolean;
 }
 
-const pair = (game: LiveGame) => {
-  const ally = game.progress?.allyScore,
-    enemy = game.progress?.enemyScore;
-  return typeof ally === 'number' && typeof enemy === 'number' ? { ally, enemy } : undefined;
-};
 
 /** Presentation state for the live-match platform notifier (Dynamic Island / ongoing notification). */
-export function liveNotifyView(game?: LiveGame, mapName?: string): LiveNotifyView | undefined {
+export function liveNotifyView(
+  game?: LiveGame,
+  mapName?: string,
+  liveProgress?: MatchProgress,
+): LiveNotifyView | undefined {
   if (!game?.matchId || (game.state !== 'in_game' && game.state !== 'agent_select')) return;
-  const score = pair(game),
-    where = game.state === 'agent_select' ? 'Agent select' : mapName || 'Live match';
-  const round = game.progress?.roundNumber;
+  const progress = liveProgress ?? game.progress,
+    score =
+      typeof progress?.allyScore === 'number' && typeof progress.enemyScore === 'number'
+        ? { ally: progress.allyScore, enemy: progress.enemyScore }
+        : undefined,
+    where = game.state === 'agent_select' ? 'Agent select' : mapName || game.map || 'Live match';
+  const round = progress?.roundNumber;
   const context =
     typeof round === 'number' && round >= 1 ? `${where} · Round ${round}` : where;
   const title = score ? `${score.ally} — ${score.enemy}` : where,

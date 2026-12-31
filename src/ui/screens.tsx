@@ -2849,7 +2849,7 @@ export function AccountScreen({ model, onLink, onBackToProfile, onOpenAccounts }
             Sessions are saved securely. Chats are encrypted on this device. Sign out ends the saved
             Riot web session; Remove locally only deletes local data.
           </Text>
-          <Text style={S.small}>Outpost {Constants.expoConfig?.version ?? '0.10.3'}</Text>
+          <Text style={S.small}>Outpost {Constants.expoConfig?.version ?? '0.10.4'}</Text>
         </View>
               {active.demo && (
           <Pressable

@@ -3,10 +3,10 @@ import type { LiveGame, Section, Snapshot } from './types';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const LIVE_POLL_MS = 60_000;
-export const ACTIVE_GAME_POLL_MS = 5_000;
+export const ACTIVE_GAME_POLL_MS = 10_000;
 export const PROFILE_POLL_MS = 60_000;
 export const MANUAL_PROFILE_MS = 5_000;
-export const LIVE_IDLE_VISIBLE_MS = 15_000;
+export const LIVE_IDLE_VISIBLE_MS = 10_000;
 export function livePollInterval(game?: LiveGame): number {
   return game && ['in_game', 'agent_select'].includes(game.state)
     ? ACTIVE_GAME_POLL_MS

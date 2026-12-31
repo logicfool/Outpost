@@ -1,6 +1,6 @@
 {
   "name": "outpost-valorant-companion",
-  "version": "0.10.3",
+  "version": "0.10.4",
   "private": true,
   "main": "index.js",
   "scripts": {

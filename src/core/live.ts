@@ -9,6 +9,21 @@ import { matchProgress } from './liveProgress';
 import { AppError, array, nullableNumber, object, text, uuid } from './validation';
 import { queueKey } from './queues';
 
+
+function coreGameVersionTime(value: unknown, now: number): number | undefined {
+  const version = nullableNumber(value);
+  // GLZ object versions are millisecond timestamps in captured Valorant payloads.
+  // Reject small object counters and stale fixture values rather than inventing a start time.
+  if (
+    version === null ||
+    version < 1_577_836_800_000 ||
+    version > now + 60000 ||
+    now - version > 6 * 3600000
+  )
+    return;
+  return Math.floor(version);
+}
+
 export function glzOrigin(region: string, shard: string): string {
   const actualRegion = shard === 'pbe' ? 'na' : region;
   if (
@@ -89,6 +104,7 @@ export function normalizeLive(
     throw new AppError('ACCOUNT_MISMATCH', 'The live match does not contain your account.');
   const mapId = text(root.MapID) || text(root.MapId),
     map = mapMetadata(catalog, mapId);
+  const serverStartedAt = state === 'in_game' ? coreGameVersionTime(root.Version, Date.now()) : undefined;
   const remainingNs = nullableNumber(root.PhaseTimeRemainingNS),
     lastUpdated = Date.parse(text(root.LastUpdated)),
     clockBase = Number.isFinite(lastUpdated) ? lastUpdated : Date.now(),
@@ -111,6 +127,7 @@ export function normalizeLive(
     gamePod: text(root.GamePodID) || undefined,
     players: [...players.values()],
     observedAt: Date.now(),
+    ...(serverStartedAt ? { startedAt: serverStartedAt } : {}),
     ...(phaseEndAt ? { phaseEndAt } : {}),
   };
 }

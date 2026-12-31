@@ -97,3 +97,13 @@ test('in-game matches expose the elapsed-match clock start', () => {
   assert.equal(view.timerStartAt, start);
   assert.equal(view.timerEndAt, undefined);
 });
+
+test('presence-derived dashboard progress feeds the same notification score', () => {
+  const view = liveNotifyView(
+    { state: 'in_game', matchId: 'm6', map: 'Ascent' },
+    undefined,
+    { allyScore: 7, enemyScore: 5, roundNumber: 13, observedAt: Date.now() },
+  );
+  assert.equal(view.title, '7 — 5');
+  assert.equal(view.subtitle, 'Ascent · Round 13');
+});

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { liveNotifyView } from '../core/liveNotify';
+import type { MatchProgress } from '../core/matchTypes';
 import type { LiveGame } from '../core/types';
 
 const CHANNEL = 'live-match';
@@ -62,12 +63,17 @@ async function clearAndroid() {
  * Dynamic Island / lock-screen Live Activity and an ongoing Android
  * notification (presented as a live-update pill on Android 16+).
  */
-export function useLiveNotifier(game: LiveGame | undefined, mapName?: string, enabled = true) {
+export function useLiveNotifier(
+  game: LiveGame | undefined,
+  mapName?: string,
+  enabled = true,
+  liveProgress?: MatchProgress,
+) {
   const activity = useRef<string | undefined>(undefined),
     lastKey = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (Platform.OS !== 'ios' && Platform.OS !== 'android') return;
-    const view = enabled ? liveNotifyView(game, mapName) : undefined;
+    const view = enabled ? liveNotifyView(game, mapName, liveProgress) : undefined;
     if (!view) {
       if (lastKey.current !== undefined) {
         lastKey.current = undefined;
@@ -115,5 +121,5 @@ export function useLiveNotifier(game: LiveGame | undefined, mapName?: string, en
       return;
     }
     void postAndroid(view.title, view.subtitle).catch(() => {});
-  }, [game, mapName, enabled]);
+  }, [game, mapName, enabled, liveProgress]);
 }
