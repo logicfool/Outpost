@@ -110,6 +110,7 @@ export function buildPublicProfile(input: PublicProfileInput, privacy: PublicPro
     format: 'outpost-public-profile' as const,
     version: 1 as const,
     updatedAt: Date.now(),
+    visibility: { ...privacy },
     identity: {
       gameName: clean(input.account.gameName, 60) ?? 'VALORANT player',
       tagLine: clean(input.account.tagLine, 20) ?? '',
@@ -135,6 +136,14 @@ export function buildPublicProfile(input: PublicProfileInput, privacy: PublicPro
 
 /** Recreates visibility toggles from a published payload when managing it on another device. */
 export function inferPublicProfilePrivacy(payload: any): PublicProfilePrivacy {
+  const visibility = payload?.visibility && typeof payload.visibility === 'object' ? payload.visibility : undefined;
+  if (visibility)
+    return Object.fromEntries(
+      Object.keys(DEFAULT_PUBLIC_PROFILE_PRIVACY).map((key) => [
+        key,
+        visibility[key] === true,
+      ]),
+    ) as unknown as PublicProfilePrivacy;
   const stats = payload?.stats && typeof payload.stats === 'object' ? payload.stats : {};
   return {
     rank: !!payload?.rank,

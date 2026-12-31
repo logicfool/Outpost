@@ -41,7 +41,7 @@ test('public profile includes identity and only enabled stat fields', () => {
   assert.equal(inferred.rank, true);
   assert.equal(inferred.matches, true);
   assert.equal(inferred.collection, true);
-  assert.equal(inferred.premier, false);
+  assert.equal(inferred.premier, true);
 });
 test('public profile privacy toggles omit rank, level, peak, season, and collection data', () => {
   const demo = makeDemo().snapshot;

@@ -271,7 +271,7 @@ async function profileRoutes(request, env, path, url) {
   if (pageMatch) {
     const [, id] = pageMatch;
     const existing = await record(env, keyFor('profile', id));
-    if (!existing) return error(404, 'NOT_FOUND', 'Public profile not found.');
+    if (!existing || existing.deleted) return error(404, 'NOT_FOUND', 'Public profile not found.');
     return new Response(profilePage(id, existing.data, url.origin), {
       headers: {
         'content-type': 'text/html; charset=utf-8',
@@ -287,7 +287,7 @@ async function profileRoutes(request, env, path, url) {
     if (!data) return error(400, 'PROFILE', 'Invalid public profile payload.');
     if (typeof body.secret !== 'string' || !TOKEN_PATTERN.test(body.secret))
       return error(400, 'SECRET', 'A valid owner secret is required.');
-    const requestedId = typeof body.id === 'string' && /^[A-Za-z0-9_-]{16,32}$/.test(body.id) ? body.id : undefined;
+    const requestedId = typeof body.id === 'string' && /^[A-Za-z0-9_-]{8,32}$/.test(body.id) ? body.id : undefined;
     if (body.id !== undefined && !requestedId) return error(400, 'BAD_ID', 'Invalid public profile identifier.');
     const secretHash = await sha256(body.secret);
     if (requestedId) {
@@ -322,7 +322,7 @@ async function profileRoutes(request, env, path, url) {
   const key = keyFor('profile', id);
   const existing = await record(env, key);
   if (request.method === 'GET') {
-    if (!existing) return error(404, 'NOT_FOUND', 'Public profile not found.');
+    if (!existing || existing.deleted) return error(404, 'NOT_FOUND', 'Public profile not found.');
     return json({ ok: true, id, updatedAt: existing.updatedAt, data: existing.data });
   }
   const token = bearer(request);
@@ -331,7 +331,10 @@ async function profileRoutes(request, env, path, url) {
   if (!timingSafeEqual(existing.secretHash, await sha256(token)))
     return error(403, 'FORBIDDEN', 'The public profile owner secret is invalid.');
   if (request.method === 'DELETE') {
-    await env.OUTPOST_KV.delete(key);
+    await env.OUTPOST_KV.put(
+      key,
+      JSON.stringify({ deleted: true, deletedAt: Date.now(), secretHash: existing.secretHash }),
+    );
     return json({ ok: true, deleted: true });
   }
   if (request.method !== 'PUT') return error(405, 'METHOD', 'Unsupported public profile method.');

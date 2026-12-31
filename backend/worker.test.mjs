@@ -121,6 +121,19 @@ test('public profiles are owner-write/public-read and render escaped link-previe
   const del = await call(kv, `/v1/public-profiles/${created.id}`, { method: 'DELETE', headers: { authorization: `Bearer ${secret}` } });
   assert.equal(del.status, 200);
   assert.equal((await call(kv, `/p/${created.id}`)).status, 404);
+  const squat = await call(kv, '/v1/public-profiles', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ secret: token, data, id: created.id }),
+  });
+  assert.equal(squat.status, 409);
+  const recreate = await call(kv, '/v1/public-profiles', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ secret, data, id: created.id }),
+  });
+  assert.equal(recreate.status, 200);
+  assert.equal((await call(kv, `/p/${created.id}`)).status, 200);
 
   const deterministic = await call(kv, '/v1/public-profiles', {
     method: 'POST',

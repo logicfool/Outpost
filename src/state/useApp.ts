@@ -1635,6 +1635,7 @@ export function useApp() {
     exportBackupData,
     estimateBackupSize,
     restoreBackupData,
+    syncCloudBackup,
     refreshMedia,
     refresh,
     switchAccount,

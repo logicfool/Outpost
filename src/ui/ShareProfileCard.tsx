@@ -269,8 +269,17 @@ function PublicProfileSection({ model }: { model: AppModel }) {
         matches = model.snapshot?.matches.status === 'ready' ? model.snapshot.matches.data : undefined,
         loadout = model.snapshot?.loadout.status === 'ready' ? model.snapshot.loadout.data : undefined,
         collectionItems = model.snapshot?.collection.status === 'ready' ? model.snapshot.collection.data : undefined,
-        store = model.snapshot?.store.status === 'ready' ? model.snapshot.store.data : undefined,
-        premier = privacy.premier ? await model.premier().catch(() => undefined) : undefined;
+        store = model.snapshot?.store.status === 'ready' ? model.snapshot.store.data : undefined;
+      let premier = privacy.premier ? await model.premier().catch(() => undefined) : undefined,
+        effectivePrivacy = privacy;
+      if (!stored) {
+        const existing = await readPublicProfile(cloudIdentity.publicProfileId).catch(() => undefined);
+        if (existing) {
+          effectivePrivacy = inferPublicProfilePrivacy(existing);
+          setPrivacy(effectivePrivacy);
+        }
+      }
+      if (effectivePrivacy.premier && !premier) premier = await model.premier().catch(() => undefined);
       const payload = buildPublicProfile(
         {
           account: model.active!,
@@ -284,18 +293,19 @@ function PublicProfileSection({ model }: { model: AppModel }) {
           history: model.history,
           premier,
         },
-        privacy,
+        effectivePrivacy,
       );
       const created = await createPublicProfile(
         cloudIdentity.publicProfileSecret,
         payload,
         cloudIdentity.publicProfileId,
       );
-      const next = { privacy, published: true };
+      const next = { privacy: effectivePrivacy, published: true };
       await savePublicProfile(accountId, next);
       setStored(next);
       setUrl(created.url);
       setNotice(stored?.published ? 'Public profile updated.' : 'Public profile published.');
+      void model.syncCloudBackup().catch(() => {});
     } catch (error) {
       setNotice(safeError(error).message);
     } finally {

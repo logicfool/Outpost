@@ -133,7 +133,11 @@ function CloudBackupSection({
               <Text style={[S.body, { color: C.danger }]}>
                 Delete this account's cloud backup? Local data on this device is kept.
               </Text>
-              <Button title="Confirm delete cloud backup" disabled={busy} onPress={remove} />
+              <Button
+                title="Confirm delete cloud backup"
+                disabled={busy || (!hasKey && passphrase.length < 12)}
+                onPress={remove}
+              />
               <Button title="Cancel delete" secondary disabled={busy} onPress={() => setConfirmDelete(false)} />
             </>
           ) : (
