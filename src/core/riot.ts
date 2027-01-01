@@ -603,7 +603,37 @@ export class RiotClient {
       return { ...player, name: hasPlayerName(player.name) ? player.name : 'Name unavailable' };
     });
   }
+  private matchChatTokens = new Map<string, { token?: string; at: number }>();
+  private partyChatTokens = new Map<string, { token: string; room?: string; at: number }>();
   private lastLive?: LiveGame;
+  private rememberMatchChatToken(matchId: string, raw: unknown): void {
+    const value = text(object(raw).TeamMatchToken),
+      id = uuid(matchId),
+      now = Date.now();
+    for (const [key, entry] of this.matchChatTokens)
+      if (now - entry.at > 2 * 3600000) this.matchChatTokens.delete(key);
+    if (this.matchChatTokens.size >= 20) {
+      const oldest = [...this.matchChatTokens.entries()].sort((a, b) => a[1].at - b[1].at)[0];
+      if (oldest) this.matchChatTokens.delete(oldest[0]);
+    }
+    this.matchChatTokens.set(id, { token: value || undefined, at: now });
+  }
+
+  async matchChatToken(matchId: string): Promise<string | undefined> {
+    const id = uuid(matchId),
+      cached = this.matchChatTokens.get(id);
+    if (cached && Date.now() - cached.at < (cached.token ? 2 * 3600000 : 30000))
+      return cached.token;
+    await this.liveGame(true);
+    const refreshed = this.matchChatTokens.get(id);
+    if (!refreshed)
+      throw new AppError(
+        'MATCH_CHAT_UNAVAILABLE',
+        'Riot did not expose a chat room for this live match.',
+      );
+    return refreshed.token;
+  }
+
   async liveGame(fresh = false): Promise<LiveGame> {
     if (
       !fresh &&
@@ -650,6 +680,7 @@ export class RiotClient {
           id,
           'glz',
         );
+        this.rememberMatchChatToken(matchId, detail.data);
         const game = normalizeLive(detail.data, state, matchId, id, this.catalog);
         const players = game.players ?? [],
           names = this.resolveNames(players);
@@ -1321,6 +1352,32 @@ export class RiotClient {
         );
       throw e;
     }
+  }
+
+  async partyChatToken(partyId: string): Promise<{ token: string; room?: string }> {
+    const id = uuid(partyId),
+      cached = this.partyChatTokens.get(id);
+    if (cached && Date.now() - cached.at < 10 * 60000) return cached;
+    const raw = (
+      await this.partyRequest(`/parties/v1/parties/${id}/muctoken`, 'GET', undefined, 0)
+    ).data;
+    const root = object(raw),
+      value = text(root.Token),
+      room = text(root.Room) || undefined;
+    if (!value)
+      throw new AppError(
+        'PARTY_CHAT_UNAVAILABLE',
+        'Riot did not provide access to this party chat room.',
+      );
+    const result = { token: value, room };
+    for (const [key, entry] of this.partyChatTokens)
+      if (Date.now() - entry.at > 3600000) this.partyChatTokens.delete(key);
+    if (this.partyChatTokens.size >= 20) {
+      const oldest = [...this.partyChatTokens.entries()].sort((a, b) => a[1].at - b[1].at)[0];
+      if (oldest) this.partyChatTokens.delete(oldest[0]);
+    }
+    this.partyChatTokens.set(id, { ...result, at: Date.now() });
+    return result;
   }
 
   private async confirmParty(partyId: string, raw: unknown): Promise<Party> {

@@ -41,6 +41,16 @@ export interface ChatMessage {
   source?: 'outpost' | 'live' | 'riot-archive' | 'riot-client';
   serverStored?: boolean;
 }
+export interface GroupChatMessage {
+  id: string;
+  room: string;
+  sender: string;
+  body: string;
+  at: number;
+  direction: 'incoming' | 'outgoing';
+  state: 'received' | 'sending' | 'sent' | 'failed';
+  source?: 'outpost' | 'live' | 'riot-client';
+}
 export interface FriendRequest extends PlayerRef {
   jid: string;
   direction: 'incoming' | 'outgoing';
@@ -71,6 +81,7 @@ export interface ChatState {
   selfPresence?: Friend;
   friends: Friend[];
   messages: Record<string, ChatMessage[]>;
+  groupMessages?: Record<string, GroupChatMessage[]>;
 }
 export const EMPTY_CHAT: ChatState = {
   status: 'disconnected',

@@ -16,6 +16,7 @@ import type {
   ChatConnection,
   ChatTransport,
   ChatHooks,
+  GroupChatMessage,
 } from './chatTypes';
 import { AppError, safeError } from './validation';
 import {
@@ -29,6 +30,14 @@ import {
   type XmlNode,
 } from './xmppXml';
 import { friendPresence, presencePriority } from './chatPresence';
+import {
+  groupMessageXml,
+  joinGroupXml,
+  leaveGroupXml,
+  normalizeGroupRooms,
+  splitMucJid,
+  type GroupChatRoomSpec,
+} from './groupChat';
 import {
   ARCHIVE_NS,
   CARBONS_NS,
@@ -84,6 +93,8 @@ export class RiotChat {
   >();
   private friendChecks = new Map<string, string>();
   private friendTimes = new Map<string, number>();
+  private groupRooms = new Map<string, GroupChatRoomSpec>();
+  private joinedGroups = new Map<string, string>();
   private lastFriendWrite = -Infinity;
   private resources = new Map<string, Map<string, Partial<Friend>>>();
   private lastPresenceRefresh = -Infinity;
@@ -110,6 +121,119 @@ export class RiotChat {
     );
     return true;
   }
+  syncGroupRooms(rooms: readonly GroupChatRoomSpec[]): void {
+    const normalized = normalizeGroupRooms(rooms),
+      next = new Map(normalized.map((room) => [room.room.toLowerCase(), room]));
+    for (const [key, old] of this.groupRooms)
+      if (!next.has(key)) {
+        if (this.phase === 'ready' && this.credentials && this.joinedGroups.has(key))
+          this.sendRaw(leaveGroupXml(old.room, this.credentials.subject));
+        this.joinedGroups.delete(key);
+      }
+    this.groupRooms = next;
+    this.joinMissingGroups();
+  }
+  private joinMissingGroups(): void {
+    const nick = this.credentials?.subject;
+    if (this.phase !== 'ready' || !this.socket || !nick) return;
+    for (const [key, room] of this.groupRooms) {
+      const fingerprint = `${room.kind}:${room.token ?? ''}`;
+      if (this.joinedGroups.get(key) === fingerprint) continue;
+      this.sendRaw(joinGroupXml(room, nick));
+      this.joinedGroups.set(key, fingerprint);
+    }
+  }
+  private updateGroupMessage(
+    room: string,
+    id: string,
+    patch: Partial<GroupChatMessage>,
+  ): void {
+    const groups = { ...(this.state.groupMessages ?? {}) },
+      key = room.toLowerCase(),
+      old = groups[key] ?? [];
+    if (!old.some((m) => m.id === id)) return;
+    groups[key] = old.map((m) => (m.id === id ? { ...m, ...patch } : m));
+    this.update({ groupMessages: groups });
+  }
+  private addGroupMessage(message: GroupChatMessage): void {
+    const groups = { ...(this.state.groupMessages ?? {}) },
+      key = message.room.toLowerCase(),
+      old = groups[key] ?? [];
+    if (
+      old.some(
+        (m) =>
+          m.id === message.id &&
+          m.direction === message.direction &&
+          (m.direction !== 'outgoing' || m.state !== 'sending'),
+      )
+    )
+      return;
+    const withoutPending =
+      message.direction === 'outgoing' && message.state !== 'sending'
+        ? old.filter(
+            (m) =>
+              !(
+                m.direction === 'outgoing' &&
+                m.state === 'sending' &&
+                m.body === message.body &&
+                Math.abs(m.at - message.at) < 15000
+              ),
+          )
+        : old;
+    groups[key] = [...withoutPending, message]
+      .sort((a, b) => a.at - b.at || a.id.localeCompare(b.id))
+      .slice(-100);
+    this.update({ groupMessages: groups });
+  }
+  private failGroupMessage(id?: string): void {
+    if (!id) return;
+    const groups = { ...(this.state.groupMessages ?? {}) };
+    let changed = false;
+    for (const [room, entries] of Object.entries(groups))
+      groups[room] = entries.map((m) => {
+        if (m.id !== id || m.direction !== 'outgoing' || m.state !== 'sending') return m;
+        changed = true;
+        return { ...m, state: 'failed' as const };
+      });
+    if (changed) this.update({ groupMessages: groups });
+  }
+  async sendGroup(roomValue: string, value: string): Promise<void> {
+    if (this.credentials && this.credentials.expiresAt <= this.now()) {
+      this.fail('Chat session renewal is needed.', 'SESSION_EXPIRED');
+      throw new AppError('SESSION_EXPIRED', 'Your chat session is renewing automatically.');
+    }
+    const body = messageBody(value),
+      room = normalizeGroupRooms([{ room: roomValue, kind: 'match' }])[0]!.room,
+      key = room.toLowerCase(),
+      spec = this.groupRooms.get(key);
+    if (this.phase !== 'ready' || !this.socket || !spec)
+      throw new AppError(
+        'CHAT_OFFLINE',
+        'Group chat is connecting. Your draft is kept until the match room is ready.',
+      );
+    if (this.now() - this.lastSend < 1000)
+      throw new AppError('CHAT_COOLDOWN', 'Wait a second before sending another message.');
+    this.lastSend = this.now();
+    const id = `outpost-muc-${this.hooks.newId?.() ?? `${this.now()}-${++this.counter}`}`,
+      message: GroupChatMessage = {
+        id,
+        room,
+        sender: this.credentials?.subject ?? '',
+        body,
+        at: this.now(),
+        direction: 'outgoing',
+        state: 'sending',
+        source: 'outpost',
+      };
+    this.addGroupMessage(message);
+    try {
+      await this.socket.write(groupMessageXml(id, room, body));
+      this.updateGroupMessage(room, id, { state: 'sent' });
+    } catch {
+      this.updateGroupMessage(room, id, { state: 'failed' });
+      throw new AppError('CHAT_SEND', 'The group message could not be sent.');
+    }
+  }
   restoreMessages(previous: ChatState) {
     if (this.phase === 'closed') {
       this.state = {
@@ -118,6 +242,7 @@ export class RiotChat {
         unread: previous.unread,
         friendRequests: previous.friendRequests,
         friendActions: previous.friendActions,
+        groupMessages: previous.groupMessages,
       };
       this.requests = new Map((previous.friendRequests ?? []).map((r) => [r.subject, r]));
       for (const [id, op] of Object.entries(previous.friendActions ?? {}))
@@ -390,6 +515,7 @@ export class RiotChat {
     clearTimeout(this.timer);
     this.update({ status: 'ready', error: undefined });
     this.sendRaw(`<iq type="set" id="outpost-carbons"><enable xmlns="${CARBONS_NS}"/></iq>`);
+    this.joinMissingGroups();
     const epoch = this.generation;
     this.heartbeat = setInterval(() => {
       if (epoch !== this.generation) return;
@@ -542,6 +668,53 @@ export class RiotChat {
     this.update({ friends });
   }
   private applyMessage(node: XmlNode) {
+    const muc = splitMucJid(node.attrs.from ?? '');
+    if (node.attrs.type === 'error' && muc) {
+      this.failGroupMessage(node.attrs.id);
+      return;
+    }
+    if (node.attrs.type === 'groupchat') {
+      if (!muc || !this.groupRooms.has(muc.room.toLowerCase()) || !this.credentials) return;
+      const bodyNode = child(node, 'body'),
+        body = bodyNode?.text;
+      if (!body || !['', NS.client].includes(bodyNode!.ns)) return;
+      try {
+        messageBody(body);
+      } catch {
+        return;
+      }
+      const sender = muc.nick.toLowerCase();
+      if (!/^[a-f0-9-]{32,36}$/.test(sender)) return;
+      const id = node.attrs.id?.slice(0, 512) || `muc-${this.now()}-${++this.counter}`,
+        stamp = chatTimestamp(node.attrs.stamp ?? child(node, 'delay')?.attrs.stamp),
+        own = sender === this.credentials.subject,
+        key = muc.room.toLowerCase(),
+        existing = this.state.groupMessages?.[key] ?? [];
+      if (
+        existing.some(
+          (m) =>
+            (m.id === id &&
+              (m.direction === 'incoming' || (own && m.direction === 'outgoing')) &&
+              m.state !== 'sending') ||
+            (own &&
+              m.direction === 'outgoing' &&
+              m.body === body &&
+              Math.abs(m.at - (stamp ?? this.now())) < 15000),
+        )
+      )
+        return;
+      this.addGroupMessage({
+        id,
+        room: muc.room,
+        sender,
+        body,
+        at: stamp !== undefined && stamp <= this.now() ? stamp : this.now(),
+        direction: own ? 'outgoing' : 'incoming',
+        state: own ? 'sent' : 'received',
+        source: own ? 'riot-client' : 'live',
+      });
+      return;
+    }
     if (this.credentials) {
       const copy = parseCarbon(
         node,
@@ -1062,6 +1235,8 @@ export class RiotChat {
     this.credentials = undefined;
     socket?.close();
     this.resources.clear();
+    this.joinedGroups.clear();
+    if (clear) this.groupRooms.clear();
     clearTimeout(this.presenceTimer);
     this.presenceTimer = undefined;
     if (clear) this.roster.clear();
@@ -1077,6 +1252,12 @@ export class RiotChat {
         entries.map((m) => (m.state === 'sending' ? { ...m, state: 'failed' as const } : m)),
       ]),
     );
+    const groupMessages = Object.fromEntries(
+      Object.entries(this.state.groupMessages ?? {}).map(([id, entries]) => [
+        id,
+        entries.map((m) => (m.state === 'sending' ? { ...m, state: 'failed' as const } : m)),
+      ]),
+    );
     this.update({
       selfPresence: undefined,
       status: 'disconnected',
@@ -1084,7 +1265,10 @@ export class RiotChat {
       error: undefined,
       errorCode: undefined,
       messages,
-      ...(clear ? { messages: {}, unread: {}, friendRequests: [], friendActions: {} } : {}),
+      groupMessages,
+      ...(clear
+        ? { messages: {}, unread: {}, friendRequests: [], friendActions: {}, groupMessages: {} }
+        : {}),
     });
   }
 }

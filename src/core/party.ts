@@ -223,6 +223,7 @@ export function normalizeParty(
     leaderId: owner,
     selfIsLeader: owner !== undefined && owner === uuid(self),
     inviteCode: text(r.InviteCode) || undefined,
+    mucName: text(r.MUCName) || undefined,
     invitedSubjects: [
       ...new Set(
         array(r.Invites)

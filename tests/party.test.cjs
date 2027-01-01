@@ -64,6 +64,7 @@ const raw = (extra = {}) => ({
   QueueIneligibilities: [],
   Requests: [],
   InviteCode: '',
+  MUCName: '66666666-6666-4666-8666-666666666666@ares-parties.ap1.pvp.net',
   MaxPartySize: 5,
   ...extra,
 });
@@ -276,6 +277,11 @@ function fixture(initial = raw()) {
         return response(current);
       }
       if (path.endsWith('/startsoloexperience')) return response({});
+      if (path.endsWith('/muctoken'))
+        return response({
+          Token: 'fixture-party-chat-token',
+          Room: '66666666-6666-4666-8666-666666666666@ares-parties.ap1.pvp.net',
+        });
       if (path.endsWith('/invitecode')) {
         current = { ...current, InviteCode: init.method === 'DELETE' ? '' : 'ZZ99YY' };
         return response(current);
@@ -474,4 +480,20 @@ test('an unreported party leader does not default to the linked account', () => 
     false,
   );
   assert.throws(() => assertLeader(unknown, 'start the queue'), code('PARTY_NOT_LEADER'));
+});
+
+test('party chat token uses the exact MUC token endpoint and is briefly cached in memory', async () => {
+  const f = fixture();
+  const result = await f.client.partyChatToken(PARTY);
+  assert.equal(result.token, 'fixture-party-chat-token');
+  assert.equal(
+    result.room,
+    '66666666-6666-4666-8666-666666666666@ares-parties.ap1.pvp.net',
+  );
+  assert.deepEqual(
+    f.calls.map((c) => c.path),
+    [`/parties/v1/parties/${PARTY}/muctoken`],
+  );
+  await f.client.partyChatToken(PARTY);
+  assert.equal(f.calls.filter((c) => c.path.endsWith('/muctoken')).length, 1);
 });

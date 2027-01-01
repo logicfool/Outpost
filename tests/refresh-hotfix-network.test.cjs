@@ -69,6 +69,8 @@ function fixture() {
         return response({
           MatchID: MATCH,
           MapID: 'fixture-map',
+          TeamMUCName: '55555555-5555-4555-8555-555555555555-red@ares-coregame.ap1.pvp.net',
+          TeamMatchToken: 'fixture-match-chat-token',
           Players: [
             { Subject: ID, TeamID: 'Blue', Stats: { Kills: revision, Deaths: 0, Assists: 0 } },
           ],
@@ -116,6 +118,18 @@ test('fresh live lookup invalidates idle discovery and underlying five-second de
   assert.equal((await h.client.liveGame(true)).players[0].stats.kills, 3);
   assert.equal(h.calls.filter((c) => c.p.includes('/core-game/v1/matches/')).length, 2);
 });
+
+test('live match chat tokens are kept in memory and reused without exposing them in live state', async () => {
+  const h = fixture();
+  h.advance();
+  const active = await h.client.liveGame(true);
+  assert.equal(active.teamMucName, '55555555-5555-4555-8555-555555555555-red@ares-coregame.ap1.pvp.net');
+  assert.equal(JSON.stringify(active).includes('fixture-match-chat-token'), false);
+  const before = h.calls.length;
+  assert.equal(await h.client.matchChatToken(MATCH), 'fixture-match-chat-token');
+  assert.equal(h.calls.length, before);
+});
+
 test('fresh settings reads adopt changed server values and never issue a settings write', async () => {
   let doc = document();
   const methods = [],

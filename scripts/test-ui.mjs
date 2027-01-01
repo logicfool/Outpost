@@ -349,6 +349,15 @@ try {
       await page.getByTestId('live-match-hero').getByText('Round 13', { exact: true }).waitFor();
       await page.getByTestId('live-match-hero').getByText('7', { exact: true }).waitFor();
       await page.getByTestId('live-match-hero').getByText('5', { exact: true }).waitFor();
+      await page.getByTestId('live-match-chat').waitFor();
+      await page.getByTestId('live-match-chat-party').waitFor();
+      await page.getByTestId('live-match-chat-team').click();
+      await page.getByTestId('live-match-chat-input').fill('gl hf');
+      await page.getByRole('button', { name: 'Send Team message', exact: true }).click();
+      await page.getByText('gl hf', { exact: true }).waitFor();
+      await page.getByTestId('live-match-chat-all').click();
+      await page.getByPlaceholder('Message all players…').waitFor();
+      await shot('live-match-chat');
       await click('Match skins');
       await page.getByText('Equipped skins and buddies for this match.', { exact: true }).waitFor();
       await page.getByRole('tab', { name: 'Lumen', exact: true }).click();

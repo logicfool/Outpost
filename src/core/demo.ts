@@ -378,6 +378,7 @@ export function demoParty(now: number): import('./partyTypes').Party {
     maxSize: 5,
     leaderId: '00000000-0000-4000-800c-000000000001',
     selfIsLeader: true,
+    mucName: 'demo-party@ares-parties.ap1.pvp.net',
     invitedSubjects: [],
     requests: [],
     preferredGamePods: [],
@@ -673,6 +674,8 @@ export function makeDemo(now = Date.now()): {
       mapId: 'Abyss',
       progress: { source: 'match', observedAt: now, allyScore: 7, enemyScore: 5, roundNumber: 13 },
       mapImage: DEMO_ART.maps.Abyss?.image,
+      teamMucName: 'demo-match-red@ares-coregame.ap1.pvp.net',
+      allMucName: 'demo-match-all@ares-coregame.ap1.pvp.net',
       observedAt: now,
       queue: 'competitive',
       players: AGENTS.map((agent, i) => ({

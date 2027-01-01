@@ -24,6 +24,7 @@ import type {
   ChatMessage,
   Conversation,
   MessageCursor,
+  GroupChatMessage,
 } from '../core/chatTypes';
 import type { ChatStore } from '../core/chatStore';
 import { EMPTY_CHAT } from '../core/chatTypes';
@@ -31,7 +32,8 @@ import { RiotChat } from '../core/chat';
 import { AppError, safeError } from '../core/validation';
 import { messageText } from '../core/xmppXml';
 import { mergeMessages } from '../core/messageHistory';
-import { demoMatch, makeDemo } from '../core/demo';
+import { normalizeGroupRooms, type GroupChatRoomSpec } from '../core/groupChat';
+import { demoMatch, demoParty, makeDemo } from '../core/demo';
 import { getRuntime } from '../platform/runtime';
 import { randomHex } from '../platform/secure';
 import { chatTransport } from '../platform/chatTransport';
@@ -76,6 +78,10 @@ export function useSocial(account: Account | null, catalog: Catalog, backgroundE
     wanted = useRef(false),
     pending = useRef(false),
     openSubject = useRef<string | undefined>(undefined);
+  const matchChatRooms = useRef<GroupChatRoomSpec[]>([]),
+    partyChatRooms = useRef<GroupChatRoomSpec[]>([]),
+    matchChatTicket = useRef(0),
+    partyChatTicket = useRef(0);
   const reconnectTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
     localTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const connectionBudget = useRef(new ChatReconnect());
@@ -163,6 +169,91 @@ export function useSocial(account: Account | null, catalog: Catalog, backgroundE
         void connectRef.current();
     }, delay);
   }, []);
+  const applyGroupRooms = useCallback(() => {
+    session.current?.syncGroupRooms?.([...matchChatRooms.current, ...partyChatRooms.current]);
+  }, []);
+  const clearMatchChat = useCallback(() => {
+    matchChatTicket.current++;
+    matchChatRooms.current = [];
+    applyGroupRooms();
+  }, [applyGroupRooms]);
+  const clearPartyChat = useCallback(() => {
+    partyChatTicket.current++;
+    partyChatRooms.current = [];
+    applyGroupRooms();
+  }, [applyGroupRooms]);
+  const connectMatchChat = useCallback(
+    async (target: { matchId?: string; teamMucName?: string; allMucName?: string }) => {
+      const a = active.current;
+      if (!a) throw new AppError('NO_ACCOUNT', 'Select an account.');
+      const roomNames = [
+        ...(target.teamMucName ? [target.teamMucName] : []),
+        ...(target.allMucName ? [target.allMucName] : []),
+      ];
+      const ticket = ++matchChatTicket.current;
+      if (!target.matchId || !roomNames.length) {
+        matchChatRooms.current = [];
+        applyGroupRooms();
+        return;
+      }
+      let token: string | undefined;
+      if (!a.demo) {
+        const client = await (await getRuntime()).client(a.puuid);
+        token = await client.matchChatToken(target.matchId);
+      }
+      if (ticket !== matchChatTicket.current || active.current?.puuid !== a.puuid) return;
+      matchChatRooms.current = normalizeGroupRooms(
+        roomNames.map((room) => ({ room, kind: 'match' as const, token })),
+      );
+      applyGroupRooms();
+    },
+    [applyGroupRooms],
+  );
+  const connectPartyChat = useCallback(
+    async (target: { id: string; mucName?: string }) => {
+      const a = active.current;
+      if (!a) throw new AppError('NO_ACCOUNT', 'Select an account.');
+      const ticket = ++partyChatTicket.current;
+      if (!target.mucName) {
+        partyChatRooms.current = [];
+        applyGroupRooms();
+        return;
+      }
+      let token: string | undefined,
+        room = target.mucName;
+      if (!a.demo) {
+        const client = await (await getRuntime()).client(a.puuid),
+          credentials = await client.partyChatToken(target.id);
+        token = credentials.token;
+        room = credentials.room || room;
+      }
+      if (ticket !== partyChatTicket.current || active.current?.puuid !== a.puuid) return;
+      partyChatRooms.current = normalizeGroupRooms([
+        { room, kind: 'party' as const, token },
+      ]);
+      applyGroupRooms();
+    },
+    [applyGroupRooms],
+  );
+  const connectCurrentPartyChat = useCallback(async () => {
+    const a = active.current;
+    if (!a) throw new AppError('NO_ACCOUNT', 'Select an account.');
+    try {
+      const party = a.demo
+        ? demoParty(Date.now())
+        : await (await (await getRuntime()).client(a.puuid)).party(true);
+      if (active.current?.puuid !== a.puuid) return undefined;
+      await connectPartyChat(party);
+      return party;
+    } catch (reason) {
+      const error = safeError(reason);
+      if (error.code === 'PARTY_ABSENT') {
+        clearPartyChat();
+        return undefined;
+      }
+      throw error;
+    }
+  }, [clearPartyChat, connectPartyChat]);
   const connectChat = useCallback(async () => {
     const a = active.current;
     if (
@@ -328,6 +419,7 @@ export function useSocial(account: Account | null, catalog: Catalog, backgroundE
       );
       chat.restoreMessages(previous);
       session.current = chat;
+      applyGroupRooms();
       chat.start(bootstrap);
       chat.markRead(openSubject.current);
     } catch (reason) {
@@ -354,6 +446,10 @@ export function useSocial(account: Account | null, catalog: Catalog, backgroundE
     connectionBudget.current.reset();
     connectionBudget.current.credentials(account?.expiresAt);
     openSubject.current = undefined;
+    matchChatRooms.current = [];
+    partyChatRooms.current = [];
+    matchChatTicket.current++;
+    partyChatTicket.current++;
     stop(true);
     clearTimeout(localTimer.current);
     setLocal({ ...emptyLocal, id: account?.puuid, loading: !!account });
@@ -525,6 +621,42 @@ export function useSocial(account: Account | null, catalog: Catalog, backgroundE
     },
     [loadChatMessages],
   );
+  const sendGroupChat = useCallback(async (roomValue: string, raw: string) => {
+    const body = messageText(raw),
+      a = active.current,
+      room = normalizeGroupRooms([{ room: roomValue, kind: 'match' }])[0]!.room;
+    if (!a) throw new AppError('NO_ACCOUNT', 'Select an account.');
+    if (a.demo) {
+      const message: GroupChatMessage = {
+        id: `demo-muc-${Date.now()}-${Math.random()}`,
+        room,
+        sender: a.puuid,
+        body,
+        at: Date.now(),
+        direction: 'outgoing',
+        state: 'sent',
+        source: 'outpost',
+      };
+      setValue((v) => {
+        const key = room.toLowerCase(),
+          old = v.state.groupMessages?.[key] ?? [];
+        return {
+          ...v,
+          state: {
+            ...v.state,
+            groupMessages: {
+              ...(v.state.groupMessages ?? {}),
+              [key]: [...old, message].slice(-100),
+            },
+          },
+        };
+      });
+      return;
+    }
+    if (!session.current)
+      throw new AppError('CHAT_OFFLINE', 'Chat is reconnecting. Your draft is kept.');
+    await session.current.sendGroup(room, body);
+  }, []);
   const changeFriend = useCallback(async (action: FriendAction, player: PlayerRef) => {
     const a = active.current,
       stamp = epoch.current;
@@ -915,6 +1047,12 @@ export function useSocial(account: Account | null, catalog: Catalog, backgroundE
     refreshPresence,
     prepareChatRemoval,
     sendChat,
+    connectMatchChat,
+    clearMatchChat,
+    connectPartyChat,
+    connectCurrentPartyChat,
+    clearPartyChat,
+    sendGroupChat,
     markChatRead,
     loadChatMessages,
     syncChatHistory,

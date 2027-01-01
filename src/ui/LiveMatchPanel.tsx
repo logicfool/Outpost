@@ -1,10 +1,19 @@
-import React, { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import type { AppModel } from '../state/useApp';
 import type { Navigate } from './explorerTypes';
 import type { LiveViewState } from '../core/livePresentation';
 import type { LiveGame } from '../core/types';
+import type { Party } from '../core/partyTypes';
 import { liveTeams } from '../core/livePresentation';
 import { useLivePolling } from '../state/useLivePolling';
 import { useLiveRanks, useLiveScore } from '../state/useLiveMatchData';
@@ -15,6 +24,7 @@ import { useTheme } from './theme';
 import { safeError } from '../core/validation';
 import { PenaltyCard } from './PenaltyCard';
 import { RefreshTimer } from './RefreshTimer';
+import { GroupChatCard } from './GroupChatCard';
 
 function LiveQuitCard({ model, game }: { model: AppModel; game: LiveGame }) {
   const { C, S } = useTheme();
@@ -78,7 +88,73 @@ export function LiveMatchPanel({
   const game = section?.status === 'ready' ? section.data : undefined,
     score = useLiveScore(model, view);
   const [teamId, setTeamId] = useState(view.teamId),
-    [livePanel, setLivePanel] = useState<'agents' | 'roster'>('agents');
+    [livePanel, setLivePanel] = useState<'agents' | 'roster'>('agents'),
+    [chatError, setChatError] = useState(''),
+    [chatRetry, setChatRetry] = useState(0),
+    [partyChat, setPartyChat] = useState<Party | undefined>(),
+    [partyChatError, setPartyChatError] = useState('');
+  useEffect(() => {
+    let active = true,
+      retry: ReturnType<typeof setTimeout> | undefined;
+    if (!game?.matchId || (!game.teamMucName && !game.allMucName)) {
+      model.clearMatchChat();
+      return;
+    }
+    setChatError('');
+    void model.connectMatchChat(game).catch((reason) => {
+      if (!active) return;
+      setChatError(safeError(reason).message);
+      retry = setTimeout(
+        () => {
+          if (active) setChatRetry((value) => value + 1);
+        },
+        Math.min(60000, 15000 * (chatRetry + 1)),
+      );
+    });
+    return () => {
+      active = false;
+      clearTimeout(retry);
+      model.clearMatchChat();
+    };
+  }, [
+    game?.matchId,
+    game?.teamMucName,
+    game?.allMucName,
+    chatRetry,
+    model.connectMatchChat,
+    model.clearMatchChat,
+  ]);
+  useEffect(() => {
+    let active = true,
+      retry: ReturnType<typeof setTimeout> | undefined;
+    if (!game?.matchId) {
+      setPartyChat(undefined);
+      model.clearPartyChat();
+      return;
+    }
+    setPartyChatError('');
+    void model
+      .connectCurrentPartyChat()
+      .then((party) => {
+        if (active) setPartyChat(party);
+      })
+      .catch((reason) => {
+        if (!active) return;
+        setPartyChat(undefined);
+        setPartyChatError(safeError(reason).message);
+        retry = setTimeout(
+          () => {
+            if (active) setChatRetry((value) => value + 1);
+          },
+          Math.min(60000, 15000 * (chatRetry + 1)),
+        );
+      });
+    return () => {
+      active = false;
+      clearTimeout(retry);
+      model.clearPartyChat();
+    };
+  }, [game?.matchId, chatRetry, model.connectCurrentPartyChat, model.clearPartyChat]);
   const teams = game ? liveTeams(game, model.active?.puuid) : [],
     selected = teams.find((t) => t.id === teamId) ?? teams[0];
   const rankState = useLiveRanks(model, selected?.players ?? [], view);
@@ -108,7 +184,11 @@ export function LiveMatchPanel({
           />
         }
       />
-      <ScrollView
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -149,6 +229,36 @@ export function LiveMatchPanel({
               {value.detailError && (
                 <Text style={[S.small, { color: C.gold }]}>{value.detailError.message}</Text>
               )}
+              {value.teamMucName || value.allMucName || partyChat?.mucName ? (
+                <GroupChatCard
+                  testID="live-match-chat"
+                  model={model}
+                  title="Match chat"
+                  detail="Use Riot party, team, or all-players chat while this match is active. Messages are temporary."
+                  rooms={[
+                    ...(partyChat?.mucName
+                      ? [{ id: 'party', label: 'Party', room: partyChat.mucName }]
+                      : []),
+                    ...(value.teamMucName
+                      ? [{ id: 'team', label: 'Team', room: value.teamMucName }]
+                      : []),
+                    ...(value.allMucName && value.allMucName !== value.teamMucName
+                      ? [{ id: 'all', label: 'All players', room: value.allMucName }]
+                      : []),
+                  ]}
+                  names={Object.fromEntries([
+                    ...(value.players ?? []).map((player) => [
+                      player.subject,
+                      player.self ? 'You' : player.name,
+                    ]),
+                    ...(partyChat?.members ?? []).map((member) => [
+                      member.subject,
+                      member.self ? 'You' : member.name,
+                    ]),
+                  ])}
+                  connectError={[chatError, partyChatError].filter(Boolean).join(' ')}
+                />
+              ) : null}
               {(!!value.players?.length || !!value.gauntlet?.teams.length) && (
                 <>
                   {value.state === 'agent_select' ? (
@@ -215,7 +325,8 @@ export function LiveMatchPanel({
             </>
           )}
         </Resource>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </ModalPage>
   );
 }

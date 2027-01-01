@@ -633,3 +633,41 @@ test('JWT presence payloads decode and sender timestamps control score freshness
   assert.equal(friend.updatedAt, stamp);
   assert.equal(friend.progress.observedAt, stamp);
 });
+
+test('match group rooms are joined, receive groupchat messages and send groupchat stanzas', async (t) => {
+  const h = harness(t),
+    room = '55555555-5555-4555-8555-555555555555-red@ares-coregame.ap1.pvp.net';
+  h.start();
+  h.chat.syncGroupRooms([{ room, kind: 'match', token: 'fixture-match-token' }]);
+  assert.ok(
+    h.writes.some(
+      (value) =>
+        value ===
+        `<presence to="${room}/${ID}"><x xmlns="http://jabber.org/protocol/muc"><history maxstanzas="0"/></x><token xmlns="urn:riotgames:match:token">fixture-match-token</token></presence>`,
+    ),
+  );
+  h.feed(
+    `<message from="${room}/${OTHER}" type="groupchat" id="remote-1"><body>hello team</body></message>`,
+  );
+  let state = h.states.at(-1);
+  assert.equal(state.groupMessages[room].length, 1);
+  assert.equal(state.groupMessages[room][0].sender, OTHER);
+  assert.equal(state.groupMessages[room][0].direction, 'incoming');
+  await h.chat.sendGroup(room, 'hello back');
+  assert.ok(
+    h.writes.some(
+      (value) =>
+        value.startsWith(`<message id="outpost-muc-`) &&
+        value.includes(`to="${room}" type="groupchat"`) &&
+        value.includes('<body>hello back</body>'),
+    ),
+  );
+  state = h.states.at(-1);
+  assert.equal(state.groupMessages[room].find((m) => m.direction === 'outgoing').state, 'sent');
+  h.chat.syncGroupRooms([]);
+  assert.ok(
+    h.writes.some(
+      (value) => value === `<presence to="${room}/${ID}" type="unavailable"/>`,
+    ),
+  );
+});

@@ -454,6 +454,10 @@ export interface LiveGame {
   phaseEndAt?: number;
   /** First time Outpost observed this in-game match; used for the elapsed match timer. */
   startedAt?: number;
+  /** XMPP MUC room for the player's team when Riot exposes it. */
+  teamMucName?: string;
+  /** XMPP MUC room for all match players when Riot exposes it. */
+  allMucName?: string;
   detailError?: { code: string; message: string; retryAt?: number };
 }
 export interface MatchPlayer {

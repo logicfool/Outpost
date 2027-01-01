@@ -112,6 +112,8 @@ export function normalizeLive(
       state === 'agent_select' && remainingNs !== null && remainingNs >= 0 && remainingNs <= 6 * 60 * 60 * 1e9
         ? clockBase + remainingNs / 1e6
         : undefined;
+  const teamMucName = text(root.TeamMUCName) || text(root.MUCName) || undefined,
+    allMucName = text(root.AllMUCName) || undefined;
   return {
     state,
     ...(gauntletMode ? { gauntlet: readGauntlet(matchId, rawTeams, [...players.values()]) } : {}),
@@ -129,5 +131,7 @@ export function normalizeLive(
     observedAt: Date.now(),
     ...(serverStartedAt ? { startedAt: serverStartedAt } : {}),
     ...(phaseEndAt ? { phaseEndAt } : {}),
+    ...(teamMucName ? { teamMucName } : {}),
+    ...(allMucName ? { allMucName } : {}),
   };
 }

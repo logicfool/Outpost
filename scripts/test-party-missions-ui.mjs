@@ -147,6 +147,13 @@ try {
     await page.getByText(/64 RR/).first().waitFor();
     await shot('party-lobby');
   });
+  await check('party chat can send a temporary demo message', async () => {
+    await page.getByTestId('party-chat').waitFor();
+    await page.getByTestId('party-chat-input').fill('ready check');
+    await page.getByRole('button', { name: 'Send Party message', exact: true }).click();
+    await page.getByText('ready check', { exact: true }).waitFor();
+    await shot('party-chat');
+  });
   await check('the queue cannot start while a member is not ready', async () => {
     assert.equal(await button('Start queue').isDisabled(), true);
     await page.getByTestId('party-queue-hint').waitFor();

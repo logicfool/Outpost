@@ -56,6 +56,7 @@ export interface Party {
   leaderId?: string;
   selfIsLeader: boolean;
   inviteCode?: string;
+  mucName?: string;
   invitedSubjects: string[];
   requests: PartyRequest[];
   preferredGamePods: string[];

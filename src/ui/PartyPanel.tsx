@@ -27,6 +27,7 @@ import {
 import { useTheme } from './theme';
 import { PenaltyCard } from './PenaltyCard';
 import { RefreshTimer } from './RefreshTimer';
+import { GroupChatCard } from './GroupChatCard';
 import { queueName } from '../core/normalize';
 import { invitableFriends } from '../core/party';
 import type { Party, PartyMember } from '../core/partyTypes';
@@ -36,6 +37,7 @@ import { PARTY_POLL_MS, useParty } from '../state/useParty';
 import type { AppModel } from '../state/useApp';
 import type { Navigate } from './explorerTypes';
 import type { Ranked } from '../core/types';
+import { safeError } from '../core/validation';
 
 type IconName = React.ComponentProps<typeof Feather>['name'];
 
@@ -868,6 +870,8 @@ function PartyBody({
 }) {
   const { C, S } = useTheme();
   const [editing, setEditing] = useState(false);
+  const [chatError, setChatError] = useState('');
+  const [chatRetry, setChatRetry] = useState(0);
   const [riotId, setRiotId] = useState('');
   const [invited, setInvited] = useState<Record<string, true>>({});
   const self = party.members.find((m) => m.self);
@@ -889,6 +893,31 @@ function PartyBody({
   useEffect(() => {
     if (!canEdit) setEditing(false);
   }, [canEdit]);
+
+  useEffect(() => {
+    let active = true,
+      retry: ReturnType<typeof setTimeout> | undefined;
+    if (!party.mucName) {
+      model.clearPartyChat();
+      return;
+    }
+    setChatError('');
+    void model.connectPartyChat(party).catch((reason) => {
+      if (!active) return;
+      setChatError(safeError(reason).message);
+      retry = setTimeout(
+        () => {
+          if (active) setChatRetry((value) => value + 1);
+        },
+        Math.min(60000, 15000 * (chatRetry + 1)),
+      );
+    });
+    return () => {
+      active = false;
+      clearTimeout(retry);
+      model.clearPartyChat();
+    };
+  }, [party.id, party.mucName, chatRetry, model.connectPartyChat, model.clearPartyChat]);
 
   return (
     <View style={{ gap: 14 }}>
@@ -922,6 +951,19 @@ function PartyBody({
         onReady={handlers.setReady}
         onRange={handlers.startRange}
       />
+      {party.mucName ? (
+        <GroupChatCard
+          testID="party-chat"
+          model={model}
+          title="Party chat"
+          detail="Message everyone in this Riot party. Messages are temporary and are not saved."
+          rooms={[{ id: 'party', label: 'Party', room: party.mucName }]}
+          names={Object.fromEntries(
+            party.members.map((member) => [member.subject, member.self ? 'You' : member.name]),
+          )}
+          connectError={chatError}
+        />
+      ) : null}
 
       <SectionHeader
         title="Members"
