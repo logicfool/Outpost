@@ -217,7 +217,7 @@ export function useSocial(account: Account | null, catalog: Catalog, backgroundE
       if (!target.mucName) {
         partyChatRooms.current = [];
         applyGroupRooms();
-        return;
+        return undefined;
       }
       let token: string | undefined,
         room = target.mucName;
@@ -232,6 +232,7 @@ export function useSocial(account: Account | null, catalog: Catalog, backgroundE
         { room, kind: 'party' as const, token },
       ]);
       applyGroupRooms();
+      return room;
     },
     [applyGroupRooms],
   );
@@ -243,8 +244,8 @@ export function useSocial(account: Account | null, catalog: Catalog, backgroundE
         ? demoParty(Date.now())
         : await (await (await getRuntime()).client(a.puuid)).party(true);
       if (active.current?.puuid !== a.puuid) return undefined;
-      await connectPartyChat(party);
-      return party;
+      const room = await connectPartyChat(party);
+      return room && room !== party.mucName ? { ...party, mucName: room } : party;
     } catch (reason) {
       const error = safeError(reason);
       if (error.code === 'PARTY_ABSENT') {

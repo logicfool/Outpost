@@ -872,6 +872,7 @@ function PartyBody({
   const [editing, setEditing] = useState(false);
   const [chatError, setChatError] = useState('');
   const [chatRetry, setChatRetry] = useState(0);
+  const [chatRoom, setChatRoom] = useState(party.mucName);
   const [riotId, setRiotId] = useState('');
   const [invited, setInvited] = useState<Record<string, true>>({});
   const self = party.members.find((m) => m.self);
@@ -902,16 +903,22 @@ function PartyBody({
       return;
     }
     setChatError('');
-    void model.connectPartyChat(party).catch((reason) => {
-      if (!active) return;
-      setChatError(safeError(reason).message);
-      retry = setTimeout(
-        () => {
-          if (active) setChatRetry((value) => value + 1);
-        },
-        Math.min(60000, 15000 * (chatRetry + 1)),
-      );
-    });
+    setChatRoom(party.mucName);
+    void model
+      .connectPartyChat(party)
+      .then((room) => {
+        if (active && room) setChatRoom(room);
+      })
+      .catch((reason) => {
+        if (!active) return;
+        setChatError(safeError(reason).message);
+        retry = setTimeout(
+          () => {
+            if (active) setChatRetry((value) => value + 1);
+          },
+          Math.min(60000, 15000 * (chatRetry + 1)),
+        );
+      });
     return () => {
       active = false;
       clearTimeout(retry);
@@ -957,7 +964,7 @@ function PartyBody({
           model={model}
           title="Party chat"
           detail="Message everyone in this Riot party. Messages are temporary and are not saved."
-          rooms={[{ id: 'party', label: 'Party', room: party.mucName }]}
+          rooms={[{ id: 'party', label: 'Party', room: chatRoom ?? party.mucName }]}
           names={Object.fromEntries(
             party.members.map((member) => [member.subject, member.self ? 'You' : member.name]),
           )}
